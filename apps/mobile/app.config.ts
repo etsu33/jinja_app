@@ -52,11 +52,36 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     "expo-status-bar",
+    // iOS の使用目的の説明文(Info.plist)。App Store 審査(ガイドライン 5.1.1)では、
+    // 何のために使うかが具体的に書かれていることが求められる。プラグインの既定は
+    // 英語の汎用文("Allow $(PRODUCT_NAME) to access ...")なので、すべて明示する。
+    // 使わない権限は false にして Info.plist から消す(使わない権限の説明文が残ると、
+    // 審査で「なぜ必要か」を問われる)。
     [
       "expo-location",
       {
-        locationWhenInUsePermission: "使用中に位置情報を利用します。近場の人気神社の提案に使われます。",
-        locationAlwaysAndWhenInUsePermission: "常に、または使用中のみで位置情報を利用します。",
+        // 位置情報は相談画面とコンパス画面で、現在地を起点にするときだけ取る
+        // (requestForegroundPermissionsAsync のみ)。バックグラウンドでは取らない。
+        locationWhenInUsePermission:
+          "現在地の近くにある神社を提案するために、アプリを使っている間だけ位置情報を使います。",
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        // 動きの検知(モーション)は使っていない。
+        motionUsagePermission: false,
+        // 一時的な正確な位置情報の要求(requestTemporaryFullAccuracy)は使っていないが、
+        // プラグインが既定の英語文を入れるため、日本語にしておく。
+        locationFullAccuracyPermission:
+          "現在地の近くにある神社を正しく提案するために、正確な位置情報を使います。",
+      },
+    ],
+    [
+      "expo-image-picker",
+      {
+        // 御朱印の登録画面(app/goshuin/upload.tsx)で、撮影とライブラリからの選択に使う。
+        photosPermission: "御朱印の写真を記録に登録するために、写真ライブラリから画像を選べるようにします。",
+        cameraPermission: "御朱印を撮影して記録に登録するために、カメラを使います。",
+        // 画像だけを扱い、動画は撮らないのでマイクは使わない。
+        microphonePermission: false,
       },
     ],
     [
@@ -75,8 +100,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // EAS Buildのautoincrement(eas.json)が提出ごとに上げる。初回の基準値。
     buildNumber: "1",
     infoPlist: {
-      NSLocationWhenInUseUsageDescription: "近場の人気神社を提案するため、アプリ使用中に位置情報を利用します。",
-      NSLocationAlwaysAndWhenInUseUsageDescription: "バックグラウンド含め近場の神社提案や現在地更新に位置情報を利用します。",
+      // 位置情報などの使用目的の説明文は、上の plugins(expo-location / expo-image-picker)で
+      // 一か所にまとめて指定する。ここに同じキーを書いても、プラグインの値で上書きされる。
       ITSAppUsesNonExemptEncryption: false,
     },
     bundleIdentifier: "com.morietsu.kamimusubi",
