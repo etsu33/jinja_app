@@ -2162,6 +2162,454 @@
           "checked_on": "2026-11-29"
         }
       ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "愛宕神社",
+        "address": "東京都港区愛宕1-5-3"
+      },
+      "features": [
+        {
+          "word_id": "S_STEPS",
+          "evidence_quote": "曲垣平九郎の故事にちなみ「出世の石段」と呼ばれる急な石段です。",
+          "note": "出世の石段（男坂）",
+          "source_url": "https://www.atago-jinja.com/guide/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_HIKE",
+          "evidence_quote": "愛宕神社に上がる急な石段は「出世の石段」と呼ばれています。",
+          "note": "【要判断】急な石段を上がるが、山道を歩いて登る参拝ではない。右手に女坂もある",
+          "source_url": "https://www.atago-jinja.com/trivia/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "S_FOREST",
+          "evidence_quote": "春は桜、夏は鬱蒼と茂る樹木の涼と蝉時雨、秋は月と紅葉、冬は雪景色と四季折々の表情で、訪れる人の目を楽しませています。",
+          "note": "本文の文に差し替え（Decision 19）。旧引用は写真の説明文「鬱蒼と茂る木々が都会の人の心を癒してくれる」（見出しは画像 alt「愛宕神社の自然」）",
+          "source_url": "https://www.atago-jinja.com/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_URBAN_OASIS",
+          "evidence_quote": "都心の中にぽつりと残ったオアシス的な存在として人々の安らぎの場となっています。",
+          "note": "【要判断】この文に緑の語は無い。構造（2026-11-29 確認）：見出し（画像 alt）「愛宕神社の自然」→ 写真と説明文「鬱蒼と茂る木々が都会の人の心を癒してくれる」→ 本文1段落（「…夏は鬱蒼と茂る樹木の涼と蝉時雨…」「…都心の中にぽつりと残ったオアシス的な存在…」）。いずれも同じ div.section の中。Decision 18 の「同一の説明単位」に当たる可能性がある",
+          "source_url": "https://www.atago-jinja.com/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "S_FLOWERS",
+          "evidence_quote": "3月下旬から4月上旬にかけては、桜の花がとても綺麗。",
+          "note": "桜（お花見）。境内案内に将軍梅もある",
+          "source_url": "https://www.atago-jinja.com/event/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "S_AUTUMN",
+          "evidence_quote": "春は桜、夏は鬱蒼と茂る樹木の涼と蝉時雨、秋は月と紅葉、冬は雪景色と四季折々の表情で、訪れる人の目を楽しませています。",
+          "note": "【要確認】紅葉の時期は「秋」とだけ書かれている",
+          "source_url": "https://www.atago-jinja.com/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_SHOGUN",
+          "evidence_quote": "1603年、慶長8年、江戸に幕府を設く徳川家康公の命により防火の神様として祀られました。",
+          "note": "徳川家康。慶長15年に将軍家の寄進で社殿等を建立",
+          "source_url": "https://www.atago-jinja.com/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_SYNCRETISM",
+          "evidence_quote": "将軍地蔵尊・普賢大菩薩",
+          "note": "【要判断】配祀の一覧に仏（将軍地蔵尊・普賢大菩薩）が並ぶ。「神仏習合」という語は無い",
+          "source_url": "https://www.atago-jinja.com/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_FESTIVAL",
+          "evidence_quote": "2年に1度、御神輿が出世の石段を行き来し大変勇壮である。",
+          "note": "出世の石段祭（隔年、9月22〜24日）。「神社で一番大きなお祭り」",
+          "source_url": "https://www.atago-jinja.com/event/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_CAFE",
+          "evidence_quote": "軽食や甘味をご用意致しております。",
+          "note": "茶店（11時〜16時、木曜定休）",
+          "source_url": "https://www.atago-jinja.com/guide/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_POP_CULTURE",
+          "evidence_quote": "その賑わいは平岩弓枝氏著「犬張り子の謎」にも記されている。",
+          "note": "ほおずき縁日の賑わいが平岩弓枝「犬張り子の謎」に書かれている（神社の行事が文学作品の題材）",
+          "source_url": "https://www.atago-jinja.com/event/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "芝大神宮",
+        "address": "東京都港区芝大門1-12-7"
+      },
+      "features": [
+        {
+          "word_id": "F_FESTIVAL",
+          "evidence_quote": "芝大神宮の「だらだら祭り」は江戸東京を代表する秋祭りとして有名です。",
+          "note": "例年9月11日〜21日の11日間。生姜祭りとも。令和8年は「台風の影響で中止」と公式に告知（Decision 25：単年度の中止は備考に保持）",
+          "source_url": "https://www.shibadaijingu.com/matsuri/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_IMPERIAL",
+          "evidence_quote": "准勅祭社 府社",
+          "note": "社格の表の「社格等」欄：准勅祭社（歴史的社格）。対象と項目の関係が明確な構造化された根拠",
+          "source_url": "https://www.shibadaijingu.com/goyuisyo/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "烏森神社",
+        "address": "東京都港区新橋2-15-5"
+      },
+      "features": [
+        {
+          "word_id": "ST_ANCIENT",
+          "evidence_quote": "平安時代の天慶三年(九四〇年)に、東国で平将門が乱を起こした時、むかで退治の説話で有名な鎮守将軍藤原秀郷(俵藤太)が、武州のある稲荷に戦勝を祈願したところ、白狐がやってきて白羽の矢を与えました。",
+          "note": "創建は天慶3年（940年）の伝承。基準は伝承を含む",
+          "source_url": "https://karasumorijinja.or.jp/%E7%83%8F%E6%A3%AE%E7%A5%9E%E7%A4%BE%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_MYTH",
+          "evidence_quote": "その矢を持ってすみやかに東夷を鎮めることができたので、秀郷はお礼に一社を勧請しようとしたところ、夢に白狐が現れて、神烏の群がる所が霊地だと告げました。",
+          "note": "白狐と神烏の創建伝説",
+          "source_url": "https://karasumorijinja.or.jp/%E7%83%8F%E6%A3%AE%E7%A5%9E%E7%A4%BE%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_FESTIVAL",
+          "evidence_quote": "明治以降は例祭日を5月4・5・6日に改め、今では夏祭りのはしり烏森祭として全国的に有名です。",
+          "note": "例大祭 5月4〜6日",
+          "source_url": "https://karasumorijinja.or.jp/%E7%83%8F%E6%A3%AE%E7%A5%9E%E7%A4%BE%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_GOSHUIN",
+          "evidence_quote": "赤・黄・青・緑の四色の巴と神烏の社紋からなる御朱印です。",
+          "note": "通常御朱印。祭事・季節の特別御朱印もある",
+          "source_url": "https://karasumorijinja.or.jp/%E5%BE%A1%E6%9C%B1%E5%8D%B0",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_CHARM",
+          "evidence_quote": "社紋の烏と四色の巴とを織り上げた絢爛なる雅御守でございます。",
+          "note": "烏森神社御守。四色の「心願色みくじ」も当社独自",
+          "source_url": "https://karasumorijinja.or.jp/%E5%BE%A1%E5%AE%88",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "東京大神宮",
+        "address": "東京都千代田区富士見2-4-1"
+      },
+      "features": [
+        {
+          "word_id": "ST_IMPERIAL",
+          "evidence_quote": "明治の新国家が誕生すると、明治天皇のご裁断を仰ぎ、東京における伊勢神宮の遥拝殿として明治13年に創建された当社は、最初日比谷の地に鎮座していたことから、世に「日比谷大神宮」と称されていました。",
+          "note": "明治天皇の裁断で明治13年に創建",
+          "source_url": "https://www.tokyodaijingu.or.jp/syoukai/index.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_CEREMONY",
+          "evidence_quote": "通常の参拝は、社殿の前に置かれている賽銭箱にお賽銭を奉納して拝礼（「参拝の作法」参照）しますが、初宮参りや七五三などのお祝いごと、家内安全や商売繁昌、厄除などの特別なお願いごとがあるときには、社殿に上がって参拝することができます。",
+          "note": "ご祈祷で社殿に上がれると明記。ページのふりがな（ルビ）は引用から除いた",
+          "source_url": "https://www.tokyodaijingu.or.jp/gokitou/index.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_CHARM",
+          "evidence_quote": "季節を彩る美しい花が刺繍されているお守りです。",
+          "note": "花まもり（月ごとの花12種）。ルビは引用から除いた",
+          "source_url": "https://www.tokyodaijingu.or.jp/ofuda_omamori/index.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_FESTIVAL",
+          "evidence_quote": "当社においても、節分祭に引き続き豆まきを行います。",
+          "note": "節分祭（2月3日）。「当日は大変な混雑が予想されます」",
+          "source_url": "https://www.tokyodaijingu.or.jp/saiten/index.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "亀戸天神社",
+        "address": "東京都江東区亀戸3-6-1"
+      },
+      "features": [
+        {
+          "word_id": "ST_SCHOLAR",
+          "evidence_quote": "学問の神様として親しまれる菅原道真公（天神様）を祀る当社では、各種学校・クラス単位での特別昇殿参拝を受付しております。",
+          "note": "菅原道真公",
+          "source_url": "https://kameidotenjin-sha.jp/pray/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "S_FLOWERS",
+          "evidence_quote": "境内に50株以上ある藤の花が一斉に咲き始めます。",
+          "note": "藤まつり（4月中旬〜下旬）。梅まつり（梅250本超）・菊まつりもある",
+          "source_url": "https://kameidotenjin-sha.jp/events/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "S_POND",
+          "evidence_quote": "九州太宰府天満宮の境内に習って造られ、心字池に架かる三つの橋は、それぞれ過去・現在・未来を表しています。",
+          "note": "心字池・太鼓橋",
+          "source_url": "https://kameidotenjin-sha.jp/worship/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_SHOGUN",
+          "evidence_quote": "当時徳川幕府は、本所の町を、江戸の大半を焼き尽くした明暦大火の被害による復興開発事業の土地とさだめ、天神様を篤く信仰していた四代将軍家綱公はその鎮守の神様としてお祀りするように現在の社地を寄進されました。",
+          "note": "徳川家綱",
+          "source_url": "https://kameidotenjin-sha.jp/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_ANIMAL",
+          "evidence_quote": "後にこの地が太宰府天満宮建立の起源と言われてこの年も丑年に当たるという御神縁があり、以来牛は天神様の神使（みつかわしめ）として篤（あつ）く信仰されています。",
+          "note": "神牛の像。括弧の読みは原文どおり",
+          "source_url": "https://kameidotenjin-sha.jp/worship/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_FESTIVAL",
+          "evidence_quote": "神前から分けられた1,000個以上の提灯が、菅原道真公を守っている証として境内に飾られる祭りです。",
+          "note": "例大祭（8月25日）",
+          "source_url": "https://kameidotenjin-sha.jp/events/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "大國魂神社",
+        "address": "東京都府中市宮町3-1"
+      },
+      "features": [
+        {
+          "word_id": "ST_ANCIENT",
+          "evidence_quote": "当社の起源は、第12代景行天皇41年（西暦111年）5月5日大神の託宣に依って造られたものである。",
+          "note": "西暦111年（伝承。基準は伝承を含む）",
+          "source_url": "https://www.ookunitamajinja.or.jp/yuisho/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_SHOGUN",
+          "evidence_quote": "又、天正18年（1590）8月、徳川家康が江戸へ入城してからは武蔵国の総社であるために殊に崇敬の誠をつくし、社領五百石を寄進され、社殿及びその他の造営に心力をつくされた。",
+          "note": "徳川家康。現社殿は寛文7年に将軍家綱の命で造営",
+          "source_url": "https://www.ookunitamajinja.or.jp/yuisho/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "C_ORIGINAL_BUILDINGS",
+          "evidence_quote": "正保3年（1646）10月、類焼により社殿は焼失したが、寛文7年（1667）将軍家綱の命により、久世大和守広之が社殿を造営し現在に至る。",
+          "note": "1667年造営の社殿が現存",
+          "source_url": "https://www.ookunitamajinja.or.jp/yuisho/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "C_HERITAGE",
+          "evidence_quote": "本殿は都文化財に指定されている。",
+          "note": "指定主体：東京都。区分：都指定有形文化財（昭和37年3月31日、宝物殿ページの文化財一覧）",
+          "source_url": "https://www.ookunitamajinja.or.jp/yuisho/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "C_VERMILION",
+          "evidence_quote": "形式は三殿を横につらねた朱塗りの相殿造りで、屋根は流造りであり、慶応年間に檜皮葺（ひわだぶき）が銅葺に改められた。",
+          "note": "本殿",
+          "source_url": "https://www.ookunitamajinja.or.jp/yuisho/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "S_TREE_AVENUE",
+          "evidence_quote": "馬場大門欅並木",
+          "note": "宝物殿ページの文化財一覧：馬場大門欅並木＝国指定文化財・天然記念物（大正13年12月9日）。境内案内にも項目あり",
+          "source_url": "https://www.ookunitamajinja.or.jp/homotsu/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_FESTIVAL",
+          "evidence_quote": "5月5日には例大祭が行われるが、この祭が有名な国府祭で、当夜八基の神輿が古式の行列を整え、消燈して闇夜の中御旅所へ神幸するので、俗に「くらやみ祭」といわれている。",
+          "note": "くらやみ祭（4月30日〜5月6日）",
+          "source_url": "https://www.ookunitamajinja.or.jp/yuisho/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "C_TREASURE_HALL",
+          "evidence_quote": "5月5日の例大祭に渡御する御輿、大太鼓を一階に納め、二階に御神宝類を展示する目的で建てられ、昭和49年5月末日で完成した（建坪百二十坪）。",
+          "note": "宝物殿。開館は土日祝・祭礼日の10〜16時、大人300円",
+          "source_url": "https://www.ookunitamajinja.or.jp/homotsu/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_IMPERIAL",
+          "evidence_quote": "明治元年（1868）准勅祭社に列せられ、同7年（1874）県社に列し、同18年官幣小社に列せられた。",
+          "note": "【要判断】社格の記載のみ（芝大神宮と同じ論点）",
+          "source_url": "https://www.ookunitamajinja.or.jp/yuisho/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "阿佐ヶ谷神明宮",
+        "address": "東京都杉並区阿佐谷北1-25-5"
+      },
+      "features": [
+        {
+          "word_id": "F_PERFORMANCE",
+          "evidence_quote": "能楽殿では本格的な能・狂言の上演、お祭りの際の阿佐ヶ谷囃子（杉並区無形文化財指定）やお神楽など、様々な伝統芸能の奉納にも使用して頂いております。",
+          "note": "能楽殿",
+          "source_url": "https://shinmeiguu.com/keidai/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_CHARM",
+          "evidence_quote": "繊細で洗練された日本の高い技術で織り上げられた当宮オリジナルのお守りです。",
+          "note": "神むすび（レースブレスレットお守り）",
+          "source_url": "https://shinmeiguu.com/kanmusubi/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_MYTH",
+          "evidence_quote": "寛政12年（1800年）に著された『江戸名所図会』によると、日本武尊が東征の帰途阿佐谷の地で休息し、後に尊の武功を慕った村人が旧社地（お伊勢の森と称される現在の阿佐谷北5丁目一帯）に一社を設けたのが当宮の始まりといわれております。",
+          "note": "日本武尊との関係は伝承として扱う。『江戸名所図会』の刊行年代は1834〜1836年（Decision 16）。神社公式の「寛政12年（1800年）に著された」は出典間の相違として保持。創建年・史実は推測で確定しない",
+          "source_url": "https://shinmeiguu.com/yuisho-2/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "穴守稲荷神社",
+        "address": "東京都大田区羽田5-2-7"
+      },
+      "features": [
+        {
+          "word_id": "F_PERFORMANCE",
+          "evidence_quote": "また、雅楽とは異なりますが、神前で奉納する「浦安の舞」の部も活動しております。",
+          "note": "雅楽会・浦安の舞",
+          "source_url": "https://anamori.jp/gagaku.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_MYTH",
+          "evidence_quote": "衆人之を狐の仕業とし穴守稲荷の社を囲みて狐捕へけれど 翁此を赦し放ちてり",
+          "note": "奥之宮と神砂の説話",
+          "source_url": "https://anamori.jp/yuisho.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "葛西神社",
+        "address": "東京都葛飾区東金町6-10-5"
+      },
+      "features": [
+        {
+          "word_id": "F_PERFORMANCE",
+          "evidence_quote": "現在、葛西神社の例大祭、十一月の酉の市の祭事に奉納演奏を、また毎月中旬の日曜日にも稽古が行われています。",
+          "note": "葛西囃子（東京都無形文化財、昭和28年指定）発祥の地",
+          "source_url": "https://www.kasaijinja.jp/about/band.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_SHOGUN",
+          "evidence_quote": "江戸時代の始め徳川家康公葛西御成の際、当社に古くから伝わる操り人形芝居の神事の有様を御覧になり、これは奇特のことであるとして祈念の誠心を込められて、天正十九年十一月祭祀を専らにするようにと御朱印十石を賜りました。",
+          "note": "徳川家康",
+          "source_url": "https://www.kasaijinja.jp/about/index.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_GOSHUIN",
+          "evidence_quote": "参集殿の窓口にて、参拝記念に御朱印の頒布を行っております。",
+          "note": "通常（直書き）と季節の限定",
+          "source_url": "https://www.kasaijinja.jp/charm/goshuin.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "S_AUTUMN",
+          "evidence_quote": "秋の風景（黄色い絨毯、どんぐり拾い）",
+          "note": "【要判断】写真の見出しのみ。黄葉の時期の記述は無い",
+          "source_url": "https://www.kasaijinja.jp/guide/landscape.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_POP_CULTURE",
+          "evidence_quote": "葛西神社（当時は香取宮）のお祭りのときに、 参詣に来てつくられた句です。",
+          "note": "小林一茶が祭りを題材に詠んだ句（神社の行事が文学作品の題材）",
+          "source_url": "https://www.kasaijinja.jp/about/index.html",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
     }
   ]
 }
