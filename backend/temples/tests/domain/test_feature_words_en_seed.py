@@ -22,10 +22,11 @@ def test_seed_shape_matches_spreadsheet():
     assert seed["vocabulary_version"] == FEATURE_WORDS_VERSION
     names = [s["shrine_ref"]["name_jp"] for s in seed["shrines"]]
     # 最初の10社（2026-11-12）＋推薦回数の上位から機械的に選んだ追加15社（2026-11-13）
-    assert len(names) == 25
-    assert len(set(names)) == 25
-    # 当てはめ表は 104行（最初の10社）＋115行（追加15社）
-    assert sum(len(s["features"]) for s in seed["shrines"]) == 219
+    # ＋東京の訪問先上位の地域から原文監査した追加4社（2026-11-29、Gate 2 承認）
+    assert len(names) == 29
+    assert len(set(names)) == 29
+    # 当てはめ表は 104行（最初の10社）＋115行（追加15社）＋「追加4社」タブの採用22行
+    assert sum(len(s["features"]) for s in seed["shrines"]) == 241
 
 
 def test_every_row_has_known_word_quote_url_and_date():

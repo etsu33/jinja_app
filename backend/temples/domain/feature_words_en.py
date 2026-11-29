@@ -15,7 +15,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Dict, List, Tuple
 
-FEATURE_WORDS_VERSION = "2026-11-12"
+FEATURE_WORDS_VERSION = "2026-11-29"
 
 CATEGORIES: Tuple[str, ...] = ("Sight", "Craft", "Story", "Feel")
 
