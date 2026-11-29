@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "vocabulary_version": "2026-11-12",
-  "source": "Google スプレッドシート「KAMI MUSUBI 英語版の特徴語と10社の当てはめ表」の「当てはめ表」タブ（正本。2026-11-13 に追加15社を追記）。このファイルは写し。",
+  "vocabulary_version": "2026-11-29",
+  "source": "Google スプレッドシート「KAMI MUSUBI 英語版の特徴語と10社の当てはめ表」の「当てはめ表」タブ（正本。2026-11-13 に追加15社、2026-11-29 に「追加4社」タブの採用22件を追記）。このファイルは写し。",
   "shrines": [
     {
       "shrine_ref": {
@@ -1952,6 +1952,214 @@
           "source_url": "https://www.senjujinja926.com/",
           "source_type": "神社公式",
           "checked_on": "2026-11-13"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "小網神社",
+        "address": "東京都中央区日本橋小網町16-23"
+      },
+      "features": [
+        {
+          "word_id": "C_CARVINGS",
+          "evidence_quote": "総欅造りで重厚な彫刻が施され、特に向拝の昇り龍・降り龍は強運厄除の御利益のシンボルとして崇められています。",
+          "note": "昇り龍・降り龍、養老の滝",
+          "source_url": "https://www.koamijinja.or.jp/precinct/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_SYNCRETISM",
+          "evidence_quote": "明治維新後の神仏分離令によって社寺は分離、小網稲荷神社として明治6年7月5日、村社に指定されました。",
+          "note": "萬福庵（観世音・弁財天）からの起こり",
+          "source_url": "https://www.koamijinja.or.jp/history/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_FESTIVAL",
+          "evidence_quote": "当神社の例大祭は、神社の由緒にちなみ毎年5月28日に行われます。",
+          "note": "例大祭・どぶろく祭（新嘗祭）",
+          "source_url": "https://www.koamijinja.or.jp/event/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "C_HERITAGE",
+          "evidence_quote": "日本橋地区では唯一現存する戦前の神社建築で、中央区有形文化財に指定されています。",
+          "note": "指定主体：中央区。指定区分：区民有形文化財 建造物（登録、平成3年4月1日）。対象：社殿及び神楽殿の2棟。区の記録は「登録」。神社公式の「指定」という言い方ではなく、区の記録に準拠する。中央区公式：https://www.city.chuo.lg.jp/a0052/bunkakankou/rekishi/bunkazai/kuminbunkazai/koamijinjyashadenoyobikaguraden.html（2026-11-29 原文確認）",
+          "source_url": "https://www.koamijinja.or.jp/precinct/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "花園神社",
+        "address": "東京都新宿区新宿5-17-3"
+      },
+      "features": [
+        {
+          "word_id": "F_FESTIVAL",
+          "evidence_quote": "境内で催される四季折々の行事は、 日常生活に密着しているものばかり。 毎年多くの人々が訪れます。",
+          "note": "酉の市（大酉祭）・例大祭",
+          "source_url": "http://hanazono-jinja.or.jp/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_PERFORMANCE",
+          "evidence_quote": "大晦日から元旦、2月の節分祭追儺式、5月の例大祭、11月の酉の市の際には、この場所でお神楽やお囃子が披露されます。",
+          "note": "神楽殿",
+          "source_url": "http://hanazono-jinja.or.jp/about/about3/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_CHARM",
+          "evidence_quote": "境内社「芸能浅間神社」のお守り。芸事の成功を祈願しています。",
+          "note": "芸道成就守・熊手守",
+          "source_url": "http://hanazono-jinja.or.jp/omamori-ofuda/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "浅草神社",
+        "address": "東京都台東区浅草2-3-1"
+      },
+      "features": [
+        {
+          "word_id": "C_HERITAGE",
+          "evidence_quote": "国の重要文化財に指定され 国家の保護を受けています。",
+          "note": "社殿。年は表の見出しセル「昭和26年」「1951年」（引用には含めない）",
+          "source_url": "https://asakusajinja.jp/asakusajinja/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "C_ORIGINAL_BUILDINGS",
+          "evidence_quote": "第三代徳川将軍家光公により、建立寄進された社殿は 度重なる火災や戦争、関東大震災などの被害を免れ350年たった現在も当時の面影をそのままに残しています。",
+          "note": "社殿（重要文化財の社殿と同じ）",
+          "source_url": "https://asakusajinja.jp/asakusajinja/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_SHOGUN",
+          "evidence_quote": "第三代徳川将軍家光公により、建立寄進された社殿は 度重なる火災や戦争、関東大震災などの被害を免れ350年たった現在も当時の面影をそのままに残しています。",
+          "note": "徳川家光",
+          "source_url": "https://asakusajinja.jp/asakusajinja/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_MYTH",
+          "evidence_quote": "推古天皇の御代三十六年（六二八）三月十八日の春麗らかなる朝、漁師の檜前浜成・武成の兄弟が、浅草浦（現隅田川）で漁労に精を出していたところ、その日に限り一匹の魚も獲れず、投網に掛かるのはただ人形の尊像だけでした。",
+          "note": "浅草寺本尊の示現の伝承",
+          "source_url": "https://asakusajinja.jp/asakusajinja/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_SYNCRETISM",
+          "evidence_quote": "奇しくも明治政府より発せられた神仏分離令により、明治元年に社名を三社明神社と改めて、同五年には社格が郷社に列せられ、翌六年に浅草郷の総鎮守として現在の浅草神社に定められました。",
+          "note": "三社権現（権現思想）",
+          "source_url": "https://asakusajinja.jp/asakusajinja/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_FESTIVAL",
+          "evidence_quote": "三日間に亘り約百八十万人の人出を数える日本を代表する祭礼の一つです。",
+          "note": "三社祭（5月）",
+          "source_url": "https://asakusajinja.jp/sanjamatsuri/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_PERFORMANCE",
+          "evidence_quote": "東京都無形文化財指定の「神事びんざさら舞」も奉納されます。",
+          "note": "びんざさら舞。同ページの別項では「東京都無形民俗文化財」と表記されている（表記揺れ）",
+          "source_url": "https://asakusajinja.jp/sanjamatsuri/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "shrine_ref": {
+        "name_jp": "明治神宮",
+        "address": "東京都渋谷区代々木神園町1-1"
+      },
+      "features": [
+        {
+          "word_id": "S_FOREST",
+          "evidence_quote": "およそ70万平方メートルの広大な鎮守の杜は、明治神宮創建にあたって全国から献木された約10万本を植栽し、「永遠の杜」を目指して造成された人工林です。",
+          "note": "人工林（天然林と書かない）",
+          "source_url": "https://www.meijijingu.or.jp/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "ST_IMPERIAL",
+          "evidence_quote": "第122代天皇の明治天皇と皇后の昭憲皇太后を御祭神としておまつりしています。",
+          "note": "御祭神",
+          "source_url": "https://www.meijijingu.or.jp/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "C_HERITAGE",
+          "evidence_quote": "各部には巧みに和洋折衷を試みた花崗石張の堅牢優美な建物で、平成23年6月に国の重要文化財に指定されました。",
+          "note": "宝物殿",
+          "source_url": "https://www.meijijingu.or.jp/museum/houmotsuden/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "C_TREASURE_HALL",
+          "evidence_quote": "境内には、御祭神・明治天皇が皇后のために整備し、花菖蒲を植えさせられた御苑、重要文化財の宝物殿、明治神宮のことがより詳しく理解できる明治神宮ミュージアムがございます。",
+          "note": "明治神宮ミュージアム。宝物殿は「期間を限定して公開しております。公開時期につきましてはホームページでお知らせいたします。」（https://www.meijijingu.or.jp/museum/houmotsuden/）",
+          "source_url": "https://www.meijijingu.or.jp/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "S_POND",
+          "evidence_quote": "御苑内にあり、御社殿の南側にあることから名付けられた南池。",
+          "note": "南池・清正井（御苑）",
+          "source_url": "https://www.meijijingu.or.jp/midokoro/gyoen/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "S_FLOWERS",
+          "evidence_quote": "造営当時の菖蒲田には花菖蒲が80余種植えられていましたが、現在は、約150種1,500株の花菖蒲が咲き誇ります。",
+          "note": "花：花菖蒲（御苑の菖蒲田）。咲く時期はページに記載なし",
+          "source_url": "https://www.meijijingu.or.jp/midokoro/gyoen/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_QUIET",
+          "evidence_quote": "初詣は例年、多くの参拝者で参道を埋めつくしますが、平常は豊かに大きく成長した杜と森厳な神気が静かに人々の祈りを包みこんでいます。",
+          "note": "「静か」。混み具合のことではない（初詣は多くの参拝者と同じ段落に書かれている）",
+          "source_url": "https://www.meijijingu.or.jp/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
+        },
+        {
+          "word_id": "F_CAFE",
+          "evidence_quote": "また、参拝後にのんびりとくつろげる芝地やカフェなどがあります。",
+          "note": "杜のテラス・フォレストテラス",
+          "source_url": "https://www.meijijingu.or.jp/about/",
+          "source_type": "神社公式",
+          "checked_on": "2026-11-29"
         }
       ]
     }
