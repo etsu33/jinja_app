@@ -127,7 +127,7 @@ FEATURE_WORDS: Tuple[FeatureWord, ...] = (
         "C_HERITAGE",
         "Craft",
         "designated cultural property",
-        "国・都道府県の文化財指定・登録の建物",
+        "国・都道府県・市区町村の指定・登録文化財（建造物）",
         (
             "cultural property",
             "cultural asset",
