@@ -248,6 +248,10 @@ send `signedPayload` to `POST /api/webhooks/apple/app-store/`.
   new variable is unset. See [Apple App Review setup](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases).
 - `APPLE_STOREKIT_ROOT_CERTIFICATES` is a comma-separated list of server-side paths
   to DER-encoded App Store trust roots from [Apple PKI](https://www.apple.com/certificateauthority/).
+  Relative paths are resolved from the backend directory (`BASE_DIR`). Apple Root CA - G3
+  is bundled at `certs/apple/AppleRootCA-G3.cer` (SHA-256
+  `63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179`), so production can set
+  `APPLE_STOREKIT_ROOT_CERTIFICATES=certs/apple/AppleRootCA-G3.cer`.
 - `APPLE_STOREKIT_APP_ID` is the numeric App Store ID, required in Production.
   The bundle ID is fixed to `com.morietsu.kamimusubi`. A DB-backed billing provider
   is required to expose real entitlements through the billing resolver.

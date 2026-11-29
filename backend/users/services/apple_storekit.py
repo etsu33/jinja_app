@@ -106,12 +106,23 @@ def _verify_in_configured_environment(method, signed):
     raise AppleStoreKitInvalid("Apple signed environment is not enabled.")
 
 
+def _resolve_root_path(path: str) -> Path:
+    # 相対パスは backend ディレクトリ（BASE_DIR）を起点にする。リポジトリに同梱した
+    # certs/apple/AppleRootCA-G3.cer を、デプロイ先の作業ディレクトリに関係なく指せるようにする。
+    candidate = Path(path)
+    return candidate if candidate.is_absolute() else Path(settings.BASE_DIR) / candidate
+
+
 @lru_cache(maxsize=4)
 def _verifier(
     environment: Environment, root_paths: str, configured_app_id: str
 ) -> SignedDataVerifier:
     try:
-        roots = [Path(path.strip()).read_bytes() for path in root_paths.split(",") if path.strip()]
+        roots = [
+            _resolve_root_path(path.strip()).read_bytes()
+            for path in root_paths.split(",")
+            if path.strip()
+        ]
         app_id = int(configured_app_id) if configured_app_id else None
         if not roots or (app_id is not None and app_id <= 0):
             raise ValueError
