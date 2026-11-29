@@ -28,18 +28,26 @@ describe("/en/concierge (preview)", () => {
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
-  it("sends travel mode in English with the current location and shows the results", async () => {
+  function choose(region: string, interestLabel: string) {
+    fireEvent.change(screen.getByLabelText("Where would you like to explore?"), { target: { value: region } });
+    fireEvent.click(screen.getByLabelText(interestLabel));
+  }
+
+  it("sends travel mode in English with region, interest and location, and shows the results", async () => {
     mockGeolocation({ lat: 35.67, lng: 139.73 });
     render(<TravelConciergeClient />);
 
-    fireEvent.change(screen.getByLabelText("What are you looking for?"), { target: { value: "Somewhere quiet with old trees" } });
+    choose("Tokyo", "Sacred Nature");
+    fireEvent.change(screen.getByLabelText("Anything else? (optional)"), { target: { value: "Somewhere quiet" } });
     fireEvent.click(screen.getByRole("button", { name: "Find shrines" }));
 
     await waitFor(() => expect(postConciergeChat).toHaveBeenCalledTimes(1));
     expect(postConciergeChat).toHaveBeenCalledWith({
-      query: "Somewhere quiet with old trees",
+      query: "Somewhere quiet",
       mode: "travel",
       language: "en",
+      interest: "sacred_nature",
+      region: "Tokyo",
       lat: 35.67,
       lng: 139.73,
     });
@@ -47,20 +55,47 @@ describe("/en/concierge (preview)", () => {
     expect(screen.getByRole("link", { name: /赤坂氷川神社|詳細/ })).toHaveAttribute("href", "/en/shrines/60");
   });
 
-  it("still sends without a location and says so", async () => {
+  it("sends without text and without a location, and says so", async () => {
     mockGeolocation(null);
     render(<TravelConciergeClient />);
 
-    fireEvent.change(screen.getByLabelText("What are you looking for?"), { target: { value: "quiet forest" } });
+    choose("Kyoto", "Japanese History");
     fireEvent.click(screen.getByRole("button", { name: "Find shrines" }));
 
-    await waitFor(() => expect(postConciergeChat).toHaveBeenCalledWith({ query: "quiet forest", mode: "travel", language: "en" }));
+    await waitFor(() =>
+      expect(postConciergeChat).toHaveBeenCalledWith({
+        query: "",
+        mode: "travel",
+        language: "en",
+        interest: "japanese_history",
+        region: "Kyoto",
+      }),
+    );
     expect(screen.getByRole("status")).toHaveTextContent("could not get your location");
   });
 
-  it("does not send an empty consultation", () => {
+  it("needs both a region and an interest", () => {
     render(<TravelConciergeClient />);
-    expect(screen.getByRole("button", { name: "Find shrines" })).toBeDisabled();
+    const button = screen.getByRole("button", { name: "Find shrines" });
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Where would you like to explore?"), { target: { value: "Tokyo" } });
+    expect(button).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("Goshuin & Charms"));
+    expect(button).toBeEnabled();
+  });
+
+  it("asks for another prefecture when the region has no shrines", async () => {
+    mockGeolocation(null);
+    postConciergeChat.mockResolvedValueOnce({
+      data: { recommendations: [] },
+      feature_words_en: { region: { id: "hokkaido", label: "Hokkaido", status: "no_candidates", candidate_count: 0 } },
+    });
+    render(<TravelConciergeClient />);
+
+    choose("Hokkaido", "Japanese History");
+    fireEvent.click(screen.getByRole("button", { name: "Find shrines" }));
+
+    expect(await screen.findByText(/We don't have shrines in Hokkaido yet/)).toBeInTheDocument();
   });
 
   it("shows an error when the request fails", async () => {
@@ -68,7 +103,7 @@ describe("/en/concierge (preview)", () => {
     postConciergeChat.mockRejectedValueOnce(new Error("chat failed: 500"));
     render(<TravelConciergeClient />);
 
-    fireEvent.change(screen.getByLabelText("What are you looking for?"), { target: { value: "quiet" } });
+    choose("Tokyo", "Japanese History");
     fireEvent.click(screen.getByRole("button", { name: "Find shrines" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");

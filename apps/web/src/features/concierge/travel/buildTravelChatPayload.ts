@@ -2,31 +2,58 @@
 //
 // 英語の相談ページ（/en/concierge・限定公開）から送る相談の中身を組み立てる。
 // - mode は "travel"（旅行・文化体験の推薦モード）、language は "en"。言語とモードは別々に持つ。
-// - backend は travel モードで英語のとき、相談文から英語の特徴語を取り出し、
-//   特徴語の重なりと場所の価値で候補を並べ替える（backend/temples/services/travel_ranking.py）。
+// - 地域（region、都道府県）と興味（interest、6択から1つ）は必須。相談文は任意（2026-11-29）。
+//   backend は地域で候補を絞り、興味の特徴語と相談文の特徴語の重なりと場所の価値で並べ替える
+//   （backend/temples/domain/travel_inputs.py・services/travel_ranking.py）。
 // - 推薦の理由は backend の travel_reason_en（英語）だけを出す。日本語の reason は英語のページに出さない。
-// - 出発地点はブラウザの現在地。取れなかったときは lat/lng を送らない。
+// - 出発地点はブラウザの現在地。取れなかったときは lat/lng を送らない（距離の表示にだけ使う）。
+
+import { isTravelInterestId, isTravelRegion, type TravelInterestId } from "./travelInputs";
 
 export type TravelOrigin = { lat: number; lng: number };
+
+export type TravelChatInput = {
+  query: string;
+  interest: string;
+  region: string;
+};
 
 export type TravelChatPayload = {
   query: string;
   mode: "travel";
   language: "en";
+  interest: TravelInterestId;
+  region: string;
   lat?: number;
   lng?: number;
 };
 
-export function buildTravelChatPayload(query: string, origin: TravelOrigin | null): TravelChatPayload | null {
-  const text = query.trim();
-  if (!text) return null;
+export function buildTravelChatPayload(input: TravelChatInput, origin: TravelOrigin | null): TravelChatPayload | null {
+  const region = input.region.trim();
+  const interest = input.interest.trim();
+  if (!isTravelRegion(region) || !isTravelInterestId(interest)) return null;
 
-  const payload: TravelChatPayload = { query: text, mode: "travel", language: "en" };
+  const payload: TravelChatPayload = {
+    // 相談文が空でもよい（backend は興味の名前を相談文として扱う）
+    query: input.query.trim(),
+    mode: "travel",
+    language: "en",
+    interest,
+    region,
+  };
   if (origin && Number.isFinite(origin.lat) && Number.isFinite(origin.lng)) {
     payload.lat = origin.lat;
     payload.lng = origin.lng;
   }
   return payload;
+}
+
+// 選んだ地域に神社が無かったか（backend の feature_words_en.region.status）。
+// 0件のときは他の県で埋めずに返ってくるので、画面で別の地域を選ぶよう案内する。
+export function hasNoShrinesInRegion(body: unknown): boolean {
+  const region = (body as { feature_words_en?: { region?: { status?: unknown } | null } } | null)?.feature_words_en
+    ?.region;
+  return region?.status === "no_candidates";
 }
 
 // backend の応答から、カードに出す分だけを取り出す（形が違っても落ちないようにする）。
