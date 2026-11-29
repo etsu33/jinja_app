@@ -37,9 +37,9 @@ def test_imports_resolved_shrines_and_reports_the_rest():
     assert row.note == "現在の社殿は1958年の再建"
     assert row.source_url == "https://www.hiejinja.net/english/"
     assert str(row.checked_on) == "2026-11-12"
-    # 作っていない27社（シード29社のうち2社以外）は推測で入れず、ERROR として報告する
-    assert err.count("ERROR") == 27
-    assert "shrines=2 rows=23 problems=27" in out
+    # 作っていない36社（シード38社のうち2社以外）は推測で入れず、ERROR として報告する
+    assert err.count("ERROR") == 36
+    assert "shrines=2 rows=23 problems=36" in out
 
 
 @pytest.mark.django_db
