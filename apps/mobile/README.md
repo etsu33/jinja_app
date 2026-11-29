@@ -137,5 +137,6 @@ eas build --platform ios --profile production
 eas submit --platform ios --profile production
 ```
 
-App Store Connect のアプリID（`ascAppId`）を `submit.production.ios` に書くまでは、
-`eas submit` は対話形式で Apple ID のログインとアプリの選択を求める。
+`submit.production.ios` には、App Store Connect のアプリID（`ascAppId`：6840589550、
+2026-11-29 に「KAMI MUSUBI｜神社とご縁をむすぶ」として作成）と Team ID（`appleTeamId`：Y62WX8F45N）を書いている。
+どちらも秘密の値ではない。本番の backend の `APPLE_STOREKIT_APP_ID` にも同じアプリIDを入れる。
