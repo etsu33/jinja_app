@@ -727,6 +727,7 @@ def build_chat_recommendations(
     profile_context: Optional[Dict[str, Any]] = None,
     interpretation_profile: dict[str, Any] | None = None,
     travel_request_feature_ids: list[str] | None = None,
+    travel_include_all_candidates: bool = False,
 ) -> Dict[str, Any]:
     """
     候補リストからおすすめ神社を選んで返す関数。
@@ -880,10 +881,14 @@ def build_chat_recommendations(
         len(valid_candidates),
     )
 
+    # travel モードで地域を絞ったときは、その地域の候補を全部入れる（地域の外は既に外れている）。
+    pool_size = 20
+    if travel_request_feature_ids is not None and travel_include_all_candidates:
+        pool_size = max(pool_size, len(valid_candidates))
     recs = _ensure_pool_size(
         recs,
         candidates=valid_candidates,
-        size=20,
+        size=pool_size,
     )
     recs = _merge_candidate_fields(
         recs,

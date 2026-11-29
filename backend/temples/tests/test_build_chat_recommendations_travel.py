@@ -84,3 +84,33 @@ def test_travel_ids_rerank_and_attach_english_reasons(monkeypatch, settings, thr
     assert items[1]["travel_reason_en"]["text"] == "Known for: over 1,000 years old"
     assert items[2]["travel_reason_en"] is None
     assert recs["_travel_ranking"]["covered_in_pool"] == 2
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("include_all,expected_in_top", [(False, False), (True, True)])
+def test_region_pool_includes_every_candidate(monkeypatch, settings, include_all, expected_in_top):
+    """地域で絞ったとき（travel_include_all_candidates=True）は、地域の候補を全部並べ替えに入れる。
+
+    絞らないときは今まで通り20件の枠（名前順12件＋近い順8件）で、枠の外の神社は並べ替えに入らない。
+    """
+    settings.CONCIERGE_USE_LLM = False
+    monkeypatch.setenv("CHAT_MAX_ADDRESS_LOOKUPS", "0")
+
+    candidates = []
+    for i in range(24):
+        # 名前順で前に来て、近い順でも前に来る、特徴語の無い神社を24社
+        shrine = _shrine(f"あ{i:02d}", [], 35.0 + i * 0.001)
+        candidates.append({**_candidate(shrine, 0.0), "distance_m": 100.0 + i})
+    # 名前順でも近い順でも最後になる、特徴語を持つ神社
+    target = _shrine("んの社", ["ST_MYTH"], 35.9)
+    candidates.append({**_candidate(target, 0.0), "distance_m": 99999.0})
+
+    out = build_chat_recommendations(
+        query="myths",
+        language="en",
+        candidates=candidates,
+        travel_request_feature_ids=["ST_MYTH"],
+        travel_include_all_candidates=include_all,
+    )
+    top_names = [r["name"] for r in out["recommendations"][:3]]
+    assert ("んの社" in top_names) is expected_in_top

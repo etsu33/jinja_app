@@ -27,6 +27,12 @@ from temples.geocoding.client import geocode_google_point
 from temples.models import ConciergeThread
 from temples.domain.consultation_axis import resolve_consultation_axis
 from temples.domain.feature_words_en import build_travel_feature_payload, is_travel_mode
+from temples.domain.travel_inputs import (
+    filter_candidates_by_region,
+    merge_request_feature_ids,
+    resolve_travel_interest,
+    resolve_travel_region,
+)
 from temples.domain.kyusei import annual_lucky_directions, planned_visit_lucky_directions
 
 from temples.services.plan_service import resolve_plan_context
@@ -301,7 +307,7 @@ def _attach_shrine_matches(
             **feature_words_en,
             "shrine_matches": build_shrine_feature_matches(
                 recs.get("recommendations") or [],
-                feature_words_en.get("ids") or [],
+                feature_words_en.get("request_ids") or feature_words_en.get("ids") or [],
             ),
         }
     except Exception:
@@ -564,11 +570,49 @@ class ConciergeChatView(APIView):
             # 言語とは独立（英語の辞書は language=en のときだけ使う）。
             # 英語の辞書を使ったとき（dictionary=en）は、この語で候補を並べ替える
             # （temples/services/travel_ranking.py）。応答と ConciergeRecommendationLog にも残す。
+            # travel モードの入力：興味の6択（interest）と地域（region、都道府県）。
+            # 正本はドライブ「指示書 v1.1」4章①②と「興味の対応表」（temples/domain/travel_inputs.py）。
+            # 知らない値は 400 で返す（下の「query is required」と同じ場所、クォータを使う前）。
+            travel_mode = is_travel_mode(data.get("mode"))
+            travel_interest = None
+            travel_region = None
+            travel_input_error = None
+            if travel_mode:
+                raw_interest = data.get("interest")
+                if raw_interest not in (None, ""):
+                    travel_interest = resolve_travel_interest(raw_interest)
+                    if travel_interest is None:
+                        travel_input_error = {"detail": "interest is not supported", "code": "invalid_interest"}
+                raw_region = data.get("region")
+                if raw_region not in (None, "") and travel_input_error is None:
+                    travel_region = resolve_travel_region(raw_region)
+                    if travel_region is None:
+                        travel_input_error = {"detail": "region is not supported", "code": "invalid_region"}
+                # 興味だけ選んで相談文が空のときは、興味の名前を相談文として扱う（スレッドの見出しにもなる）。
+                if travel_interest is not None and not (query or message):
+                    query = travel_interest.label
+
             feature_words_en = (
                 build_travel_feature_payload(query or message or "", language)
-                if is_travel_mode(data.get("mode"))
+                if travel_mode
                 else None
             )
+            if feature_words_en is not None:
+                # ids は相談文から拾った語のまま残し、並べ替えに使う語（興味の語を足したもの）は request_ids に置く。
+                feature_words_en = {
+                    **feature_words_en,
+                    "interest": travel_interest.id if travel_interest is not None else None,
+                    "request_ids": (
+                        merge_request_feature_ids(feature_words_en.get("ids") or [], travel_interest)
+                        if feature_words_en.get("dictionary") == "en"
+                        else list(feature_words_en.get("ids") or [])
+                    ),
+                    "region": (
+                        {"id": travel_region.id, "label": travel_region.label, "status": "pending"}
+                        if travel_region is not None
+                        else None
+                    ),
+                }
 
             # コンシェルジュでは生年月日を使わない（生年月日との相性はコンパスの役割）。
             # Web・モバイルから送られても、順位付け・説明の文・見出しに使わない。
@@ -656,6 +700,11 @@ class ConciergeChatView(APIView):
             )
 
             request._concierge_trace_id = rid
+
+            if travel_input_error is not None:
+                response = Response(travel_input_error, status=status.HTTP_400_BAD_REQUEST)
+                total_status = 400
+                return response
 
             # compat は query 空を許可
             if not query and public_mode != "compat":
@@ -768,6 +817,16 @@ class ConciergeChatView(APIView):
                 language=language,
                 interpretation_profile=interpretation_profile,
             )
+            # travel モードで地域が選ばれたときは、住所の先頭がその都道府県の神社だけ残す（点数にはしない）。
+            # 0件でも他の県で埋めない（指示書 v1.1 未決事項4、2026-11-29）。
+            if travel_region is not None:
+                candidates = filter_candidates_by_region(candidates, travel_region)
+                if feature_words_en is not None and isinstance(feature_words_en.get("region"), dict):
+                    feature_words_en["region"] = {
+                        **feature_words_en["region"],
+                        "status": "ok" if candidates else "no_candidates",
+                        "candidate_count": len(candidates),
+                    }
             candidate_count = len(candidates)
 
             log.info(
@@ -836,10 +895,12 @@ class ConciergeChatView(APIView):
                     interpretation_profile=interpretation_profile,
                     # travel モードで英語の辞書を使ったときだけ並べ替える（日本語などは辞書が無いので並びは変えない）
                     travel_request_feature_ids=(
-                        list(feature_words_en.get("ids") or [])
+                        list(feature_words_en.get("request_ids") or [])
                         if feature_words_en is not None and feature_words_en.get("dictionary") == "en"
                         else None
                     ),
+                    # 地域で絞ったときは、その地域の候補を全部並べ替えの対象にする（名前順の12件で切らない）。
+                    travel_include_all_candidates=travel_region is not None,
                 )
             except Exception:
                 log.exception(
