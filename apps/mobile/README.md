@@ -105,3 +105,38 @@ entitlements and the StoreKit transaction history for all three non-renewing
 Passes, including previously finished transactions. The backend applies Pass durations
 and returns the billing status for the signed-in account. The client finishes only unfinished transactions after server acceptance,
 using `isConsumable: false` for both product types.
+
+### iOS の審査に出す前に（2026-11-29）
+
+**使用目的の説明文（Info.plist）**
+`app.config.ts` の plugins（`expo-location` / `expo-image-picker`）で、すべて日本語で指定している。
+
+| キー | 使う画面 | 状態 |
+|---|---|---|
+| NSLocationWhenInUseUsageDescription | 相談・コンパス（現在地を起点にするとき） | 指定 |
+| NSCameraUsageDescription | 御朱印の登録（撮影） | 指定 |
+| NSPhotoLibraryUsageDescription | 御朱印の登録（ライブラリから選ぶ） | 指定 |
+| NSLocationTemporaryUsageDescriptionDictionary | 使っていない（プラグインが入れるため日本語にした） | 指定 |
+| NSLocationAlwaysAndWhenInUseUsageDescription / NSLocationAlwaysUsageDescription | バックグラウンドの位置情報は使わない | 削除 |
+| NSMotionUsageDescription | 使わない | 削除 |
+| NSMicrophoneUsageDescription | 動画は扱わない | 削除 |
+
+確認方法：`npx expo config --type introspect --json` の `ios.infoPlist`。
+新しく権限を使う機能を足すときは、この表と plugins の指定を一緒に直す。
+
+**StoreKit の検証環境（本番の backend）**
+審査の担当者は Sandbox で購入を試す。本番の backend の `APPLE_STOREKIT_ENVIRONMENTS` が
+`Production` だけだと、審査の購入が検証で弾かれる。審査に出す前に `Production,Sandbox` にする。
+あわせて `APPLE_STOREKIT_APP_ID` と `APPLE_STOREKIT_ROOT_CERTIFICATES` が入っていることを確かめる。
+
+**提出（EAS Submit）**
+`eas.json` に `submit.production` を置いている。
+
+```bash
+eas build --platform ios --profile production
+eas submit --platform ios --profile production
+```
+
+`submit.production.ios` には、App Store Connect のアプリID（`ascAppId`：6840589550、
+2026-11-29 に「KAMI MUSUBI｜神社とご縁をむすぶ」として作成）と Team ID（`appleTeamId`：Y62WX8F45N）を書いている。
+どちらも秘密の値ではない。本番の backend の `APPLE_STOREKIT_APP_ID` にも同じアプリIDを入れる。
