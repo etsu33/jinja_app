@@ -6,9 +6,9 @@ describe("BillingCancelPage", () => {
   it("cancel文言とbilling upgradeへの復帰導線を表示する", () => {
     render(<BillingCancelPage />);
 
-    expect(screen.getByRole("heading", { name: "パスの購入を中断しました" })).toBeInTheDocument();
-    expect(screen.getByText("決済は完了していません。必要になったタイミングで、もう一度購入できます。")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "パスの購入へ戻る" })).toHaveAttribute("href", "/billing/upgrade");
+    expect(screen.getByRole("heading", { name: "お申し込みを中断しました" })).toBeInTheDocument();
+    expect(screen.getByText("決済は完了していません。必要になったタイミングで、もう一度お申し込みいただけます。")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "お申し込みの画面へ戻る" })).toHaveAttribute("href", "/billing/upgrade");
     expect(screen.getByRole("link", { name: "コンシェルジュへ戻る" })).toHaveAttribute("href", "/concierge");
   });
 });

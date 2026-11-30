@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Suspense } from "react";
+import { MonthlyCheckoutSection } from "@/features/billing/components/MonthlyCheckoutSection";
 
 // 「今できること」だけを書く。将来予定・拡張予定はここに入れない。
 const PREMIUM_VALUES = [
@@ -34,14 +35,8 @@ function BillingUpgradeContent() {
         </ul>
       </section>
 
-      {/* 2026-11-30 の決定：日本語の画面では月額（780円）だけを売る。月額の購入（PR2）ができるまでは、
-          旅行パスの購入を外して、準備中の案内だけを出す。旅行パスは英語の画面で売る。 */}
-      <section className="mt-4 rounded-2xl border bg-[var(--kt-color-surface-default)] p-4 shadow-sm">
-        <h2 className="text-sm font-semibold text-[var(--kt-color-text-primary)]">お申し込みについて</h2>
-        <p className="mt-1 text-xs leading-5 text-[var(--kt-color-text-secondary)]">
-          現在、Premiumの新しいお申し込みを準備しています。準備が整うまで、新規のお申し込みはお休みしています。
-        </p>
-      </section>
+      {/* 2026-11-30 の決定：日本語の画面では月額プラン（780円、自動更新）だけを売る。旅行パスは英語の画面で売る。 */}
+      <MonthlyCheckoutSection returnPath="/billing/upgrade" />
 
       <div className="mt-6 flex flex-col gap-2">
         {/* Legal導線はCTAより必ず弱く見せる（面を持たせず、文字も一段落とす）。

@@ -6,25 +6,39 @@ import { bffPostJsonWithAuthFromReq } from "@/lib/server/bffFetch";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-async function readPassType(req: NextRequest): Promise<unknown> {
+type CheckoutBody = { plan?: unknown; pass_type?: unknown } | null;
+
+async function readBody(req: NextRequest): Promise<CheckoutBody> {
   try {
-    const body = (await req.json()) as { pass_type?: unknown } | null;
-    return body?.pass_type;
+    return (await req.json()) as CheckoutBody;
   } catch {
-    return undefined;
+    return null;
   }
 }
 
+/**
+ * 売る商品を決める。どちらか片方だけ（知らない値・両方・どちらも無いは backend へ送らずに断る）。
+ * - plan="monthly"：国内向けの月額プラン（自動更新）
+ * - pass_type：海外向けの買い切りの旅行パス（1d / 7d / 14d）
+ */
+function toProduct(body: CheckoutBody): { plan: "monthly" } | { pass_type: string } | null {
+  const plan = body?.plan;
+  const passType = body?.pass_type;
+  if (plan !== undefined && passType !== undefined) return null;
+  if (plan === "monthly") return { plan };
+  if (plan === undefined && isBillingPassType(passType)) return { pass_type: passType };
+  return null;
+}
+
 export async function POST(req: NextRequest) {
-  // 買い切りの旅行パスの種類（1d / 7d / 14d）。知らない値は backend へ送らずに断る。
-  const passType = await readPassType(req);
-  if (!isBillingPassType(passType)) {
-    return NextResponse.json({ detail: "invalid pass_type" }, { status: 400 });
+  const product = toProduct(await readBody(req));
+  if (!product) {
+    return NextResponse.json({ detail: "invalid product" }, { status: 400 });
   }
 
   const origin = req.nextUrl.origin;
   const upstream = await bffPostJsonWithAuthFromReq(req, "/api/billings/checkout/", {
-    pass_type: passType,
+    ...product,
     success_url: `${origin}/billing/success`,
     cancel_url: `${origin}/billing/cancel`,
   });

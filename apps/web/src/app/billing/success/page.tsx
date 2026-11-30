@@ -92,12 +92,12 @@ function BillingSuccessContent() {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-6">
         <h1 className="text-xl font-semibold text-[var(--kt-color-text-primary)]">決済セッションを確認できません</h1>
-        <p className="mt-2 text-sm leading-6 text-[var(--kt-color-text-secondary)]">もう一度パスの購入を開始してください。</p>
+        <p className="mt-2 text-sm leading-6 text-[var(--kt-color-text-secondary)]">もう一度お申し込みを開始してください。</p>
         <Link
           href="/billing/upgrade"
           className="mt-6 inline-flex items-center justify-center rounded-md bg-[var(--kt-color-surface-emphasis)] px-4 py-3 text-sm font-semibold text-[var(--kt-color-text-primary)]"
         >
-          パスの購入へ戻る
+          お申し込みの画面へ戻る
         </Link>
       </div>
     );
@@ -106,14 +106,14 @@ function BillingSuccessContent() {
   return (
     <div className="mx-auto w-full max-w-md px-4 py-6">
       <h1 className="text-xl font-semibold text-[var(--kt-color-text-primary)]">
-        {isPremiumActive ? "パスが有効になりました" : "決済結果を確認しています"}
+        {isPremiumActive ? "Premiumが有効になりました" : "決済結果を確認しています"}
       </h1>
 
       {billing.loading ? (
         <p className="mt-2 text-sm leading-6 text-[var(--kt-color-text-secondary)]">プラン状況を再取得しています…</p>
       ) : isPremiumActive ? (
         <p className="mt-2 text-sm leading-6 text-[var(--kt-color-text-secondary)]">
-          {expiryLabel ? `有効期限：${expiryLabel}` : "現在のプランに反映されています。"}
+          {expiryLabel ? `現在の期間の終わり：${expiryLabel}` : "現在のプランに反映されています。"}
         </p>
       ) : (
         <div className="mt-4 rounded-xl border border-[var(--kt-color-notice-border)] bg-[var(--kt-color-notice-bg)] p-4 text-sm leading-6 text-[var(--kt-color-notice-text)]">

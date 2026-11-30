@@ -50,7 +50,7 @@ describe("BillingSuccessPage", () => {
     render(<BillingSuccessPage />);
 
     expect(screen.getByRole("heading", { name: "決済セッションを確認できません" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "パスの購入へ戻る" })).toHaveAttribute("href", "/billing/upgrade");
+    expect(screen.getByRole("link", { name: "お申し込みの画面へ戻る" })).toHaveAttribute("href", "/billing/upgrade");
   });
 
   it("premium activeなら有効化済み表示をする", () => {
@@ -66,12 +66,12 @@ describe("BillingSuccessPage", () => {
 
     render(<BillingSuccessPage />);
 
-    expect(screen.getByRole("heading", { name: "パスが有効になりました" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Premiumが有効になりました" })).toBeInTheDocument();
     expect(screen.getByText("現在のプランに反映されています。")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "プラン状況を見る" })).toHaveAttribute("href", "/billing");
   });
 
-  it("premium activeで期限が分かれば、日本時間の有効期限を出す", () => {
+  it("premium activeで期限が分かれば、日本時間の期間の終わりを出す", () => {
     billingState = {
       loading: false,
       error: null,
@@ -85,7 +85,7 @@ describe("BillingSuccessPage", () => {
 
     render(<BillingSuccessPage />);
 
-    expect(screen.getByText(/有効期限：2026年11月10日 15:30/)).toBeInTheDocument();
+    expect(screen.getByText(/現在の期間の終わり：2026年11月10日 15:30/)).toBeInTheDocument();
   });
 
   it("premium未反映なら反映待ち表示をする", () => {

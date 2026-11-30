@@ -13,34 +13,11 @@ import {
   parseBillingFunnelSource,
   parseBillingFunnelStep,
   trackBillingEvent,
-  type BillingFunnelSource,
-  type BillingFunnelStep,
 } from "@/lib/analytics/billing";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { saveUpgradeEntryContext } from "@/lib/billing/upgradeEntryContext";
 
 import { buildLoginHref } from "@/lib/nav/login";
-
-const UPGRADE_ENTRY_CONTEXT_STORAGE_KEY = "upgrade:entry-context";
-
-type UpgradeEntryContext = {
-  entryPoint: BillingFunnelSource | null;
-  entryStep: BillingFunnelStep | null;
-  entryCardId: string | null;
-  entryHistoryTheme: string | null;
-};
-
-function saveUpgradeEntryContext(entryContext: UpgradeEntryContext) {
-  try {
-    window.sessionStorage.setItem(
-      UPGRADE_ENTRY_CONTEXT_STORAGE_KEY,
-      JSON.stringify(entryContext),
-    );
-  } catch (error) {
-    if (process.env.NODE_ENV === "development") {
-      console.warn("[billing attribution]", error);
-    }
-  }
-}
 
 type Props = {
   /** ログインへ送るときに戻ってくる先 */

@@ -73,9 +73,41 @@ describe("/api/billings/checkout BFF", () => {
     expect(await res.json()).toHaveProperty("detail");
   });
 
+  it("月額プラン（plan=monthly）を backend へ渡す", async () => {
+    server.use(
+      http.post(UPSTREAM_CHECKOUT, async ({ request }) => {
+        const body = (await request.json()) as Record<string, string>;
+        expect(body).toEqual({
+          plan: "monthly",
+          success_url: "http://localhost:3000/billing/success",
+          cancel_url: "http://localhost:3000/billing/cancel",
+        });
+        return HttpResponse.json({ session_id: "cs_m", checkout_url: "https://checkout.stripe.com/c/pay/cs_m" });
+      }),
+    );
+
+    const res = await POST(makeReq({ plan: "monthly" }));
+
+    expect(res.status).toBe(200);
+  });
+
+  it("月額プランを利用中（backend の 409）をそのまま返す", async () => {
+    server.use(
+      http.post(UPSTREAM_CHECKOUT, async () =>
+        HttpResponse.json({ detail: "monthly subscription is already active" }, { status: 409 }),
+      ),
+    );
+
+    const res = await POST(makeReq({ plan: "monthly" }));
+
+    expect(res.status).toBe(409);
+  });
+
   it.each([
     ["パスの種類が無い", {}],
     ["知らないパスの種類", { pass_type: "30d" }],
+    ["知らないプラン", { plan: "yearly" }],
+    ["月額とパスの両方", { plan: "monthly", pass_type: "7d" }],
     ["本文が無い", null],
   ])("%s ときは backend を呼ばずに 400 を返す", async (_label, body) => {
     // backend を呼ぶと onUnhandledRequest: "error" で失敗する
