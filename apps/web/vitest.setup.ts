@@ -14,6 +14,8 @@ const _push = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: _replace, push: _push }),
   useSearchParams: () => new URLSearchParams(),
+  // 共通の部品（LegalFooter など）が useLocale() でアドレスを見るため。既定は日本語のページ。
+  usePathname: () => "/",
   _mocks: { replace: _replace, push: _push },
 }));
 

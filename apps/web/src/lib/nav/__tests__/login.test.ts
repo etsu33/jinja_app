@@ -34,6 +34,11 @@ describe("sanitizeReturnTo", () => {
     expect(buildLoginHref(null, { locale: "en" })).toBe("/en/auth/login");
   });
 
+  it("英語の相談ページ・神社ページも復帰先として通す（ヘッダーの Log in から戻れるように）", () => {
+    expect(sanitizeReturnTo("/en/concierge")).toBe("/en/concierge");
+    expect(sanitizeReturnTo("/en/shrines/1")).toBe("/en/shrines/1");
+  });
+
   it("英語のログイン画面そのものは復帰先にしない", () => {
     expect(sanitizeReturnTo("/en/auth/login")).toBeNull();
   });
