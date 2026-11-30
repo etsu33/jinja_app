@@ -126,22 +126,25 @@ describe("PrivacyPolicyPage", () => {
   });
 });
 
-  it("アカウント削除と旅行パス（買い切り）の現在仕様を明記する", () => {
+  it("アカウント削除と Premium（月額プラン・旅行パス）の現在仕様を明記する", () => {
     const { container } = render(<PrivacyPolicyPage />);
     const text = container.textContent ?? "";
 
     expect(text).toContain("利用者は設定画面から、自身のアカウントを削除できます");
     expect(text).toContain("アカウントを削除するとPremiumは終了します");
     expect(text).toContain("パスの購入の記録（パスの種類・金額・決済の識別子・有効期限）は、アカウントと一緒に削除します");
+    expect(text).toContain("月額プランの契約がある場合は、アカウント削除に伴いStripe上の契約を停止します");
+    expect(text).toContain("App Storeでお申し込みの月額プランは、アカウントを削除してもAppleでの課金は止まらないため");
     expect(text).toContain("アカウントとの紐付けを解除したうえで保持される場合があります");
   });
 
-  it("月額の自動更新を前提にした文言を残さない", () => {
+  it("月額プランの請求と、保持する契約の情報を書く（2026-11-30 決定）", () => {
     const { container } = render(<PrivacyPolicyPage />);
     const text = container.textContent ?? "";
 
-    expect(text).toContain("購入したパスの種類・金額・決済の識別子、Premiumの有効期限");
-    for (const banned of ["サブスクリプションID", "契約期間の終了日", "Customer Portal", "将来の請求停止"]) {
-      expect(text).not.toContain(banned);
-    }
+    expect(text).toContain("月額プランの契約の識別子と契約の状態（有効・解約の予約・終了）");
+    expect(text).toContain("月額プランは、解約されるまで毎月の更新日にStripeを通じてお支払いを請求します");
+    expect(text).toContain("旅行パスは買い切りで自動更新されないため、継続して請求することはありません");
+    expect(text).toContain("App Storeでお申し込みの場合は、Appleが発行する取引の識別子と契約の状態");
+    expect(text).not.toContain("本サービスがお支払いを継続して請求することはありません");
   });

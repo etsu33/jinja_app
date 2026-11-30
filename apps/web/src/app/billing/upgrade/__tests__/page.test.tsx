@@ -1,9 +1,18 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import BillingUpgradePage from "../page";
 
-// 2026-11-30 の決定：日本語の画面では月額（780円）だけを売る。月額の購入ができるまでは、
-// 旅行パスの購入を外して準備中の案内だけを出す。旅行パスの購入は PassCheckoutSection のテストで確かめる。
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("@/lib/auth/AuthProvider", () => ({
+  useAuth: () => ({ loading: false, isLoggedIn: true, user: { id: 1 } }),
+}));
+
+// 2026-11-30 の決定：日本語の画面では月額プラン（780円、自動更新）だけを売る。旅行パスは英語の画面で売る。
+// 申し込みの動きは MonthlyCheckoutSection のテストで確かめる。
 describe("BillingUpgradePage", () => {
   it("Heroに製品名とコンセプトを表示する", () => {
     render(<BillingUpgradePage />);
@@ -18,14 +27,14 @@ describe("BillingUpgradePage", () => {
     }
   });
 
-  it("旅行パスの購入ボタンを出さず、準備中の案内を出す", () => {
+  it("月額プランの申し込みだけを出し、旅行パスは出さない", () => {
     const { container } = render(<BillingUpgradePage />);
     const text = container.textContent ?? "";
-    expect(screen.queryByRole("button")).toBeNull();
-    for (const banned of ["1日パス", "7日パス", "14日パス", "$2.99", "$7.99", "$11.99", "米ドル"]) {
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /月額プラン/ })).toHaveTextContent("780円 / 月");
+    for (const banned of ["1日パス", "7日パス", "14日パス", "$2.99", "$7.99", "$11.99", "米ドル", "お休みしています"]) {
       expect(text).not.toContain(banned);
     }
-    expect(text).toContain("新規のお申し込みはお休みしています");
   });
 
   it("利用規約・プライバシーポリシー・特定商取引法に基づく表記とプラン状況へ到達できる", () => {

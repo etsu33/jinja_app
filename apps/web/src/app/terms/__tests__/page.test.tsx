@@ -8,7 +8,7 @@ const REQUIRED_SECTIONS = [
   "2. サービス内容",
   "3. アカウント",
   "4. AI・推薦情報の性質",
-  "5. Premium（旅行パス）",
+  "5. Premium",
   "6. 解約・返金",
   "7. ユーザー投稿",
   "8. 禁止事項",
@@ -48,30 +48,44 @@ describe("TermsOfServicePage", () => {
     );
   });
 
-  it("Premiumを買い切りの旅行パス（自動更新なし）として記載する", () => {
+  it("Premiumを国内向けの月額プランと海外向けの旅行パスとして記載する（2026-11-30 決定）", () => {
     const { container } = render(<TermsOfServicePage />);
     const text = container.textContent ?? "";
 
-    expect(text).toContain("1日パス：2.99米ドル（購入した時点から24時間）");
-    expect(text).toContain("7日パス：7.99米ドル（購入した時点から7日間）");
-    expect(text).toContain("14日パス：11.99米ドル（購入した時点から14日間）");
+    // 月額プラン
+    expect(screen.getByRole("heading", { level: 3, name: "5-1. 月額プラン" })).toBeInTheDocument();
+    expect(text).toContain("月額780円（表示価格がお支払いの総額です）");
+    expect(text).toContain("1か月ごとに自動で更新し、同じ料金をお支払いいただきます");
+    expect(text).toContain("App Storeに表示される価格とAppleの定めによります");
+    expect(text).toContain("月額プランの値上げは、改定後の最初の更新から適用します");
+    // 旅行パス
+    expect(screen.getByRole("heading", { level: 3, name: "5-2. 旅行パス" })).toBeInTheDocument();
+    expect(text).toContain("1日パス 2.99米ドル（購入した時点から24時間）");
+    expect(text).toContain("7日パス 7.99米ドル（購入した時点から7日間）");
+    expect(text).toContain("14日パス 11.99米ドル（購入した時点から14日間）");
     expect(text).toContain("自動更新はありません");
     expect(text).toContain("残りの有効期限にそのパスの日数を足します");
-    expect(text).toContain("クレジットカードによるお支払いのみ");
-    expect(text).toContain("返金したパスの日数分、有効期限を短くします");
-    expect(text).toContain("購入後の返品・返金は、原則としてお受けしません");
-    expect(text).toContain(
-      "決済が重複した場合、および本サービスの不具合によりパスを利用できなかった場合は、お問い合わせのうえ返金します",
-    );
-    expect(text).toContain("日割りによる返金は行いません");
-    // 税区分は未確定。税込であると断定しない。
-    expect(text).not.toContain("税込");
-    expect(text).not.toContain("税抜");
-    expect(text).not.toContain("税別");
-    // 月額の自動更新の文言は残さない。
-    for (const banned of ["月額", "780円", "毎月自動更新", "Customer Portal", "次回更新日"]) {
+    // 消費税は預かっていない。税込・税抜とは書かない。
+    for (const banned of ["税込", "税抜", "税別"]) {
       expect(text).not.toContain(banned);
     }
+  });
+
+  it("解約と返金の条件を書く", () => {
+    const { container } = render(<TermsOfServicePage />);
+    const text = container.textContent ?? "";
+
+    expect(text).toContain("「プラン状況」の画面から");
+    expect(text).toContain("iPhoneの「設定」の「サブスクリプション」から、いつでも解約できます");
+    expect(text).toContain("その時点の契約期間の終わりまではPremiumをご利用いただけます");
+    expect(text).toContain("日割りによる返金は行いません");
+    expect(text).toContain("旅行パスは自動更新されないため、解約の手続きはありません");
+    expect(text).toContain("お支払い後の返品・返金は、原則としてお受けしません");
+    expect(text).toContain(
+      "決済が重複した場合、および本サービスの不具合によりPremiumを利用できなかった場合は、お問い合わせのうえ返金します",
+    );
+    expect(text).toContain("返金したパスの日数分、有効期限を短くします");
+    expect(text).toContain("App Storeでの購入の返金は、Appleの定めによります");
   });
 
   it("事業者の氏名・住所・電話番号を推測して記載しない", () => {
