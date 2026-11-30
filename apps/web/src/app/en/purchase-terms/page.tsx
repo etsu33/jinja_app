@@ -108,8 +108,9 @@ export default function EnPurchaseTermsPage() {
           date.
         </p>
         <p>
-          Deleting your account will terminate your Premium access. Certain transaction records may be retained where
-          necessary to comply with applicable legal, tax, accounting, or payment-processing obligations.
+          Deleting your account will end your Premium access, even if time remains on your pass. Your pass purchase
+          records (pass type, amount, payment identifier, and expiry) are deleted together with your account. Information
+          held by Stripe is handled in accordance with Stripe&apos;s privacy policy and other terms.
         </p>
         <p>
           For more information, please refer to our{" "}

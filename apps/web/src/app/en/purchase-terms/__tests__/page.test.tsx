@@ -41,6 +41,14 @@ describe("旅行パスの条件の英語の要約 /en/purchase-terms", () => {
     expect(container.querySelector("#privacy")).not.toBeNull();
   });
 
+  it("アカウント削除で購入の記録も消すこと（日本語のプライバシーポリシーと同じ）を書く", () => {
+    const { container } = render(<EnPurchaseTermsPage />);
+    const text = container.textContent ?? "";
+
+    expect(text).toContain("are deleted together with your account");
+    expect(text).not.toContain("may be retained");
+  });
+
   it("結果を保証しないこと、日本語版が正本であること、連絡先を書く", () => {
     const { container } = render(<EnPurchaseTermsPage />);
     const text = container.textContent ?? "";
