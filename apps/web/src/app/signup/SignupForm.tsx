@@ -3,9 +3,11 @@
 
 import { useRef, useState } from "react";
 import { signup, login as loginApi } from "@/lib/api/auth";
+import type { AuthLocale } from "@/lib/nav/login";
 
 type Props = {
   returnTo?: string | null;
+  locale?: AuthLocale;
 };
 
 // Backend（DRF の EmailField）を validation の正本としたうえで、
@@ -14,8 +16,60 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const PASSWORD_MIN_LENGTH = 8;
 
-const GENERIC_NETWORK_ERROR = "通信に失敗しました。";
-const GENERIC_SERVER_ERROR = "サーバーエラーが発生しました。";
+// 画面の文言。英語は、英語の購入画面から来た人だけに出す（/en/auth/register）。
+const COPY = {
+  ja: {
+    title: "新規登録",
+    username: "ユーザー名",
+    email: "メールアドレス",
+    password: "パスワード",
+    passwordHint: `${PASSWORD_MIN_LENGTH}文字以上`,
+    submit: "アカウント作成",
+    submitting: "作成中...",
+    usernameRequired: "ユーザー名を入力してください",
+    emailRequired: "メールアドレスを入力してください",
+    emailInvalid: "メールアドレスの形式が正しくありません",
+    passwordTooShort: `パスワードは${PASSWORD_MIN_LENGTH}文字以上で入力してください`,
+    checkInput: "入力内容をご確認ください。",
+    usernameTaken: "そのユーザー名は既に使われています。",
+    networkError: "通信に失敗しました。",
+    serverError: "サーバーエラーが発生しました。",
+  },
+  en: {
+    title: "Create an account",
+    username: "Username",
+    email: "Email address",
+    password: "Password",
+    passwordHint: `At least ${PASSWORD_MIN_LENGTH} characters`,
+    submit: "Create account",
+    submitting: "Creating...",
+    usernameRequired: "Please enter a username.",
+    emailRequired: "Please enter your email address.",
+    emailInvalid: "Please enter a valid email address.",
+    passwordTooShort: `Your password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
+    checkInput: "Please check your entries.",
+    usernameTaken: "This username is already taken.",
+    networkError: "Could not connect. Please try again.",
+    serverError: "Something went wrong on our side. Please try again later.",
+  },
+} as const;
+
+// Backend の validation error は日本語で返る（LANGUAGE_CODE = "ja"）。
+// 英語の画面では本文をそのまま出さず、どの項目の問題かだけを英語で伝える。
+const EN_FIELD_ERRORS: Record<string, string> = {
+  username:
+    "This username can't be used. It may already be taken, or it may contain characters that aren't allowed (use letters, numbers, and @ . + - _).",
+  email: "Please enter a valid email address.",
+  password: `Your password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
+};
+
+export function formatValidationErrorsEn(data: unknown): string {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return "";
+  return Object.keys(data as Record<string, unknown>)
+    .map((field) => EN_FIELD_ERRORS[field])
+    .filter(Boolean)
+    .join(" ");
+}
 
 /**
  * signup の失敗から status / body を取り出す。
@@ -50,7 +104,14 @@ export function formatValidationErrors(data: unknown): string {
   return String(data);
 }
 
-export default function SignupForm({ returnTo }: Props) {
+// 戻り先が無いときの行き先。英語の画面からは英語の購入画面へ戻す。
+const DEFAULT_AFTER_SIGNUP: Record<AuthLocale, string> = {
+  ja: "/mypage",
+  en: "/en/billing/upgrade",
+};
+
+export default function SignupForm({ returnTo, locale = "ja" }: Props) {
+  const copy = COPY[locale];
   const [username, setU] = useState("");
   const [password, setP] = useState("");
   const [email, setE] = useState("");
@@ -66,19 +127,19 @@ export default function SignupForm({ returnTo }: Props) {
     const trimmedEmail = email.trim();
 
     if (!trimmedUsername) {
-      setErr("ユーザー名を入力してください");
+      setErr(copy.usernameRequired);
       return;
     }
     if (!trimmedEmail) {
-      setErr("メールアドレスを入力してください");
+      setErr(copy.emailRequired);
       return;
     }
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      setErr("メールアドレスの形式が正しくありません");
+      setErr(copy.emailInvalid);
       return;
     }
     if (password.length < PASSWORD_MIN_LENGTH) {
-      setErr(`パスワードは${PASSWORD_MIN_LENGTH}文字以上で入力してください`);
+      setErr(copy.passwordTooShort);
       return;
     }
 
@@ -110,19 +171,20 @@ export default function SignupForm({ returnTo }: Props) {
         password,
       });
 
-      window.location.replace(returnTo || "/mypage");
+      window.location.replace(returnTo || DEFAULT_AFTER_SIGNUP[locale]);
     } catch (err) {
       const { status, data } = readSignupFailure(err);
 
       if (status === 400) {
         // Backend が返した validation error。generic な通信エラーに丸めない。
-        setErr(formatValidationErrors(data) || "入力内容をご確認ください。");
+        const detail = locale === "en" ? formatValidationErrorsEn(data) : formatValidationErrors(data);
+        setErr(detail || copy.checkInput);
       } else if (status === 409) {
-        setErr("そのユーザー名は既に使われています。");
+        setErr(copy.usernameTaken);
       } else if (status !== null && status !== undefined && status >= 500) {
-        setErr(GENERIC_SERVER_ERROR);
+        setErr(copy.serverError);
       } else {
-        setErr(GENERIC_NETWORK_ERROR);
+        setErr(copy.networkError);
       }
     } finally {
       setL(false);
@@ -132,7 +194,7 @@ export default function SignupForm({ returnTo }: Props) {
 
   return (
     <main className="p-4 max-w-sm mx-auto">
-      <h1 className="text-xl font-bold mb-4">新規登録</h1>
+      <h1 className="text-xl font-bold mb-4">{copy.title}</h1>
 
       {error && <div className="mb-4 rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700">{error}</div>}
 
@@ -143,7 +205,7 @@ export default function SignupForm({ returnTo }: Props) {
       */}
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <div>
-          <label className="mb-1 block text-sm">ユーザー名</label>
+          <label className="mb-1 block text-sm">{copy.username}</label>
           <input
             className="w-full rounded border p-2"
             value={username}
@@ -155,7 +217,7 @@ export default function SignupForm({ returnTo }: Props) {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm">メールアドレス</label>
+          <label className="mb-1 block text-sm">{copy.email}</label>
           <input
             type="email"
             className="w-full rounded border p-2"
@@ -168,7 +230,7 @@ export default function SignupForm({ returnTo }: Props) {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm">パスワード</label>
+          <label className="mb-1 block text-sm">{copy.password}</label>
           <input
             type="password"
             className="w-full rounded border p-2"
@@ -178,7 +240,7 @@ export default function SignupForm({ returnTo }: Props) {
             autoComplete="new-password"
             aria-required="true"
           />
-          <p className="mt-1 text-xs text-[var(--kt-color-text-secondary)]">8文字以上</p>
+          <p className="mt-1 text-xs text-[var(--kt-color-text-secondary)]">{copy.passwordHint}</p>
         </div>
 
         <button
@@ -186,7 +248,7 @@ export default function SignupForm({ returnTo }: Props) {
           disabled={loading}
           className="w-full rounded bg-[var(--kt-color-action-primary)] px-4 py-2 text-[var(--kt-color-action-primary-text)] hover:bg-[var(--kt-color-action-primary-hover)] disabled:opacity-50"
         >
-          {loading ? "作成中..." : "アカウント作成"}
+          {loading ? copy.submitting : copy.submit}
         </button>
       </form>
     </main>

@@ -64,7 +64,7 @@ export function PassCheckoutSection({ returnPath }: Props) {
 
     if (!auth.isLoggedIn) {
       const currentPath = `${returnPath}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
-      router.push(buildLoginHref(currentPath));
+      router.push(buildLoginHref(currentPath, { locale: "en" }));
       return;
     }
 
