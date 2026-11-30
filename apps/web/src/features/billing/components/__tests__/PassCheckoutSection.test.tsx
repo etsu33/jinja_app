@@ -28,7 +28,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api/billing", () => ({
-  startBillingCheckout: (passType: string) => startBillingCheckoutMock(passType),
+  startBillingCheckout: (passType: string, options?: unknown) => startBillingCheckoutMock(passType, options),
 }));
 
 vi.mock("@/lib/auth/AuthProvider", () => ({
@@ -56,12 +56,15 @@ describe("PassCheckoutSection", () => {
     });
   });
 
-  it("1日・7日・14日の旅行パスを米ドルの値段で表示する", () => {
+  it("1日・7日・14日の旅行パスを、英語の名前・期間と米ドルの値段で表示する", () => {
     render(<PassCheckoutSection returnPath="/billing/upgrade" />);
 
-    expect(screen.getByRole("button", { name: /1日パス/ })).toHaveTextContent("$2.99");
-    expect(screen.getByRole("button", { name: /7日パス/ })).toHaveTextContent("$7.99");
-    expect(screen.getByRole("button", { name: /14日パス/ })).toHaveTextContent("$11.99");
+    expect(screen.getByRole("button", { name: /1-Day Pass/ })).toHaveTextContent("$2.99");
+    expect(screen.getByRole("button", { name: /7-Day Pass/ })).toHaveTextContent("$7.99");
+    expect(screen.getByRole("button", { name: /14-Day Pass/ })).toHaveTextContent("$11.99");
+    expect(screen.getByRole("button", { name: /1-Day Pass/ })).toHaveTextContent("24 hours of Premium access");
+    expect(screen.getByRole("button", { name: /7-Day Pass/ })).toHaveTextContent("7 days of Premium access");
+    expect(screen.getByRole("button", { name: /14-Day Pass/ })).toHaveTextContent("14 days of Premium access");
   });
 
   it("未ログイン時はログインへ送る", () => {
@@ -73,7 +76,7 @@ describe("PassCheckoutSection", () => {
 
     render(<PassCheckoutSection returnPath="/billing/upgrade" />);
 
-    fireEvent.click(screen.getByRole("button", { name: /7日パス/ }));
+    fireEvent.click(screen.getByRole("button", { name: /7-Day Pass/ }));
 
     expect(pushMock).toHaveBeenCalledWith("/auth/login?returnTo=%2Fbilling%2Fupgrade");
     expect(startBillingCheckoutMock).not.toHaveBeenCalled();
@@ -87,17 +90,17 @@ describe("PassCheckoutSection", () => {
 
     render(<PassCheckoutSection returnPath="/billing/upgrade" />);
 
-    fireEvent.click(screen.getByRole("button", { name: /7日パス/ }));
+    fireEvent.click(screen.getByRole("button", { name: /7-Day Pass/ }));
 
     await waitFor(() => {
       expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_123");
     });
-    expect(startBillingCheckoutMock).toHaveBeenCalledWith("7d");
+    expect(startBillingCheckoutMock).toHaveBeenCalledWith("7d", { locale: "en" });
   });
 
   it.each([
-    [/1日パス/, "1d"],
-    [/14日パス/, "14d"],
+    [/1-Day Pass/, "1d"],
+    [/14-Day Pass/, "14d"],
   ])("選んだパス（%s）の種類で購入を始める", async (name, passType) => {
     startBillingCheckoutMock.mockResolvedValue({
       session_id: "cs_test_pass",
@@ -108,7 +111,7 @@ describe("PassCheckoutSection", () => {
     fireEvent.click(screen.getByRole("button", { name }));
 
     await waitFor(() => {
-      expect(startBillingCheckoutMock).toHaveBeenCalledWith(passType);
+      expect(startBillingCheckoutMock).toHaveBeenCalledWith(passType, { locale: "en" });
     });
   });
 
@@ -120,7 +123,7 @@ describe("PassCheckoutSection", () => {
 
     render(<PassCheckoutSection returnPath="/billing/upgrade" />);
 
-    fireEvent.click(screen.getByRole("button", { name: /7日パス/ }));
+    fireEvent.click(screen.getByRole("button", { name: /7-Day Pass/ }));
 
     await waitFor(() => {
       expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_123");
@@ -161,7 +164,7 @@ describe("PassCheckoutSection", () => {
 
     render(<PassCheckoutSection returnPath="/billing/upgrade" />);
 
-    fireEvent.click(screen.getByRole("button", { name: /7日パス/ }));
+    fireEvent.click(screen.getByRole("button", { name: /7-Day Pass/ }));
 
     await waitFor(() => {
       expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_456");
@@ -196,7 +199,7 @@ describe("PassCheckoutSection", () => {
 
     render(<PassCheckoutSection returnPath="/billing/upgrade" />);
 
-    fireEvent.click(screen.getByRole("button", { name: /7日パス/ }));
+    fireEvent.click(screen.getByRole("button", { name: /7-Day Pass/ }));
 
     const [href] = pushMock.mock.calls[0] as [string];
     expect(decodeURIComponent(href)).toBe(
@@ -210,18 +213,26 @@ describe("PassCheckoutSection", () => {
 
     render(<PassCheckoutSection returnPath="/billing/upgrade" />);
 
-    fireEvent.click(screen.getByRole("button", { name: /7日パス/ }));
+    fireEvent.click(screen.getByRole("button", { name: /7-Day Pass/ }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("決済画面を開始できませんでした。時間をおいて再度お試しください。");
+    expect(alert).toHaveTextContent("We could not open the checkout. Please try again in a moment.");
     expect(alert.textContent).not.toContain("503");
     expect(assignMock).not.toHaveBeenCalled();
   });
 
-  it("自動更新が無いことと、米ドル・カード払いであることを書く", () => {
-    const { container } = render(<PassCheckoutSection returnPath="/billing/upgrade" />);
+  it("自動更新が無いこと、米ドル・カード払い、返金の原則と条件のページへの導線を書く", () => {
+    const { container } = render(<PassCheckoutSection returnPath="/en/billing/upgrade" />);
     const text = container.textContent ?? "";
-    expect(text).toContain("自動更新はありません");
-    expect(text).toContain("お支払いはクレジットカードのみです。価格は米ドルです。");
+    expect(screen.getByRole("heading", { name: "Travel Pass" })).toBeInTheDocument();
+    expect(text).toContain("One-time payment. No subscription.");
+    expect(text).toContain("No automatic renewal");
+    expect(text).toContain("Access starts after successful payment");
+    expect(text).toContain("Prices in USD. Credit card only. Purchases are generally non-refundable, subject to applicable law.");
+    expect(screen.getByRole("link", { name: "Travel Pass Terms" })).toHaveAttribute("href", "/en/purchase-terms");
+    expect(screen.getByRole("link", { name: "Refund Policy" })).toHaveAttribute("href", "/en/purchase-terms#refund");
+    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/en/purchase-terms#privacy");
+    // 英語の画面に日本語の文を出さない
+    expect(text).not.toMatch(/[ぁ-んァ-ン]/);
   });
 });

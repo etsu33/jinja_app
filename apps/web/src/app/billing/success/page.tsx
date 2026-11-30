@@ -5,59 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useBilling } from "@/features/billing/hooks/useBilling";
 import { formatPassExpiry } from "@/lib/billing/passes";
-import {
-  parseBillingFunnelSource,
-  parseBillingFunnelStep,
-  trackBillingEvent,
-  type BillingFunnelSource,
-  type BillingFunnelStep,
-} from "@/lib/analytics/billing";
-
-const UPGRADE_ENTRY_CONTEXT_STORAGE_KEY = "upgrade:entry-context";
-
-type UpgradeEntryContext = {
-  entryPoint?: BillingFunnelSource | null;
-  entryStep?: BillingFunnelStep | null;
-  entryCardId?: string | null;
-  entryHistoryTheme?: string | null;
-};
-
-type BillingAnalyticsAttribution = {
-  source?: BillingFunnelSource | null;
-  funnelStep?: BillingFunnelStep | null;
-  cardId?: string | null;
-  historyTheme?: string | null;
-};
-
-function readUpgradeEntryContext(): UpgradeEntryContext {
-  if (typeof window === "undefined") return {};
-
-  try {
-    const raw = window.sessionStorage.getItem(UPGRADE_ENTRY_CONTEXT_STORAGE_KEY);
-    if (!raw) return {};
-
-    const parsed = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-
-    return {
-      entryPoint: typeof parsed.entryPoint === "string" ? parseBillingFunnelSource(parsed.entryPoint) : null,
-      entryStep: typeof parsed.entryStep === "string" ? parseBillingFunnelStep(parsed.entryStep) : null,
-      entryCardId: typeof parsed.entryCardId === "string" ? parsed.entryCardId : null,
-      entryHistoryTheme: typeof parsed.entryHistoryTheme === "string" ? parsed.entryHistoryTheme : null,
-    };
-  } catch {
-    return {};
-  }
-}
-
-function toBillingAnalyticsAttribution(entryContext: UpgradeEntryContext): BillingAnalyticsAttribution {
-  return {
-    source: entryContext.entryPoint ?? null,
-    funnelStep: entryContext.entryStep ?? null,
-    cardId: entryContext.entryCardId ?? null,
-    historyTheme: entryContext.entryHistoryTheme ?? null,
-  };
-}
+import { trackBillingEvent } from "@/lib/analytics/billing";
+import { readUpgradeEntryContext, toBillingAnalyticsAttribution } from "@/lib/billing/upgradeEntryContext";
 
 function BillingSuccessContent() {
   const searchParams = useSearchParams();

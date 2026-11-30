@@ -40,7 +40,9 @@ export async function getBillingStatus(): Promise<BillingStatus> {
   return (await res.json()) as BillingStatus;
 }
 
-async function postCheckout(body: { pass_type: BillingPassType } | { plan: "monthly" }): Promise<BillingCheckoutSession> {
+type CheckoutBody = ({ pass_type: BillingPassType } | { plan: "monthly" }) & { locale?: "en" };
+
+async function postCheckout(body: CheckoutBody): Promise<BillingCheckoutSession> {
   const res = await fetch("/api/billings/checkout", {
     method: "POST",
     cache: "no-store",
@@ -56,9 +58,15 @@ async function postCheckout(body: { pass_type: BillingPassType } | { plan: "mont
   return data;
 }
 
-/** 海外向けの買い切りの旅行パス（1日・7日・14日）の購入を始める。 */
-export async function startBillingCheckout(passType: BillingPassType): Promise<BillingCheckoutSession> {
-  return postCheckout({ pass_type: passType });
+/**
+ * 海外向けの買い切りの旅行パス（1日・7日・14日）の購入を始める。
+ * locale="en" なら、決済のあとの戻り先を英語の画面（/en/billing/success・cancel）にする。
+ */
+export async function startBillingCheckout(
+  passType: BillingPassType,
+  options: { locale?: "en" } = {},
+): Promise<BillingCheckoutSession> {
+  return postCheckout(options.locale ? { pass_type: passType, locale: options.locale } : { pass_type: passType });
 }
 
 /** 国内向けの月額プラン（自動更新）の申し込みを始める。月額プランを利用中なら 409。 */
