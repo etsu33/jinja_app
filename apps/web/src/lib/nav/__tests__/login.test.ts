@@ -19,6 +19,15 @@ describe("sanitizeReturnTo", () => {
     expect(sanitizeReturnTo("/billing/upgrade")).toBe("/billing/upgrade");
   });
 
+  it("英語の購入画面 /en/billing/upgrade は復帰先として通す", () => {
+    expect(sanitizeReturnTo("/en/billing/upgrade?source=detail")).toBe("/en/billing/upgrade?source=detail");
+    expect(buildLoginHref("/en/billing/upgrade")).toBe("/auth/login?returnTo=%2Fen%2Fbilling%2Fupgrade");
+  });
+
+  it("/en 配下でも購入画面以外は復帰先にしない", () => {
+    expect(sanitizeReturnTo("/en/purchase-terms")).toBeNull();
+  });
+
   it("/favorites は復帰先として通す", () => {
     expect(sanitizeReturnTo("/favorites")).toBe("/favorites");
   });
