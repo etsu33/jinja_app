@@ -60,3 +60,20 @@ export function formatPassExpiryEn(value: string | null | undefined): string | n
   });
   return `${formatted} (Japan time)`;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 英語の My Pass に出す残りの期間。日の単位で切り上げる（残り 2日と3時間 → "3 days left"）。
+ * 1日を切ったら "Less than a day left"。期限が過ぎている・日付が読めないときは null。
+ */
+export function formatRemainingEn(value: string | null | undefined, now: Date = new Date()): string | null {
+  if (!value) return null;
+  const end = new Date(value).getTime();
+  if (Number.isNaN(end)) return null;
+  const remaining = end - now.getTime();
+  if (remaining <= 0) return null;
+  if (remaining < DAY_MS) return "Less than a day left";
+  const days = Math.ceil(remaining / DAY_MS);
+  return days === 1 ? "1 day left" : `${days} days left`;
+}

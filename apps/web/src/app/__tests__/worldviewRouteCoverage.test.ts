@@ -37,6 +37,7 @@ const ROUTE_MATRIX: Record<string, Category> = {
   // 英語の旅行パスの購入・完了・中断と、条件の要約（限定公開・noindex）
   "/en/auth/login": "USER_FACING_WORLDVIEW",
   "/en/auth/register": "USER_FACING_WORLDVIEW",
+  "/en/billing": "USER_FACING_WORLDVIEW",
   "/en/billing/cancel": "USER_FACING_WORLDVIEW",
   "/en/billing/success": "USER_FACING_WORLDVIEW",
   "/en/billing/upgrade": "USER_FACING_WORLDVIEW",
