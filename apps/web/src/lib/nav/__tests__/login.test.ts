@@ -24,6 +24,20 @@ describe("sanitizeReturnTo", () => {
     expect(buildLoginHref("/en/billing/upgrade")).toBe("/auth/login?returnTo=%2Fen%2Fbilling%2Fupgrade");
   });
 
+  it("英語のログイン・新規登録の画面への href を作る", () => {
+    expect(buildLoginHref("/en/billing/upgrade", { locale: "en" })).toBe(
+      "/en/auth/login?returnTo=%2Fen%2Fbilling%2Fupgrade",
+    );
+    expect(buildRegisterHref("/en/billing/upgrade", { locale: "en" })).toBe(
+      "/en/auth/register?returnTo=%2Fen%2Fbilling%2Fupgrade",
+    );
+    expect(buildLoginHref(null, { locale: "en" })).toBe("/en/auth/login");
+  });
+
+  it("英語のログイン画面そのものは復帰先にしない", () => {
+    expect(sanitizeReturnTo("/en/auth/login")).toBeNull();
+  });
+
   it("/en 配下でも購入画面以外は復帰先にしない", () => {
     expect(sanitizeReturnTo("/en/purchase-terms")).toBeNull();
   });

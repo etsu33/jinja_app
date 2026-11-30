@@ -74,11 +74,12 @@ describe("PassCheckoutSection", () => {
       user: null,
     };
 
-    render(<PassCheckoutSection returnPath="/billing/upgrade" />);
+    render(<PassCheckoutSection returnPath="/en/billing/upgrade" />);
 
     fireEvent.click(screen.getByRole("button", { name: /7-Day Pass/ }));
 
-    expect(pushMock).toHaveBeenCalledWith("/auth/login?returnTo=%2Fbilling%2Fupgrade");
+    // 英語の購入画面からは、英語のログイン画面へ送る
+    expect(pushMock).toHaveBeenCalledWith("/en/auth/login?returnTo=%2Fen%2Fbilling%2Fupgrade");
     expect(startBillingCheckoutMock).not.toHaveBeenCalled();
   });
 
@@ -197,13 +198,13 @@ describe("PassCheckoutSection", () => {
     searchParamsState = new URLSearchParams("source=shrine_detail&cardId=card_1");
     authState = { loading: false, isLoggedIn: false, user: null };
 
-    render(<PassCheckoutSection returnPath="/billing/upgrade" />);
+    render(<PassCheckoutSection returnPath="/en/billing/upgrade" />);
 
     fireEvent.click(screen.getByRole("button", { name: /7-Day Pass/ }));
 
     const [href] = pushMock.mock.calls[0] as [string];
     expect(decodeURIComponent(href)).toBe(
-      "/auth/login?returnTo=/billing/upgrade?source=shrine_detail&cardId=card_1",
+      "/en/auth/login?returnTo=/en/billing/upgrade?source=shrine_detail&cardId=card_1",
     );
     expect(startBillingCheckoutMock).not.toHaveBeenCalled();
   });

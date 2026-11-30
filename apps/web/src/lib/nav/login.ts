@@ -23,6 +23,7 @@ export function sanitizeNext(next: string | null | undefined): string | null {
   if (t.startsWith("/auth/register")) return null;
   if (t.startsWith("/login")) return null;
   if (t.startsWith("/signup")) return null;
+  if (t.startsWith("/en/auth")) return null;
 
   if (
     t.startsWith("/shrines") ||
@@ -76,14 +77,23 @@ export function sanitizeReturnTo(returnTo: string | null | undefined): string | 
   return sanitizeNext(normalizeReturnTo(returnTo));
 }
 
-export function buildLoginHref(returnTo?: string | null): string {
-  const safe = sanitizeReturnTo(returnTo);
-  return safe ? `/auth/login?returnTo=${encodeURIComponent(safe)}` : "/auth/login";
+// 画面の言語。英語の購入画面から来た人だけ "en"（英語のログイン・新規登録の画面）に送る。
+export type AuthLocale = "ja" | "en";
+
+function authBase(locale: AuthLocale): string {
+  return locale === "en" ? "/en/auth" : "/auth";
 }
 
-export function buildRegisterHref(returnTo?: string | null): string {
+export function buildLoginHref(returnTo?: string | null, options: { locale?: AuthLocale } = {}): string {
+  const base = `${authBase(options.locale ?? "ja")}/login`;
   const safe = sanitizeReturnTo(returnTo);
-  return safe ? `/auth/register?returnTo=${encodeURIComponent(safe)}` : "/auth/register";
+  return safe ? `${base}?returnTo=${encodeURIComponent(safe)}` : base;
+}
+
+export function buildRegisterHref(returnTo?: string | null, options: { locale?: AuthLocale } = {}): string {
+  const base = `${authBase(options.locale ?? "ja")}/register`;
+  const safe = sanitizeReturnTo(returnTo);
+  return safe ? `${base}?returnTo=${encodeURIComponent(safe)}` : base;
 }
 
 export function buildLoginHrefFromCurrent(pathname: string, search: string): string {
