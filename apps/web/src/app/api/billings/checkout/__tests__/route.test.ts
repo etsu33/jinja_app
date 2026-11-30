@@ -91,6 +91,24 @@ describe("/api/billings/checkout BFF", () => {
     expect(res.status).toBe(200);
   });
 
+  it("locale=en の旅行パスは、決済のあとの戻り先を英語の画面にする", async () => {
+    server.use(
+      http.post(UPSTREAM_CHECKOUT, async ({ request }) => {
+        const body = (await request.json()) as Record<string, string>;
+        expect(body).toEqual({
+          pass_type: "7d",
+          success_url: "http://localhost:3000/en/billing/success",
+          cancel_url: "http://localhost:3000/en/billing/cancel",
+        });
+        return HttpResponse.json({ session_id: "cs_en", checkout_url: "https://checkout.stripe.com/c/pay/cs_en" });
+      }),
+    );
+
+    const res = await POST(makeReq({ pass_type: "7d", locale: "en" }));
+
+    expect(res.status).toBe(200);
+  });
+
   it("月額プランを利用中（backend の 409）をそのまま返す", async () => {
     server.use(
       http.post(UPSTREAM_CHECKOUT, async () =>
@@ -108,6 +126,7 @@ describe("/api/billings/checkout BFF", () => {
     ["知らないパスの種類", { pass_type: "30d" }],
     ["知らないプラン", { plan: "yearly" }],
     ["月額とパスの両方", { plan: "monthly", pass_type: "7d" }],
+    ["知らない言語", { pass_type: "7d", locale: "fr" }],
     ["本文が無い", null],
   ])("%s ときは backend を呼ばずに 400 を返す", async (_label, body) => {
     // backend を呼ぶと onUnhandledRequest: "error" で失敗する

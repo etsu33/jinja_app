@@ -29,6 +29,7 @@ export function sanitizeNext(next: string | null | undefined): string | null {
     t.startsWith("/mypage") ||
     t.startsWith("/concierge") ||
     t.startsWith("/billing") ||
+    t.startsWith("/en/billing") ||
     t === "/favorites" ||
     t.startsWith("/favorites?") ||
     t === "/goshuin/new" ||

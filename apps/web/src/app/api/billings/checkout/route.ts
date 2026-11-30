@@ -6,7 +6,7 @@ import { bffPostJsonWithAuthFromReq } from "@/lib/server/bffFetch";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type CheckoutBody = { plan?: unknown; pass_type?: unknown } | null;
+type CheckoutBody = { plan?: unknown; pass_type?: unknown; locale?: unknown } | null;
 
 async function readBody(req: NextRequest): Promise<CheckoutBody> {
   try {
@@ -30,17 +30,27 @@ function toProduct(body: CheckoutBody): { plan: "monthly" } | { pass_type: strin
   return null;
 }
 
+/** 決済のあとの戻り先の画面の言語。"en" なら英語の画面（/en/billing/...）、無ければ日本語の画面。 */
+function toBillingBasePath(body: CheckoutBody): string | null {
+  const locale = body?.locale;
+  if (locale === undefined) return "/billing";
+  if (locale === "en") return "/en/billing";
+  return null;
+}
+
 export async function POST(req: NextRequest) {
-  const product = toProduct(await readBody(req));
-  if (!product) {
+  const body = await readBody(req);
+  const product = toProduct(body);
+  const basePath = toBillingBasePath(body);
+  if (!product || !basePath) {
     return NextResponse.json({ detail: "invalid product" }, { status: 400 });
   }
 
   const origin = req.nextUrl.origin;
   const upstream = await bffPostJsonWithAuthFromReq(req, "/api/billings/checkout/", {
     ...product,
-    success_url: `${origin}/billing/success`,
-    cancel_url: `${origin}/billing/cancel`,
+    success_url: `${origin}${basePath}/success`,
+    cancel_url: `${origin}${basePath}/cancel`,
   });
 
   if (!upstream.ok) {
