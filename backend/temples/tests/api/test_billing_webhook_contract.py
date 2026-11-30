@@ -3,7 +3,7 @@
 - checkout.session.completed（mode=payment、payment_status=paid）で期限を延ばす。
 - 同じ支払いの通知が2回届いても、期限は1回分しか延ばさない。
 - charge.refunded（全額返金）でパスの日数を期限から引く。一部返金は期限を変えない。
-- 月額の自動更新（mode=subscription、customer.subscription.*）は扱わない。
+- 国内向けの月額（mode=subscription、customer.subscription.*）は test_billing_webhook_monthly_contract.py で確かめる。
 """
 
 import hashlib
@@ -287,36 +287,6 @@ def test_refund_for_unknown_payment_does_nothing(stripe_billing):
     res = _post("charge.refunded", _charge("pi_unknown"))
 
     assert res.status_code == 200
-
-
-# --- 月額の自動更新は扱わない ---------------------------------------------------------
-
-
-@pytest.mark.django_db
-@pytest.mark.parametrize(
-    "event_type", ["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"]
-)
-def test_subscription_events_are_ignored(stripe_billing, event_type):
-    user = _user()
-    UserProfile.objects.update_or_create(user=user, defaults={"stripe_customer_id": "cus_sub"})
-
-    res = _post(
-        event_type,
-        {
-            "id": "sub_1",
-            "customer": "cus_sub",
-            "status": "active",
-            "current_period_end": int(time.time()) + 3600,
-            "cancel_at_period_end": True,
-        },
-    )
-
-    assert res.status_code == 200
-    profile = UserProfile.objects.get(user=user)
-    assert profile.current_period_end is None
-    assert profile.stripe_subscription_id == ""
-    assert profile.cancel_at_period_end is False
-    assert _status_for(user)["plan"] == "free"
 
 
 # --- 退会でユーザーと一緒に消える --------------------------------------------------------

@@ -1,14 +1,17 @@
-"""チェックアウトの窓口の契約（買い切りの旅行パス）。"""
+"""チェックアウトの窓口の契約（海外向けの買い切りの旅行パスと、国内向けの月額 Premium）。"""
 
 import logging
 import sys
 import types
+from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
-from users.models import UserProfile
+from django.utils import timezone
+
+from users.models import PremiumSubscription, UserProfile
 
 CHECKOUT_URL = "/api/billings/checkout/"
 URLS = {
@@ -47,8 +50,18 @@ def test_billing_checkout_stub_returns_safe_session(monkeypatch):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("body", [{}, {"pass_type": "30d"}, {"pass_type": ""}])
-def test_billing_checkout_requires_a_known_pass_type(monkeypatch, body):
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"pass_type": "30d"},
+        {"pass_type": ""},
+        {"plan": "yearly"},
+        # 月額とパスは同時に指定できない
+        {"plan": "monthly", "pass_type": "7d"},
+    ],
+)
+def test_billing_checkout_requires_exactly_one_known_product(monkeypatch, body):
     monkeypatch.setenv("BILLING_PROVIDER", "stub")
     _, client = _client()
 
@@ -94,6 +107,7 @@ def fake_stripe(settings, monkeypatch):
     settings.STRIPE_PASS_PRICE_ID_1D = "price_1d"
     settings.STRIPE_PASS_PRICE_ID_7D = "price_7d"
     settings.STRIPE_PASS_PRICE_ID_14D = "price_14d"
+    settings.STRIPE_PREMIUM_MONTHLY_PRICE_ID = "price_monthly"
     _FakeSession.calls = []
     _FakeSession.error = None
     _FakeSession.errors = []
@@ -148,15 +162,6 @@ def test_stripe_checkout_without_the_price_setting_is_unavailable(fake_stripe, s
 
     assert res.status_code == 503
     assert fake_stripe.calls == []
-
-
-@pytest.mark.django_db
-def test_portal_endpoint_is_removed():
-    _, client = _client()
-
-    res = client.post("/api/billings/portal/", {"return_url": "http://localhost:3000/billing"}, format="json")
-
-    assert res.status_code == 404
 
 
 @pytest.mark.django_db
@@ -262,3 +267,111 @@ def test_stripe_checkout_fails_when_the_recreated_customer_also_fails(fake_strip
 
     assert res.status_code == 503
     assert len(fake_stripe.calls) == 2
+
+
+# ---------------------------------------------------------------------------
+# 国内向けの月額 Premium（780円、自動更新）。2026-11-30 決定。
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_stub_monthly_checkout_returns_safe_session(monkeypatch):
+    monkeypatch.setenv("BILLING_PROVIDER", "stub")
+    _, client = _client()
+
+    res = client.post(CHECKOUT_URL, {"plan": "monthly", **URLS}, format="json")
+
+    assert res.status_code == 200
+    assert res.json()["session_id"].startswith("stub_checkout_")
+
+
+@pytest.mark.django_db
+def test_stripe_monthly_checkout_is_a_card_only_subscription(fake_stripe):
+    user, client = _client()
+
+    res = client.post(CHECKOUT_URL, {"plan": "monthly", **URLS}, format="json")
+
+    assert res.status_code == 200
+    assert res.json() == {"session_id": "cs_fake", "checkout_url": "https://checkout.stripe.com/c/pay/cs_fake"}
+    params = fake_stripe.calls[-1]
+    assert params["mode"] == "subscription"
+    assert params["payment_method_types"] == ["card"]
+    assert params["line_items"] == [{"price": "price_monthly", "quantity": 1}]
+    assert params["metadata"] == {"user_id": str(user.pk), "plan": "monthly"}
+    # 契約の状態は subscription の metadata からユーザーを決めて反映する
+    assert params["subscription_data"] == {"metadata": {"user_id": str(user.pk), "plan": "monthly"}}
+    assert params["client_reference_id"] == str(user.pk)
+    assert params["customer_email"] == user.email
+    # subscription モードでは customer_creation を指定できない（Stripe の仕様）
+    assert "customer_creation" not in params
+    assert "payment_intent_data" not in params
+    assert params["success_url"].endswith("checkout_session_id={CHECKOUT_SESSION_ID}")
+
+
+@pytest.mark.django_db
+def test_stripe_monthly_checkout_reuses_the_existing_customer(fake_stripe):
+    user, client = _client()
+    UserProfile.objects.update_or_create(user=user, defaults={"stripe_customer_id": "cus_existing"})
+
+    res = client.post(CHECKOUT_URL, {"plan": "monthly", **URLS}, format="json")
+
+    assert res.status_code == 200
+    params = fake_stripe.calls[-1]
+    assert params["customer"] == "cus_existing"
+    assert "customer_email" not in params
+
+
+@pytest.mark.django_db
+def test_stripe_monthly_checkout_without_the_price_setting_is_unavailable(fake_stripe, settings):
+    settings.STRIPE_PREMIUM_MONTHLY_PRICE_ID = ""
+    _, client = _client()
+
+    res = client.post(CHECKOUT_URL, {"plan": "monthly", **URLS}, format="json")
+
+    assert res.status_code == 503
+    assert fake_stripe.calls == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "status",
+    [PremiumSubscription.Status.ACTIVE, PremiumSubscription.Status.GRACE, PremiumSubscription.Status.BILLING_RETRY],
+)
+def test_monthly_checkout_is_refused_while_a_stripe_subscription_is_live(fake_stripe, status):
+    user, client = _client()
+    now = timezone.now()
+    PremiumSubscription.objects.create(
+        user=user,
+        source=PremiumSubscription.Source.STRIPE,
+        product_id="premium.monthly",
+        external_subscription_id="sub_live",
+        status=status,
+        current_period_start=now,
+        current_period_end=now + timedelta(days=30),
+        environment="test",
+    )
+
+    res = client.post(CHECKOUT_URL, {"plan": "monthly", **URLS}, format="json")
+
+    assert res.status_code == 409
+    assert fake_stripe.calls == []
+
+
+@pytest.mark.django_db
+def test_monthly_checkout_is_allowed_after_the_previous_subscription_expired(fake_stripe):
+    user, client = _client()
+    now = timezone.now()
+    PremiumSubscription.objects.create(
+        user=user,
+        source=PremiumSubscription.Source.STRIPE,
+        product_id="premium.monthly",
+        external_subscription_id="sub_old",
+        status=PremiumSubscription.Status.EXPIRED,
+        current_period_start=now - timedelta(days=60),
+        current_period_end=now - timedelta(days=30),
+        environment="test",
+    )
+
+    res = client.post(CHECKOUT_URL, {"plan": "monthly", **URLS}, format="json")
+
+    assert res.status_code == 200

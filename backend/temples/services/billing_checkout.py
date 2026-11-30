@@ -3,12 +3,11 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from django.conf import settings
-
 from temples.services.billing_state import provider
-from users.models import UserProfile
+from users.models import PremiumSubscription, UserProfile
 from users.services.premium_pass import get_pass_definition
 
 log = logging.getLogger(__name__)
@@ -21,8 +20,17 @@ PASS_PRICE_SETTING_BY_TYPE: dict[str, str] = {
 }
 
 
+# 国内向けの月額 Premium（780円、自動更新）。2026-11-30 決定。
+MONTHLY_PLAN = "monthly"
+MONTHLY_PRICE_SETTING = "STRIPE_PREMIUM_MONTHLY_PRICE_ID"
+
+
 class UnknownPassType(ValueError):
     """知らないパスの種類が渡された。"""
+
+
+class AlreadySubscribed(RuntimeError):
+    """月額の契約がすでに有効なので、2つ目の契約は作らない。"""
 
 
 @dataclass(frozen=True)
@@ -163,6 +171,100 @@ def create_checkout_session(*, user, pass_type: str, success_url: str, cancel_ur
             getattr(exc, "http_status", None),
             getattr(exc, "request_id", None),
             definition.pass_type,
+        )
+        raise CheckoutProviderError("stripe checkout session creation failed") from None
+
+    session_id = _field(session, "id")
+    checkout_url = _field(session, "url")
+    if not session_id or not checkout_url:
+        raise RuntimeError("stripe checkout session response is invalid")
+
+    return CheckoutSession(session_id=session_id, checkout_url=checkout_url)
+
+
+def _has_live_stripe_subscription(user) -> bool:
+    """解約されていない Stripe の月額の契約（支払いの再試行中を含む）があるか。"""
+    return PremiumSubscription.objects.filter(
+        user=user,
+        source=PremiumSubscription.Source.STRIPE,
+        status__in=(
+            PremiumSubscription.Status.ACTIVE,
+            PremiumSubscription.Status.GRACE,
+            PremiumSubscription.Status.BILLING_RETRY,
+        ),
+    ).exists()
+
+
+def create_monthly_checkout_session(*, user, success_url: str, cancel_url: str) -> CheckoutSession:
+    """国内向けの月額 Premium（自動更新）のチェックアウトを作る。
+
+    - mode="subscription"。支払い方法はカードだけ。
+    - 解約されていない月額の契約がすでにあるときは作らない（二重の契約を防ぐ）。
+    - 保存済みの客があればその客で、無ければメールを渡して Stripe に客を作らせる
+      （subscription モードでは客が必ず作られる。customer_creation は指定できない）。
+    - user_id は session と subscription の両方の metadata に入れる。契約の状態を反映するのは
+      Webhook（customer.subscription.*）で、そのときに subscription の metadata からユーザーを決める。
+    """
+    if _has_live_stripe_subscription(user):
+        raise AlreadySubscribed("stripe subscription is already active")
+
+    if provider() != "stripe":
+        session_id = f"stub_checkout_{getattr(user, 'pk', 'anonymous')}"
+        return CheckoutSession(session_id=session_id, checkout_url=_with_session_id(success_url, session_id))
+
+    secret_key = (getattr(settings, "STRIPE_SECRET_KEY", "") or "").strip()
+    price_id = (getattr(settings, MONTHLY_PRICE_SETTING, "") or "").strip()
+    if not secret_key or not price_id:
+        raise RuntimeError("stripe checkout is not configured")
+
+    try:
+        import stripe  # type: ignore
+    except Exception as exc:  # pragma: no cover - depends on optional deployment package
+        raise RuntimeError("stripe sdk is not installed") from exc
+
+    stripe.api_key = secret_key
+
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    customer_id = (getattr(profile, "stripe_customer_id", "") or "").strip()
+    email = (getattr(user, "email", "") or "").strip()
+
+    metadata = {"user_id": str(user.pk), "plan": MONTHLY_PLAN}
+    params: dict[str, Any] = {
+        "mode": "subscription",
+        "payment_method_types": ["card"],
+        "client_reference_id": str(user.pk),
+        "line_items": [{"price": price_id, "quantity": 1}],
+        "success_url": _with_session_id(success_url, "{CHECKOUT_SESSION_ID}"),
+        "cancel_url": cancel_url,
+        "metadata": metadata,
+        "subscription_data": {"metadata": metadata},
+    }
+
+    def _with_customer(cid: str) -> dict[str, Any]:
+        p = dict(params)
+        if cid:
+            p["customer"] = cid
+        elif email:
+            p["customer_email"] = email
+        return p
+
+    try:
+        try:
+            session = stripe.checkout.Session.create(**_with_customer(customer_id))
+        except stripe.StripeError as exc:
+            if not (customer_id and _is_missing_customer(exc)):
+                raise
+            log.warning("[stripe] stored customer is missing in the current mode; creating a new one")
+            UserProfile.objects.filter(pk=profile.pk, stripe_customer_id=customer_id).update(stripe_customer_id="")
+            session = stripe.checkout.Session.create(**_with_customer(""))
+    except stripe.StripeError as exc:
+        log.error(
+            "[stripe] checkout session create failed error_type=%s code=%s http_status=%s request_id=%s plan=%s",
+            type(exc).__name__,
+            getattr(exc, "code", None),
+            getattr(exc, "http_status", None),
+            getattr(exc, "request_id", None),
+            MONTHLY_PLAN,
         )
         raise CheckoutProviderError("stripe checkout session creation failed") from None
 
