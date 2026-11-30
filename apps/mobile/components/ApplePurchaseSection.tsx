@@ -6,8 +6,8 @@ import { appColors as theme } from "../design/platformTheme";
 import { spacing } from "../design/spacing";
 import { getRefreshToken } from "../lib/authTokens";
 import { createApplePurchaseFlow, type ApplePurchaseState } from "../lib/applePurchaseFlow";
+import { availableAppleProducts, purchaseNotice } from "../lib/applePurchaseDisplay";
 import {
-  APPLE_PRODUCTS,
   openAppleStoreKit,
   type ApplePrices,
   type ApplePurchaseFailureCode,
@@ -38,13 +38,6 @@ const notices = {
 } as const;
 
 type ProductState = { kind: "loading" | "error" } | { kind: "ready"; prices: ApplePrices };
-
-// App Store Review Guideline 3.1.2: 自動更新サブスクリプションを売る画面には、
-// 更新の条件と、利用規約・プライバシーポリシーへの機能するリンクを置く。
-const AUTO_RENEWAL_NOTICE =
-  "月額Premiumは自動更新です。期間終了の24時間前までに解約しない限り、同じ料金で更新されます。" +
-  "解約と次回更新日の確認は、iPhoneの「設定」>「Apple Account」>「サブスクリプション」から行えます。" +
-  "Premium Passは自動更新されません。";
 
 function LegalLink({ document }: { document: LegalDocument }) {
   return (
@@ -99,8 +92,9 @@ export function ApplePurchaseSection({ onBillingStatus }: Props) {
   }, [loadAttempt, onBillingStatus]);
 
   const busy = purchaseState.kind === "purchasing" || purchaseState.kind === "restoring";
-  const hasPrices = productState.kind === "ready" && Object.keys(productState.prices).length > 0;
-  const unavailable = productState.kind === "ready" && !hasPrices;
+  // そのストアで売っている商品だけを出す（売っていない商品は黙って隠す）。
+  const available = productState.kind === "ready" ? availableAppleProducts(productState.prices) : [];
+  const unavailable = productState.kind === "ready" && available.length === 0;
   const message = purchaseState.kind in notices ? notices[purchaseState.kind as keyof typeof notices] : null;
 
   return (
@@ -117,31 +111,22 @@ export function ApplePurchaseSection({ onBillingStatus }: Props) {
       ) : null}
       {unavailable ? (
         <Text accessibilityLiveRegion="polite" style={styles.helper}>
-          現在購入できる商品がありません。
+          現在このストアで購入できる商品はありません。
         </Text>
       ) : null}
-      {productState.kind === "ready" && hasPrices
-        ? APPLE_PRODUCTS.map((product) => {
-            const price = productState.prices[product.id];
-            if (!price)
-              return (
-                <Text key={product.id} style={styles.helper}>
-                  {product.label}は現在購入できません。
-                </Text>
-              );
-            const title = `${product.label} ${price}${product.typeIOS === "auto-renewable-subscription" ? " / 月" : ""}`;
-            return (
-              <Button
-                key={product.id}
-                title={title}
-                variant={product.typeIOS === "auto-renewable-subscription" ? "primary" : "outline"}
-                onPress={() => void flow?.purchase(product)}
-                disabled={busy || !flow}
-                accessibilityLabel={title}
-              />
-            );
-          })
-        : null}
+      {available.map(({ product, price }) => {
+        const title = `${product.label} ${price}${product.typeIOS === "auto-renewable-subscription" ? " / 月" : ""}`;
+        return (
+          <Button
+            key={product.id}
+            title={title}
+            variant={product.typeIOS === "auto-renewable-subscription" ? "primary" : "outline"}
+            onPress={() => void flow?.purchase(product)}
+            disabled={busy || !flow}
+            accessibilityLabel={title}
+          />
+        );
+      })}
       {productState.kind === "error" || unavailable ? (
         <Button
           title="商品を再読み込み"
@@ -177,7 +162,8 @@ export function ApplePurchaseSection({ onBillingStatus }: Props) {
         </Text>
       ) : null}
 
-      <Text style={styles.notice}>{AUTO_RENEWAL_NOTICE}</Text>
+      {/* App Store Review Guideline 3.1.2: 更新の条件と、利用規約・プライバシーポリシーへの機能するリンク */}
+      <Text style={styles.notice}>{purchaseNotice(available)}</Text>
       <View style={styles.legalRow}>
         <LegalLink document="terms" />
         <Text style={styles.legalSeparator}>・</Text>
