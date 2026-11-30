@@ -1,5 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+let pathnameState: string | null = "/";
+vi.mock("next/navigation", () => ({
+  usePathname: () => pathnameState,
+}));
 
 import { LegalFooter } from "../LegalFooter";
 import { CONTACT_MAILTO_HREF } from "@/lib/contact";
@@ -60,5 +65,34 @@ describe("LegalFooter", () => {
     }
     // 折り返して縦に積めること
     expect(container.querySelector("nav")?.className ?? "").toContain("flex-wrap");
+  });
+
+  describe("英語のページ（/en の下）", () => {
+    afterEach(() => {
+      pathnameState = "/";
+    });
+
+    it("英語で出し、日本語版しかない文書には (Japanese) を付ける", () => {
+      pathnameState = "/en/billing/upgrade";
+      render(<LegalFooter />);
+
+      const links = screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]);
+      expect(links).toEqual([
+        ["Travel Pass Terms", "/en/purchase-terms"],
+        ["Terms of Service (Japanese)", "/terms"],
+        ["Privacy Policy (Japanese)", "/privacy"],
+        ["Legal Disclosure (Japanese)", "/tokushoho"],
+        ["Contact", APPROVED_HREF],
+      ]);
+      expect(screen.getByRole("contentinfo")).toHaveAttribute("aria-label", "Terms and policies");
+    });
+
+    it("/en の下の相談ページでも英語で出す", () => {
+      pathnameState = "/en/concierge";
+      render(<LegalFooter />);
+
+      expect(screen.getByRole("link", { name: "Contact" })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "利用規約" })).not.toBeInTheDocument();
+    });
   });
 });
