@@ -5,6 +5,8 @@
 > 本書は2026-12-02時点の読み取り専用監査の記録である。現在有効な仕様の正本ではない。現在仕様は `docs/core/architecture.md`、`docs/core/roadmap.md`、`docs/product/kami-musubi-experience-design.md` 等のActive正本を参照する。
 >
 > 本書は製品判断・実装優先順位・MVP範囲・ナビゲーション案の選択を行わない。判断事項はすべて「17. 母艦判断台帳」にPENDINGとして返す。
+>
+> **2026-12-02 補足（Source of Truth Reconciliation）**：初回監査（コミット `c208c85e`）ではGoogleドライブの正本を確認していなかった。同日の補足監査でドライブの10文書と照合し、結果を「2.4 Googleドライブ正本との照合（補足監査）」に記録した。各節の追記には「（補足）」と付けている。
 
 ## 監査メタ情報
 
@@ -31,6 +33,7 @@
 4. **WebとMobileで「記録」の実装が逆向きにずれている。** WebのMy Pageには参拝履歴・振り返り・御朱印が無い。Mobileにはあるが、「参拝回数」は神社詳細を開いた回数を数えており、御朱印は端末内だけに保存され神社とも紐付かない。前者は承認済みJourney 05の「詳細閲覧を参拝として扱わない」に反する既存実装である。
 5. **正本文書と承認済み決定の間に、言葉の上での食い違いがある。** `docs/core/architecture.md` と `docs/product/kami-musubi-experience-design.md` は「Concierge First」「神社ではなくユーザーの変化を主役」を最上位原則としている。承認済み決定1・7（相談以外の動機も支える、相談を前提にしない）と整合させる文書更新が要る。またロードマップはMobileの新規開発を保留しているが、v2のJourneyとUX-10はMobileを対象に含む。どちらも母艦へ返す。
 6. A〜E分類は **A 7 / B 5 / C 6 / D 5 / E 3（計26項目）**。リリース準備度は検証済み根拠から算出できないため **UNVERIFIED** とする。
+7. （補足）**神社をまたぐ文化の語彙は、英語版向けには既にある。** 初回監査は `ShrineFeatureWordEn`（英語の特徴語41種類・興味6分類、本番38社／131社）を扱っていなかった。英語版Webだけが使い、日本語版WebとMobileは使っていない。これを日本語の文化探索に使えるかを G-25（E、追加候補）とした。G-25 を加えた分類は **A 7 / B 5 / C 6 / D 5 / E 4（計27項目）** だが、これは**暫定値で母艦未承認**である（§2.4、§13）。
 
 ---
 
@@ -47,6 +50,8 @@
 | リポジトリ指示 | `AGENTS.md` は存在しない。`CLAUDE.md`（34行）を確認 |
 
 `CLAUDE.md` は、神社の選定・推薦・データに関わるルールについてGoogleドライブの目次を正本とする。本監査はルールを変更しないため、ドライブの目次は本タスクでは再読していない。Knowledge契約に関する記述は `docs/` と実装に基づく。ドライブ側に新しい定めがある場合、そちらが優先する。
+
+（補足）上の段落は初回監査時点の事実として残す。2026-12-02 の補足監査で、ドライブの目次を含む10文書を読み、照合した（§2.4）。
 
 ### 2.2 正本文書の所在
 
@@ -69,6 +74,123 @@
 ### 2.3 監査範囲と対象外
 
 対象は指示書§5〜§15の全項目。対象外は指示書§16のとおり（実装、モデル・マイグレーション、データ変更、推薦・ランキング・Compass・Meaning Layer、分類体系、認証、課金、API契約、本番設定、デプロイ、依存追加、既存テスト変更、ナビゲーション案の選択、MVP範囲、優先順位）。
+
+### 2.4 Googleドライブ正本との照合（補足監査）
+
+#### 2.4.1 実施条件
+
+| 項目 | 内容 |
+| --- | --- |
+| 実施日時 | 2026-12-02 19:38〜（JST）。ドライブの読み取りは同日 10:3x UTC |
+| 基準コミット | 初回と同じ `835ef9c91d1afd3ad907b65d8e3b4e5f9e05470f`（補足時点の origin/develop も同じ） |
+| 新旧の判断 | `CLAUDE.md` と目次「使い方」タブ：2026年11月以降にドライブで作った文書が最新。ドライブに対応文書が無いルールは `docs/` が有効。7月以前のドライブ文書は当時の `docs/` の写し |
+| 変更したもの | なし（ドライブ・アプリコード・DB・APIは変更していない） |
+| 追加の本番読み取り | Supabase 集計 SELECT 1回（2026-12-02 10:39:19 UTC）、Vercel の production deployment 一覧（読み取り）、GitHub の PR #3520 情報（読み取り） |
+| 番号の使い方 | D-01〜D-10＝文書単位の照合番号。SRC-01〜SRC-08＝論点単位の照合番号（母艦定義、2026-12-02） |
+
+#### 2.4.2 文書単位の照合（D-01〜D-10）
+
+「承認状態」は各文書または目次に書かれている状態の写しである。
+
+| D | 文書 | URL | 更新日 | 承認状態 | 主な該当箇所 | 初回監査との整合 | 影響Gap | 影響MD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| D-01 | KAMI MUSUBI ルールの目次（神社の選定・推薦・データ） | `https://docs.google.com/spreadsheets/d/1Om1otUhX-iqYt_k5J53wb6eRh45hspSAtiGTVSwJjmg/edit` | 2026-11-30 | G列「状態」を正とする運用（2026-11-14 決定） | 「歴史のテーマ」「推薦の候補になれる条件」「神社の見どころ」は有効。「英語の特徴語」4行は最新。「重なり・食い違い」#6（docs/ からドライブへの参照なし）、#7（「出すかどうか」の2条件の関係が未判断） | history_theme を流用しない点は一致。英語の特徴語を初回は扱っていない（不足） | G-09, G-10, G-11 | MD-02, MD-06 |
+| D-02 | KAMI MUSUBI コンシェルジュとコンパスの役割の線引き | `https://docs.google.com/document/d/1YNFhYzZmUtMa0EOsn4GvIa77Y4iN4P2evw0jFgg854Y/edit` | 2026-11-25（本文に 11-26 の追記・訂正） | えつこさん決定（11-25、11-26）。「まだ決めていないこと」は未決 | コンシェルジュ＝相談の言葉×神社の歴史・ご縁、コンパス＝生年月日×方位。Weekly は 2026-11-26 に止めると決定。日めくりは祭事・季節のデータがそろってから作り直す候補 | 決定2と一致。Weekly を初回は既存資産として扱った（§2.4.5） | G-05, G-14 | MD-01, MD-09 |
+| D-03 | KAMI MUSUBI インバウンド向け神社選定・情報設計ルール v1.1 | `https://docs.google.com/spreadsheets/d/1Yqu91rqOB90i-lTOA7TuV-pj2uTo0L3YxAPTNVdMQJg/edit` | 2026-11-25 | 目次で「最新」。未決事項10件 | 原則6（ガイドマップを作らない）、3章C（周辺観光・飲食店を扱わない）、3章「出典」（神社公式のみ）、4章①（出すかどうか＝説明可能性）、5章（詳細の情報の順序）、8章（禁止事項）、12章（国内版「あなたにとっての意味」／海外版「この場所が持つ意味」、ご縁の意味、国内版の「ご縁の歩み」）、未決事項9（3章A〜EとSight/Craft/Story/Feelのどちらが正本か） | 決定9と同じ向き。J05・J06は12章の「ご縁の歩み」と合う。C-1は海外版について解決済み、国内版は未決 | G-08, G-09, G-12, G-14 | MD-02, MD-06, MD-11, MD-12 |
+| D-04 | KAMI MUSUBI 海外市場向け推薦機能拡張 指示書 v1.1 | `https://docs.google.com/spreadsheets/d/1w9yV32M7i07Sh1jkD_8TQzsgZj08qo3U5NQfpndwC20/edit` | 2026-11-29 | 目次で「最新」。D-03と食い違うときはD-03優先（0章）。未決事項5件中2件解消 | 4章②・「興味の対応表」タブ：英語版の興味6分類と、つなぐ特徴語（正本はこのタブ。写しは `backend/temples/domain/travel_inputs.py:32`、`apps/web/src/features/concierge/travel/travelInputs.ts`）。12章の課金前提はD-08と食い違う（D-01 #1で記録済み） | 初回は興味6分類を扱っていない（不足） | G-08, G-09, G-10 | MD-01, MD-02 |
+| D-05 | KAMI MUSUBI 英語版の特徴語と10社の当てはめ表 | `https://docs.google.com/spreadsheets/d/1z704jFsELmTZV1B4nhAhMo6T7ubdR-5XpIwFT4qa37Y/edit` | 2026-11-29 | 目次で「最新」。正本はこのスプレッドシート（コード・シードJSONは写し）。追加4社・東京14社タブは「確認待ち」（一部承認済み）。「語彙の変更案・候補」#2・#3は検討中・候補 | 「語彙」タブ（41語、分類 Sight / Craft / Story / Feel）、「方針と未確認」（出典は神社公式のみ、公式の文言を引用）、「語彙の変更案・候補」#4（史実と伝承の区別。ST_SAMURAI を史実だけにするかは未決） | 初回は `ShrineFeatureWordEn` を扱っていない（重大な不足。§2.4.4） | G-09, G-10, G-11, G-12, G-25 | MD-02, MD-03, MD-09 |
+| D-06 | KAMI MUSUBI 文章と見どころの選定・表現ルール v1.0（案） | `https://docs.google.com/document/d/1yE1ly-6Pt1BLTLNIiXsxc2n1nN1SC7eOMaXLGegATDk/edit` | 2026-11-27 | **文書全体は案。** 個別に「えつこさん決定」と書かれた項目がある（§2.4.7） | 0章（優先順位 D-07→D-03→本ルール）、2章（軸は歴史と季節）、3章（ご縁は相談の答えにだけ書く）、5章（日本の歴史は由緒の出来事・人物の背景を一文）、6章⑤（出典は各ブロックの「出典（N件）」の折りたたみ）、7章（見どころは境内に限る、境内の外は周辺スポット） | UX-06と同じ向き。関連神社・文化探索の文章で「ご縁」を使わない制約が初回に無い | G-11, G-12, G-14 | MD-03, MD-09 |
+| D-07 | KAMI MUSUBI｜DB登録候補判定ルール v1.3（正式） | `https://docs.google.com/document/d/1i0YD1fI-_btMQHusmvFzQDnFT4_3PfkwwJnif53QHU4/edit` | 2026-11-24 | **正式**（v1.2 は 2026-11-23、v1.3 は 2026-11-24 母艦承認） | 5章（登録候補は書き込み・公開の許可ではない）、7章（対象：ShrineHighlight・ShrineHistory・関連Source・ShrineNearbySpot）、9.2（公開5条件）、9.5（Mobile例外はNearbySpotに限る。Mobile全体の新規開発保留・ストア公開保留は変更しない） | C-2（Mobile保留）を補強。文化テーマの割り当て・神社間関係は7章の対象外（ルールの空白） | G-06b, G-07b, G-11, G-12, G-13, G-14 | MD-03, MD-05, MD-09, MD-14 |
+| D-08 | KAMI MUSUBI インバウンド向け・旅行パスの方針 | `https://docs.google.com/document/d/1-WzHXudX-GKFHSDCSuo1qwmMDdpxjU3-oz51_7k2k_0/edit` | 2026-11-30 | 目次で「最新」（11-30 に Web とモバイルの売り分けを変更）。未決6件 | 前に出す中身はご縁・歴史的背景・神社の特徴。国内は月額、海外は旅行パス。未決：無料と有料の線引き（パスで何を開くか） | 初回は文化探索の無料/有料を扱っていない（不足） | G-08, G-12, G-19 | MD-13 |
+| D-09 | KAMI MUSUBI 周辺歴史スポット PR-0 報告（2026-11-24） | `https://docs.google.com/spreadsheets/d/18FPGA1PTgol5rxzy4JGvls1j6QsBpR_Rn7IBG55E9ZU/edit` | 2026-11-24 | 報告書（14:16 時点の記録）。「母艦の判断」タブ6件は空欄。内容は D-07 9章と目次最下行で決定済み | 「現行コードとの照合」：NearbySpot は見どころの公開判定を使い回し、詳細APIに `nearby_spots` を足せる設計。PR-1〜PR-5は未着手で、それぞれ開始に母艦承認が要る | C-3の書き直しが必要（§16） | G-13, G-14 | MD-11 |
+| D-10 | KAMI MUSUBI 7月の写しの精査（2026-11-14） | `https://docs.google.com/spreadsheets/d/1Y8Tx-iFKmXJwpIn9R2q-2zEasw-AH5aRuyVbyGPpz5w/edit` | 2026-11-14 | 精査の記録。「全体の矛盾」は多くが未対応 | 「意味レイヤ設計」「中核設計」は使わない。「全体の矛盾」#7（コンシェルジュの生年月日・compat が docs/ の Active 文書に残る）、#8（travel モードが docs/ に無い）、#9（お寺が本番にあるか未確認） | 初回は7月以前の写しを根拠にしていない（一致）。§8.2 に travel の記述が無い点は #8 と同じ | G-01, G-10 | MD-06 |
+
+#### 2.4.3 論点単位の照合（SRC-01〜SRC-08）
+
+| SRC | 論点 | 対象文書 | 照合結果 | 初回監査との関係 | 影響Gap | 影響MD |
+| --- | --- | --- | --- | --- | --- | --- |
+| SRC-01 | 国内版・海外版の体験導線 | D-03・D-04・D-08 | 海外版は「この場所が持つ意味」を入口とし、詳細・有料の中身では歴史・ご縁・特徴を前に出す（D-03 原則1・3、12章、D-08）。英語版は travel モードで、興味6分類を入力に使う（D-04 4章②）。国内版の入口は「あなたにとっての意味」。国内の利用者に文化的好奇心の入口を設けることについての定めは無い | C-1を「海外版は解決済み、国内版は未決」に更新 | G-08 | MD-06, MD-12 |
+| SRC-02 | Concierge・Compass・Discoveryの責務 | D-02・D-03 | ConciergeとCompassの責務はD-02で決定済み（決定2と一致）。Discovery（文化探索）の責務を定めたドライブ文書は無い。D-03 原則6（ガイドマップを作らない）が Discovery の範囲の制約になる。Compass Weekly は停止決定済みで、コードには残る | Table A・J03・§8.3 の Weekly に注記 | G-05, G-08 | MD-01 |
+| SRC-03 | 英語特徴語と文化分類の関係 | D-01・D-04・D-05 | 英語の特徴語41語（Sight/Craft/Story/Feel）と興味6分類が、承認済みの英語用の語彙としてある（正本はスプレッドシート）。日本語版での利用・日本語表示の定めは無い。D-03 未決事項9（A〜EとSight/Craft/Story/Feelのどちらが正本か）は未解決。伝承と史実の区別は一部未決（D-05 #4） | G-09の記述修正、G-25の追加 | G-09, G-10, G-25 | MD-02 |
+| SRC-04 | 見どころの公開・表現基準 | D-06・D-07 | 公開はD-07 9.2の5条件（正式）。表現はD-06（文書全体は案。ご縁を書かない、出典の折りたたみ、軸は歴史と季節などは個別決定済み） | UX-06の根拠を追加 | G-06a, G-06b, G-11 | MD-09 |
+| SRC-05 | DB登録判定と文化閲覧条件 | D-03・D-07 | 登録候補は公開の許可ではない（D-07 5章）。海外向けの「出すかどうか」はD-03 4章①。推薦の候補になれる条件（docs/）とは別の条件である（§2.4.8） | §5.1・§6.1の推薦条件の扱いを修正 | G-10, G-11 | MD-14 |
+| SRC-06 | 旅行パスと観光機能の境界 | D-03・D-08 | 観光体験は神社そのものの景観・建築・撮影・体験に限り、周辺観光・飲食は扱わない（D-03 原則1・3章C・8章）。決定9と同じ向き。旅行パスで何を開くかは未決（D-08） | MD-13を追加 | G-08, G-19 | MD-11, MD-13 |
+| SRC-07 | 周辺歴史スポットの対象範囲 | D-06・D-07・D-09 | 境内は見どころ、境内の外の歴史スポットは周辺スポット（D-06 7章の個別決定）。周辺スポットはD-07 9章で正式な判定対象。PR #3520（仕様の統合）はマージ済み（§2.4.6）。PR-1〜PR-5は未着手で、個別承認が要る（D-09） | C-3・MD-11を書き直す | G-13, G-14 | MD-11 |
+| SRC-08 | 文化探索の出典・確認基準 | D-03・D-05・D-06・D-07 | 英語の特徴語は神社公式の文言の引用だけ（D-03 3章、D-05）。日本の歴史の背景は公的な資料（D-06 5章の個別決定）。公開はD-07の関門。文化テーマの割り当て・神社間関係の審査ルールは無い | G-11・G-13・G-14の依存に追加 | G-11, G-12, G-13, G-14 | MD-09, MD-14 |
+
+#### 2.4.4 既存の文化資産：ShrineFeatureWordEn（初回監査の不足）
+
+| 項目 | 内容 | 根拠・取得時刻 |
+| --- | --- | --- |
+| モデル | `ShrineFeatureWordEn`（shrine FK、`word_id`、`vocabulary_version`、`evidence_quote`、`note`、`source_url`、`source_type`、`checked_on`） | `backend/temples/models_feature_words_en.py:18-37`（基準コミット） |
+| 公開API | `GET /api/shrines/<id>/feature-words-en/`（AllowAny） | `backend/temples/api/urls.py:126`、`backend/temples/api/views/shrine_feature_words_en.py` |
+| サービス | `services/shrine_features_en.py`、`services/travel_ranking.py` が利用 | 基準コミット |
+| 語彙 | 英語の特徴語41種類、分類 Sight / Craft / Story / Feel。正本はD-05「語彙」タブ、写しは `backend/temples/domain/feature_words_en.py` | D-05、D-01 |
+| 興味の分類 | 6分類：Japanese History／Mythology & Legends／Sacred Nature／Architecture & Treasures／Goshuin & Charms／Rituals & Performances。正本はD-04「興味の対応表」、写しは `travel_inputs.py:32` | D-04 |
+| 本番の行数・社数 | 288行、**38社／131社**、41語 | 本番 Supabase `temples_shrine_feature_word_en`、2026-12-02 10:39:19 UTC |
+| Story系 | Story の特徴語（`ST_` で始まる11種）を持つ神社 37社 | 同上 |
+| 既存利用 | 英語版Webの神社詳細とコンシェルジュ（`apps/web/src/app/en/shrines/[id]/EnShrineDetailClient.tsx`、`apps/web/src/app/en/concierge/TravelConciergeClient.tsx`、`apps/web/src/features/en-shrine/buildEnShrineDetailModel.ts`） | 基準コミット |
+| 未利用 | 日本語版WebとMobileは使っていない（`apps/mobile` に該当の呼び出しなし） | 基準コミットの grep |
+| 25社と38社の差 | D-04「興味の対応表」は当たる社数を「本番と同じ25社」で数えている（2026-11-29）。本番は今日38社。差の13社がいつ、どの承認で入ったかは**不明**であり、本監査では追っていない | D-04、本番集計 |
+
+提案UIグループと興味6分類の対応（既存の分類は変更しない。新しい分類も作らない）。
+
+| 提案UIグループ | 対応しうる興味（D-04） | 差 |
+| --- | --- | --- |
+| 神話・祭神 | Mythology & Legends（ST_MYTH, ST_SPIRIT_LEGEND, ST_ANIMAL, ST_SYNCRETISM） | 祭神（ShrineDeity）は特徴語ではない |
+| 歴史・人物 | Japanese History（ST_SHOGUN, ST_SAMURAI, ST_SCHOLAR, ST_IMPERIAL, ST_ANCIENT, C_OLDEST） | ST_SAMURAI を史実だけに限るかは未決（D-05 #4） |
+| 信仰・風習 | 直接の対応なし（ST_SYNCRETISM は Mythology、F_CEREMONY は Rituals） | 対応なし |
+| 自然・建築 | Sacred Nature と Architecture & Treasures の2つ | 1対2 |
+| 季節・祭事 | Rituals & Performances（F_FESTIVAL を含む）の一部。S_FLOWERS・S_AUTUMN はどの興味にもつながない決まり | 季節の語は対象外 |
+| 参拝文化 | Goshuin & Charms（F_GOSHUIN, F_CHARM） | 作法は含まない |
+
+#### 2.4.5 Compass Weekly：コードの残存と提供状態
+
+| 観点 | 結果 | 根拠 | 検証状態 |
+| --- | --- | --- | --- |
+| ドライブの決定 | 2026-11-26 に止めると決定 | D-02「まだ決めていないこと」 | 確認済み（文書） |
+| Backend のコード | `path("compass/weekly/", CompassWeeklyView.as_view())` が残る | `backend/temples/api/urls.py:145` | 確認済み（静的） |
+| Web のコード | Monthly の結果が出たあと `/api/compass/weekly` を呼び、`WeeklyThemeSection`・`WeeklyFeaturedShrinesSection` を描画する。機能フラグ・環境変数による切り替えはコード上に見当たらない | `apps/web/src/features/compass/CompassClient.tsx:238-310,486-487` | 確認済み（静的） |
+| Mobile のコード | Weekly は入れていない | `apps/mobile/app/compass/index.tsx:9` | 確認済み（静的） |
+| 本番Webのビルド | production の READY deployment は `835ef9c9`（基準コミットと同じ）なので、上記のWebコードを含む | Vercel deployment `dpl_CFhgNgU5sVg7HEuda6LSc5h2VVB2`（読み取り） | 確認済み |
+| 本番Backendの版 | Render のデプロイ版を確認していない | — | UNVERIFIED |
+| 実際の提供状態 | Weekly の応答が利用者に表示されているか（`weekly_success` が返るか）は確認していない | — | UNVERIFIED |
+
+#### 2.4.6 PR #3520 の状態
+
+PR #3520「docs: 周辺歴史スポットの承認済み仕様を統合」は、2026-11-24T05:20:12Z に **マージ済み**（merge commit `722c3c0b37910f52e65855ca9be203ab2ef4323f`）。GitHub API で読み取りのみ確認した。D-09 の記録（14:16 JST 時点で open）はマージ前の時点のものである。
+
+#### 2.4.7 D-06（文章と見どころの選定・表現ルール v1.0）の状態の区別
+
+文書全体の状態は「案」である。以下は、文書内に個別に「えつこさん決定」と書かれた項目である。案の文書の中の決定であり、本監査はこれを正式ルールとしても未決としても確定しない。
+
+| 区分 | 項目 |
+| --- | --- |
+| 個別に決定と書かれた項目 | 対象（国内版・海外版の両方）、3ルールの優先順位（0章）、軸は歴史と季節（2章）、体験を軸から外す（2章）、文章の欄ごとの役割（3章）、ご利益の成り立ち（4章）、日本の歴史の範囲（5章）、長さと区切りの目安（6章⑤、仮説として）、見どころの文章と出典の折りたたみ（6章⑤、11-26・11-27）、AIっぽくない5つ（6章）、境内に限ることと境内の定義（7章）、周辺スポットのカテゴリー5種類（7章） |
+| 未決と書かれた項目 | 見どころの説明に書かないこと（3章）、文の型・言い切りの度合い（6章②③）、見どころを選ぶ具体的な条件（7章） |
+
+#### 2.4.8 推薦の条件と文化情報の公開条件の区別
+
+| 種類 | 条件 | 正本 | 状態 |
+| --- | --- | --- | --- |
+| 推薦の候補になれる条件 | 祭神か歴史の事実を1件以上持つ | `docs/knowledge/recommendation-eligibility-contract.md` | 有効（ドライブに対応文書なし） |
+| 海外向けの「出すかどうか」 | 説明可能性（出典がある）、現地ルール | D-03 4章① | 最新。上との関係は未判断（D-01 #7） |
+| 神社詳細の祭神・由緒の表示 | Evidence Gate（full / disputed） | `docs/knowledge/shrine-knowledge-contract.md`、`evidence_gate.py` | 有効 |
+| 見どころ・周辺スポットの公開 | 公開5条件 | D-07 9.2、`highlight_publication.py` | 正式 |
+| 英語の特徴語の付与 | 神社公式の文言の引用だけ | D-05「方針と未確認」 | 最新 |
+| 文化テーマの割り当て・神社間関係 | 定めなし | — | ルールの空白 |
+
+推薦の候補になれる条件は、文化情報を公開してよいかを決める条件ではない。本書§5.1・§6.1の「推薦候補条件」に関する記述は、この区別に沿って補足した。
+
+#### 2.4.9 補足監査の未検証事項
+
+| 項目 | 状態 |
+| --- | --- |
+| Compass Weekly の本番での実際の提供状態、本番Backendの版 | UNVERIFIED |
+| 英語の特徴語の25社と38社の差（13社）の承認経緯 | 不明（追っていない） |
+| D-06 の個別決定を正式ルールとして扱うか | 未判断（母艦判断） |
+| D-09「母艦の判断」タブの空欄と、D-07 9章の決定の対応付け | ドライブの記録の更新は本監査の範囲外（ドライブは変更しない） |
+| お寺：本番の kind は 131/131 が shrine（2026-12-02 05:29 UTC）。D-10 #9 の「本番にあるか」は本日時点で0件と言える。推薦候補をkindで絞る処理が無い点は未対応のまま | 報告のみ（ドライブは変更しない） |
 
 ---
 
@@ -97,7 +219,8 @@
 | Experience | Existing Asset | Backend | Web | Mobile | Data Coverage | Classification | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Concierge推薦→詳細 | `ConciergeThread` / 推薦スナップショット、`ConciergeShrineCard` | あり | あり（`ctx=concierge&tid`） | あり（route params） | 推薦候補は事実確認済み祭神または由緒を持つ神社に限定（本番115/131） | A | `backend/temples/services/concierge_chat_candidates.py:51` `is_recommendation_eligible`、`apps/web/src/components/shrine/ConciergeShrineCard.tsx:22`、`apps/mobile/app/(tabs)/concierge/index.tsx:1008-1015` |
-| Compass→詳細 | `CompassRecommendationsView`、`CompassWeeklyView` | あり | あり（`ctx=compass`） | あり（ctxなし） | — | A | `backend/temples/api/urls.py:144-145`、`apps/web/src/features/compass/components/CompassRecommendationsSection.tsx:149`、`apps/mobile/app/compass/index.tsx:428` |
+| Compass→詳細 | `CompassRecommendationsView`、`CompassWeeklyView`（補足：Weekly は 2026-11-26 にドライブで停止決定。コードは残存、実際の提供状態は UNVERIFIED。§2.4.5） | あり | あり（`ctx=compass`） | あり（ctxなし） | — | A | `backend/temples/api/urls.py:144-145`、`apps/web/src/features/compass/components/CompassRecommendationsSection.tsx:149`、`apps/mobile/app/compass/index.tsx:428` |
+| （補足）英語の特徴語・興味分類 | `ShrineFeatureWordEn`、`GET /api/shrines/<id>/feature-words-en/`、`travel_inputs.py` | あり | 英語版のみ | なし | 288行・38社／131社・41語、Story系37社（2026-12-02 10:39:19 UTC） | E（G-25） | §2.4.4 |
 | 神社詳細（事実） | `ShrineDetailSerializer`（deities / histories / highlights / deity_collectives） | あり | あり | 一部（highlightsなし） | 祭神110、由緒112、見どころ2、合祀集合6（/131） | Web A / Mobile B | `backend/temples/api/serializers/shrine.py:304-387` |
 | 深掘り質問 | `DeepDiveAskView` | あり | あり | なし | 事実確認済み知識に依存 | Web A / Mobile B | `backend/temples/api/views/deep_dive.py:76`、`apps/web/src/components/shrine/detail/ShrineDetailArticle.tsx:869` |
 | 意味層 | `ShrineMeaningView` / `compose_shrine_meaning_payload` | あり | あり | なし（params経由のコピーのみ） | `history_theme` 本番0/131 | A（Web）/ 範囲外 | `backend/temples/api/views/shrine_meaning.py:29`、`backend/temples/services/shrine_meaning_composer.py:908` |
@@ -126,7 +249,7 @@
 | Action | `action_suggestions.py`、`ActionEvent`（`models.py:1517`） | `action_suggestion_id`、`history_theme` | 適用済み | `POST /api/action-events/` | `get_action_suggestions_for_theme`（`:211`） | 推薦結果に付随 | あり | あり | 有 | 未集計 | 文化探索には直接使わない |
 | Reflection | `ShrineReflection`（`models.py:1429`）、`Visit`（`:1404`） | shrine FK、thread FK（任意）、`answer`、`mood_*` | 適用済み | `POST /api/shrines/<id>/reflection/`、`GET /api/reflections/`、`POST /api/shrines/<id>/visit/`、`GET /api/visits/` | `journey_timeline.py` | 推薦順位には使わない | 作成のみ | 作成・一覧 | `test_shrine_reflection_api.py`、`test_visit_api.py`、`test_journey_timeline_api.py` | 未集計 | Journey 05・06で再利用 |
 | Trust | `ShrineKnowledgeSource`（`models.py:449`）、`ShrineFactSourceCitation`（`:805`）、`EvidenceLink`（`:1144`）、`evidence_gate.py` | `source_type`、`verification_status`（7値）、`confidence` | 適用済み | 詳細APIに `sources` として出る | `decide_detail_display_state` | 推薦は disputed を除外、詳細は disputed も表示（`serializers/shrine.py:305-321`） | `CollapsibleSourceList` | ViewModelに `sources` を保持（`lib/shrineKnowledgeFact.ts:37`）。画面表示は未確認 | `test_shrine_knowledge_serializers.py` | Source 166件、出典が紐付く神社 115 | 高い（UX-06の土台） |
-| Recommendation Readiness | `concierge_chat_candidates.is_recommendation_eligible`（`:51`）、`docs/core/recommendation-readiness.md`、`knowledge_coverage_report.py` | 事実確認済み祭神 OR 由緒 | — | — | `filter_recommendation_eligible_candidates` | 候補の足切り | — | — | `test_shared_recommendation_eligibility.py` | 115/131 | 文化探索の「対象にできる神社」の判定に流用できる可能性（判断は母艦） |
+| Recommendation Readiness | `concierge_chat_candidates.is_recommendation_eligible`（`:51`）、`docs/core/recommendation-readiness.md`、`knowledge_coverage_report.py` | 事実確認済み祭神 OR 由緒 | — | — | `filter_recommendation_eligible_candidates` | 候補の足切り | — | — | `test_shared_recommendation_eligibility.py` | 115/131 | 文化探索の「対象にできる神社」の判定に流用できる可能性（判断は母艦）。（補足）推薦の候補条件は文化情報の公開条件ではない（§2.4.8） |
 
 ### 5.2 論理ドメインと既存モデルの対応
 
@@ -138,7 +261,7 @@
 | History | `ShrineHistory`（`history_type`: official_origin / founding / historical_event / tradition / regional_context / editorial_summary） | あり |
 | Historical Person | なし（由緒本文の自由記述に出てくるだけ） | なし |
 | Mythology | `history_type=tradition` が近いが、神話としての分類ではない | 部分的 |
-| Cultural Theme | なし。`history_theme` は相談の意味文脈用の7分類 | なし |
+| Cultural Theme | なし。`history_theme` は相談の意味文脈用の7分類。（補足）英語版向けに、承認済みの特徴語41種類（Sight/Craft/Story/Feel）と興味6分類がある（`ShrineFeatureWordEn`、38社） | 日本語用はなし。英語用はあり（§2.4.4） |
 | Cultural Practice | なし | なし |
 | Seasonal Culture | `ShrineHighlight.Category.RITUAL_FESTIVAL` のみ（日付・季節の属性なし） | 部分的 |
 | Shrine Relationship | なし。分霊・勧請は由緒本文の自由記述にのみ現れる（例: `migrations/0096_source_backfill_id10_id22.py:128`） | なし |
@@ -151,6 +274,7 @@
 
 - `history_theme`（守り・静寂・再出発・復興・勝負・学び・縁）は `docs/product/history-theme-taxonomy.md` で「UI・Backend・Analyticsでカテゴリ名を独自に追加しない」と定められた、相談の意味文脈である。文化テーマとして流用すると分類の意味が変わる。
 - `ShrineHighlight.Category`（architecture / cultural_heritage / nature / ritual_festival / historical_site / experience）は見どころの種別であり、神社全体の文化テーマではない。
+- （補足）3つ目として、英語版の travel モード用に、特徴語41種類（Sight / Craft / Story / Feel）と興味6分類がある。正本はドライブ（D-04・D-05）で、本番では38社に付いている。英語用として承認された語彙であり、日本語版で使う定めは無い。提案UIグループとの対応は §2.4.4 のとおりで、一致しない。D-03 未決事項9（A〜EとSight/Craft/Story/Feelのどちらが正本か）も未解決である。
 
 ### 5.4 神社間の関係について
 
@@ -193,7 +317,8 @@
 | 合祀集合 | 6/131 | 4.6% | 詳細表示は runtime selector が認めたものだけ |
 | ご利益タグ | 114/131 | 87.0% | タグ39種 |
 | `Shrine.description`（旧フィールド） | 0/131 | 0% | 詳細APIは旧フィールドへフォールバックしない |
-| 文化探索の対象にできる神社 | **UNVERIFIED** | — | 対象条件が未定義のため算出しない。仮に推薦候補条件を使えば115/131 |
+| 文化探索の対象にできる神社 | **UNVERIFIED** | — | 対象条件が未定義のため算出しない。仮に推薦候補条件を使えば115/131。（補足）推薦候補条件は推薦の条件であり、文化情報の公開条件ではない（§2.4.8） |
+| （補足）英語の特徴語を持つ | 38/131 | 29.0% | 288行・41語。Story系の語を持つ神社 37/131。取得 2026-12-02 10:39:19 UTC |
 
 ### 6.2 データ状態の区分
 
@@ -316,6 +441,8 @@ Webの参拝記録は詳細の「参拝しました」ボタンで `POST /api/sh
 
 相談入力・推薦出力・推薦理由・詳細遷移・文脈保持・任意の保存は既存で成立（§7 Journey 01）。推薦の挙動は変更しない。
 
+（補足）英語版のコンシェルジュ（`/en/concierge`）は travel モードで、地域・興味6分類・時間を入力に使う（D-04、`apps/web/src/app/en/concierge/TravelConciergeClient.tsx`）。`docs/` には travel モードの記述が無い（D-10 #8）。
+
 ### 8.3 Compass
 
 | 項目 | Web | Mobile |
@@ -370,6 +497,8 @@ Webの参拝記録は詳細の「参拝しました」ボタンで `POST /api/sh
 | 自然・建築 | `Highlight.nature / architecture` | 構造は一致 | データ2社 |
 | 季節・祭事 | `Highlight.ritual_festival` | 部分 | 季節・日付属性なし |
 | 参拝文化 | `docs/knowledge/action-guide.md` の文書のみ | なし | 作法・御朱印の一般知識モデルは無い |
+
+（補足）英語版の興味6分類との対応は §2.4.4 に記す。6分類は英語の travel モード用の決定であり、国内版で使えるかは母艦判断（MD-02、G-25）。
 
 ### 8.6 My Page / Personal Archive
 
@@ -543,7 +672,7 @@ KPIの基準値・目標値は作らない。
 | G-17 | Mobile 参拝回数が閲覧回数 | C | `/api/visits/`、`listVisits` | 件数の取得元変更 | MD-05、MD-07 | 0.5〜1日 | 低 |
 | G-18 | Mobile 御朱印が端末内のみ | C | `/api/my/goshuins/`、`Goshuin` | Mobileから Backend 連携 | MD-05、MD-07、画像機能保留方針 | 3〜6日 | 中（既存端末データの扱い） |
 | G-22 | 文化探索の計測 | C | `track()`、`shrine_detail_view.source` | イベント・プロパティ追加 | 機能実装後 | 1〜2日 | 低 |
-| G-09 | 文化テーマの正式分類 | D | なし（`history_theme` 転用は不可） | 分類の新設 | MD-02 | 分類設計 3〜5日（コンテンツ別） | 中 |
+| G-09 | 日本語の文化テーマの正式分類（補足で記述修正） | D | 日本語用はなし（`history_theme` 転用は不可）。英語用の承認済み語彙（特徴語41種類・興味6分類、38社）はある | 分類の新設、または既存語彙の再利用（G-25の結果しだい） | MD-02、G-25 | 分類設計 3〜5日（コンテンツ別） | 中 |
 | G-13 | 明示的な神社間関係 | D | 由緒本文 | モデル新設 | MD-03 | 5〜10日＋調査 | 高（史実の誤り） |
 | G-14 | 信仰・歴史人物・神話・季節文化 | D | なし | モデル新設 | MD-02 | 10日以上＋調査 | 高 |
 | G-19 | 保存した文化 | D | `Favorite` の設計（shrine / place_id のどちらか一方） | モデル新設 | MD-04、G-09 | 3〜6日 | 中 |
@@ -551,8 +680,13 @@ KPIの基準値・目標値は作らない。
 | G-11 | 文化テーマ・見どころのデータ被覆 | E | Highlight 12件 / 2社、Assignment 0 | コンテンツ整備 | MD-09 | 人手。社数に比例 | 中 |
 | G-23 | リテンション・転換の算出 | E | `$identify`、Premium イベント | クエリ作成 | — | — | 低 |
 | G-24 | 375 / 390 / 430px、VoiceOver 等のランタイム確認 | E | 既存記録（`docs/mobile/ios-ui-runtime-qa.md`、`web-mobile-experience-parity.md`） | 実画面確認 | 実行環境 | — | — |
+| G-25（補足・追加候補） | 既存の英語特徴語41種類・興味6分類（`ShrineFeatureWordEn`、38社）を日本語の文化探索に再利用できるか | E | `ShrineFeatureWordEn`、`/api/shrines/<id>/feature-words-en/`、`travel_inputs.py` | 再利用可否の検証（本監査では行わない） | MD-02、D-03 未決事項9、D-05 #4（史実と伝承） | — | 中（英語用の決定を国内版へ広げる） |
 
 件数は **A 7 / B 5 / C 6 / D 5 / E 3（計26）**。
+
+（補足）G-25 を加えると **A 7 / B 5 / C 6 / D 5 / E 4（計27）** になる。これは**暫定値であり、母艦未承認**である。
+
+**G-09 と G-25 の依存関係（補足）**：G-09（日本語の文化テーマの正式分類）を新設するか、既存の英語語彙を使うかは、G-25 の検証結果に依存する。G-25 の検証前に、新しい分類モデルが必要かどうかは確定しない。G-25 は英語用に承認された語彙を国内版に使えるかの問題であり、日本語表示、伝承と史実の区別（D-05 #4）、A〜EとSight/Craft/Story/Feelのどちらが正本か（D-03 未決事項9）が未決である。
 
 工数は1人日単位のおおよその幅で、前提は「既存のテスト・CI規約に沿う」「コンテンツ作成を含まない」「母艦判断が済んでいる」。分類は優先順位を意味しない。
 
@@ -575,6 +709,9 @@ KPIの基準値・目標値は作らない。
 | G-19 | Database、Backend、API、Web、Mobile、Privacy | 個人データ保持 | 中 |
 | G-20 | Backend、API、Web、Mobile、Privacy | なし | 中（削除時のスナップショット参照の扱いが未調査） |
 | G-11 | Content、Trust | 人手の継続整備 | 高 |
+| G-25（補足） | Backend（既存API）、Web、Mobile、Docs、Drive正本 | 語彙の維持はドライブ側で継続中 | 中 |
+
+（補足）G-11・G-13・G-14 の依存に、DB登録候補判定ルール v1.3（D-07）の関門を加える。文化テーマの割り当てと神社間関係データは、D-07 7章の対象外であり、審査ルールが無い（MD-14）。G-12 の注意として、関連神社の説明に「ご縁」の語を使わない（D-06 3章の個別決定）を加える。G-14 の依存に、Compass の日めくりは祭事・季節のデータがそろってから作り直す候補（D-02）であることを加える。
 
 ---
 
@@ -643,6 +780,14 @@ AI生成を避ける機会: 文化テーマの説明や関連神社を毎回AI�
 | C-3 | 決定9（観光機能を拡張しない）と、承認済み・未着手の `ShrineNearbySpot`（境内外の歴史スポット）、見どころの `experience` 区分、インバウンド旅行パスの境界が文書上で整理されていない | `docs/core/architecture.md` ShrineNearbySpot節、`models_highlights.py` Category |
 | C-4 | 既存実装の不一致（v2決定との衝突ではない）: Mobileは推薦理由本文を遷移パラメータで渡し、体験設計の「推薦理由全文をURLへ渡さない」と食い違う | `(tabs)/concierge/index.tsx:1008-1015` |
 
+（補足）ドライブ照合（§2.4）を受けて、C-1〜C-3 を次のように更新する。初回の記述は上の表にそのまま残す。
+
+| ID | 更新後の内容 | 根拠 |
+| --- | --- | --- |
+| C-1 | 海外版の入口は「この場所が持つ意味」とドライブで決定済みで、文化的好奇心を動機とすることは海外版では既存ルールと合う。国内版の入口は「あなたにとっての意味」のままで、国内の利用者に文化的好奇心の入口を設けることの定めは無い。`architecture.md` の Concierge First との整合（MD-06）と、国内版の入口ルールとの整合（MD-12）が残る | D-03 12章、SRC-01 |
+| C-2 | 変更なし。DB登録候補判定ルール v1.3 9.5 も「Mobile全体の新規開発保留・ストア公開保留は変更しない」と定めており、保留は維持されている | D-07 9.5 |
+| C-3 | 周辺歴史スポット（NearbySpot）は、境内の外の歴史スポットとして D-07 9章で正式な判定対象になっている。仕様統合の PR #3520 はマージ済み。ドライブのルール上は歴史の情報として扱われ、観光の拡張とは書かれていない。決定9の適用外と扱うかの確認だけが残る（MD-11） | D-06 7章、D-07 9章、D-09、§2.4.6 |
+
 ### 16.2 リスク
 
 - 共通祭神を「関連」として表示すると、歴史的な関係があるように読まれる恐れがある
@@ -684,6 +829,20 @@ AI生成を避ける機会: 文化テーマの説明や関連神社を毎回AI�
 
 推奨案は示さない。
 
+（補足）ドライブ照合で前提が増えた項目と、追加提案。
+
+| Decision ID | Topic | Verified Facts | Available Options | Trade-offs | Status |
+| --- | --- | --- | --- | --- | --- |
+| MD-02（前提の追加） | 文化テーマの分類 | 英語用の特徴語41種類・興味6分類（38社）がある。D-03 未決事項9が未解決。D-05 #4（史実と伝承）が一部未決 | 上の3案に加え、G-25 の検証を先に行う | G-25 の検証前に分類モデルの要否を確定しない | PENDING |
+| MD-11（書き直し） | 観光機能との境界 | NearbySpot は D-07 9章で正式な対象。PR #3520 はマージ済み | 決定9の適用外と確認する / 範囲を文書化する | — | PENDING |
+| MD-12（追加提案） | 国内版の入口と決定1の関係 | 国内版は「あなたにとっての意味」、海外版は「この場所が持つ意味」（D-03 12章）。国内の文化的好奇心の入口の定めなし | 国内版の入口ルールを見直す / 国内版は相談起点のまま、文化探索は補助にする / 海外版に限る | 決定1・7の適用範囲に直結 | PENDING |
+| MD-13（追加提案） | 文化探索の中身の無料/有料 | 旅行パスで何を開くかは未決（D-08）。premium 判定の正本は Backend | 無料 / 一部有料 / 決定を後に回す | 課金設計と導線の両方に影響 | PENDING |
+| MD-14（追加提案） | 文化テーマ・神社間関係の審査ルール | D-07 7章の対象外。ルールの空白 | D-07 の対象を広げる / 別のルールを作る / 当面データを作らない | ルールが無いまま作ると、出典確認の基準がない | PENDING |
+
+**MD-06 と MD-12 の重複**：MD-06（`architecture.md`・体験設計の「Concierge First」と決定1・7の整合）と MD-12（ドライブの国内版入口ルールと決定1の関係）は、「国内版で相談以外の入口をどう位置づけるか」という同じ領域を扱う。前者はリポジトリの正本、後者はドライブの正本が対象である。片方だけを決めると、正本の間で原則が食い違ったまま残る。
+
+すべての母艦判断（MD-01〜MD-14）は PENDING である。
+
 ---
 
 ## 18. Documentation Update Proposals
@@ -713,8 +872,11 @@ AI生成を避ける機会: 文化テーマの説明や関連神社を毎回AI�
 | PostHog への書き込み | なし（project 読み取り、イベント一覧読み取りのみ） |
 | Backend / Web / Mobile のテスト | 実行していない（文書のみの変更のため） |
 | ランタイム確認（375 / 390 / 430px） | 実行していない（§16.3） |
+| （補足）Googleドライブ正本の照合 | 10文書を読み取りで照合（§2.4）。ドライブは変更していない |
+| （補足）本番DB | 集計 SELECT 1回を追加（2026-12-02 10:39:19 UTC）。書き込みなし |
+| （補足）Vercel / GitHub | production deployment 一覧と PR #3520 を読み取りのみ |
 
-**監査の完了度**: 指示書の静的監査項目（§4〜§15）は本書で全て扱った。ランタイム検証は0%。
+**監査の完了度**: 指示書の静的監査項目（§4〜§15）は本書で全て扱った。ランタイム検証は0%。（補足）ドライブ正本との照合は、指定10文書・SRC-01〜SRC-08の全件を扱った。
 
 **リリース準備度**: UNVERIFIED（検証済みの根拠から算出できない）。
 
