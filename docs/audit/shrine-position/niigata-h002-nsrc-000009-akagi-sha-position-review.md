@@ -1,5 +1,11 @@
 # nsrc-000009 赤城社 G2 Position Review
 
+> **2026-12-02 追記（Decision 95）：**
+> 本監査記録には、Google Maps由来と確認された座標および関連する距離計算結果が含まれる。
+> 当該データの取得方法・適用規約・商用利用・永続保存・保持条件については確認中である。
+> 新規Seedへの転用および新規採用の根拠としての使用を停止する。
+> 本注記は利用許可または規約適合性を証明するものではない。保持・削除・既存利用に関する対応は、適用条件の確認および母艦承認後に実施する。
+
 ## Status
 
 ```text
@@ -264,8 +270,8 @@ The adopted candidate is the coordinate displayed by Google Maps when the confir
 Adopted technical candidate:
 
 ```text
-latitude  = 37.0853302
-longitude = 138.7523173
+latitude  = 37.089683
+longitude = 138.748108
 
 position_source_type = map_provider_poi_manual_qa
 position_source      = Google Maps target place URL
@@ -275,6 +281,15 @@ sibling risk         = EXCLUDED
 ```
 
 The coordinate is not inferred from the independently searched pin, viewport center, address centroid, or sibling shrine.
+
+> **2026-12-02 訂正（Decision 96）：** 上の「Adopted technical candidate」欄は、訂正前は
+> `latitude = 37.0853302` / `longitude = 138.7523173` と書かれていた。これは同じ節で
+> 「採用しない」とした別の検索ピンの値で、同じ commit（3ebfb29e、PR #3226）の本文・本節の
+> Updated technical G2 result・§11・§12、PR #3226 本文（`REJECTED_COORDINATE = 37.0853302, 138.7523173`）、
+> Base Seed と本番 id130（赤城社／新潟県十日町市伊達乙48番地、PR #3230）はいずれも採用値を
+> `37.089683, 138.748108` としている。このため欄内の転記ミスとして値だけを訂正した。
+> 採用値・Position status・本番座標は変わらない。根拠の詳細は
+> `docs/audit/legacy-coordinate-provenance-audit.md` §11.8。
 
 ### Updated technical G2 result
 
