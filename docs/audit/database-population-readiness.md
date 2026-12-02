@@ -9,18 +9,24 @@
 ## 1. 結論
 
 1. **本番は131社で、目標1,500社の8.7%。** ドライブ「神社のDB」には1,362社の名前と住所があり、収集の段階では目標の90.8%まで来ている。収集と本番の間に約1,230社の差がある。
-2. **本番の知識は「量は少ないが、取り込みの形式は揃っている」。** 祭神は110社・301行、由緒は112社・246行、出典は166行。どれも確認状態が `source_confirmed` で、確認済みの出典につながっている。推薦の候補になれるのは115社（87.8%）。
+2. **本番の知識は「量は少ないが、取り込みの形式は揃っている」。**
+   - 祭神は110社・301行。全行が `source_confirmed` で、全行が確認済みの出典につながっている。
+   - 由緒は246行。内訳は `source_confirmed` が244行（112社）、`disputed` が2行（1社）。`source_confirmed` の244行は全行が確認済みの出典につながっている。`disputed` の2行は Evidence Gate で表示されない（`models.py:427` の対象外）。`disputed` を持つ1社は `source_confirmed` の由緒も持っている。
+   - 出典は166行。
+   - 推薦の候補になれるのは115社（87.8%）。
+   - 集計時刻：2026-12-02 13:31:51 UTC（行数・社数）、2026-12-02 20:34:08 UTC（出典とのつながり・`disputed` の内訳）。
 3. **ドライブの知識（682社・1,344件）は、そのままでは本番に入れられない。** 理由は3つ。
    - 確認状態の語彙が違う。ドライブは `verified`／`source_checked`、DB は `source_confirmed`／`reviewed`。対応の決まりが無い。
    - 出典がメモ欄のURLに留まっている。構造化された出典の行（Knowledge出典タブ）は40件の事実分しかない。
-   - 神社の同定にずれがある。ドライブの `id` は本番の `Shrine.id` と一致しない（例：ドライブ129は平田神社、本番129は赤井神社）。ドライブの詳細682社のうち、リポジトリのBase Seedにあるのは17社だけ。
+   - 神社の同定にずれがある。ドライブの `id` は本番の `Shrine.id` と一致しない（例：ドライブ129は平田神社、本番129は赤井神社）。ドライブの詳細682社のうち、リポジトリのBase Seed（本番ではない）と名前・住所が一致するのは17社だけ。本番との直接の照合はしていない。
 4. **取り込み処理は「一社ずつ慎重に入れる」設計で、1,000社規模を流す仕組みはまだ無い。**
    - 知識の取り込みは、乾燥実行・検証専用モードと全体1トランザクションがあり、既存行を上書きしない。
    - ただし実行は1ファイルずつ手動で、本番の自動ブートストラップに含まれていない。
    - Base Seed の取り込みは、シードに値があると本番の値を上書きする。
    - 見どころには取り込みコマンドが無く、管理画面からの登録しか経路が見当たらない。
 5. **DBの構造は目標規模に足りている可能性が高い。** 新しいモデルの必要性は本書では判定しない。不足しているのは、データの変換規則、同定の照合、取り込みの運用の3つである。
-6. 空のテーブルは70のうち21。神社・知識系の空テーブルは8で、歴史テーマ・ご利益の根拠つき割り当て・その根拠のリンク・代表位置の根拠（3テーブル）・祭神マスターと神社の結びつき（2テーブル）である。祭神マスター（`temples_deity`）は、現行の祭神データ（`temples_shrinedeity`）とつながっていない。
+6. 空のテーブルは70のうち21。神社・知識系の空テーブルは8で、歴史テーマ・ご利益の根拠つき割り当て・その根拠のリンク・代表位置の根拠（3テーブル）・祭神マスターと神社の結びつき（2テーブル）である。祭神マスター（`temples_deity`）は、現行の祭神データ（`temples_shrinedeity`）とつながっていない。**空であることは投入の対象であることを意味しない。** 各テーブルの契約と保留状態は §3 A-3b に分けて記録した。
+7. **Data Growth Track** を設計上の前提として扱う（2026-12-03 レビューで指定）。収集・同定・構造化・検証・登録・公開の6段階に分け、各段階の資産と関門を §9 に記録した。段階の進め方・順番は決めない。
 
 ---
 
@@ -54,9 +60,9 @@
 | --- | --- | --- | --- | --- | --- |
 | `temples_shrine` | 神社本体 | `Shrine` | 131 | 131 | 使用中 |
 | `temples_shrineknowledgesource` | 祭神・由緒の出典 | `ShrineKnowledgeSource`（`models.py:449`） | 166 | — | 使用中。14行は祭神・由緒のどちらにもつながっていない（集合神・Source Fact 用の可能性。未確認） |
-| `temples_shrinedeity` | 祭神 | `ShrineDeity`（`models.py:497`） | 301 | 110 | 使用中。全行 `source_confirmed` |
+| `temples_shrinedeity` | 祭神 | `ShrineDeity`（`models.py:497`） | 301 | 110 | 使用中。全行 `source_confirmed`、全行が確認済みの出典につながる |
 | `temples_shrinedeity_sources` | 祭神↔出典 | M2M | 312 | — | 使用中 |
-| `temples_shrinehistory` | 由緒・歴史 | `ShrineHistory`（`models.py:749`） | 246 | 112 | 使用中。`source_confirmed` 244、`disputed` 2 |
+| `temples_shrinehistory` | 由緒・歴史 | `ShrineHistory`（`models.py:749`） | 246 | 112 | 使用中。`source_confirmed` 244行（112社、全行が確認済みの出典つき）、`disputed` 2行（1社、表示の対象外） |
 | `temples_shrinehistory_sources` | 由緒↔出典 | M2M | 259 | — | 使用中 |
 | `temples_shrinedeitycollective` | 集合神 | `ShrineDeityCollective`（0116） | 6 | 6 | 使用中 |
 | `temples_shrinedeitycollectivemembership` | 集合神の構成 | 0117 | 23 | — | 使用中 |
@@ -95,21 +101,40 @@
 
 合計70テーブル。
 
-### A-3 直近に追加された7テーブル
+### A-3 直近に追加された知識系の7テーブル（Data Growth Track の監査対象）
 
-本番の `django_migrations` の適用時刻が新しい順に、テーブルを作った Migration を並べた。「直近の7テーブル」の範囲は指示書に定義がないため、この読み方を採った。
+2026-12-03 のレビューで、監査対象は課金系を含む直近7テーブルではなく、知識系の7テーブルと指定された。本番の `django_migrations` の適用時刻（新しい順）で、知識系のテーブルを作った Migration から7つを選んだ。行数は 2026-12-02 13:31:02 UTC の値。
 
-| 順 | テーブル | Migration | 適用（UTC） | 行数 |
+| テーブル | Migration（適用 UTC） | 行数 | 神社数 | 利用状況 | 有効な契約 | 保留状態 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `temples_shrinehighlightanswer` | 0126（11-22） | 2 | — | 見どころ単位の深掘りの答え。`services/highlight_pick.py` が読む | `docs/audit/highlight-answer-model.md`（実装記録） | 推薦・画面への接続は後続PRと記録。現在の接続範囲は本書では未確認 |
+| `temples_shrinehighlight` | 0123（11-21） | 12 | 2 | 全行 published／source_confirmed。Web の詳細に表示 | 公開5条件（`services/highlight_publication.py`、`docs/audit/highlights-publication-gate.md`）、DB登録候補判定ルール v1.3（ドライブ） | Mobile は表示未実装（Mobile 開発保留） |
+| `temples_shrinehighlightsource` | 0123（11-21） | 22 | — | 見どころの出典。公開条件の一つ | 同上 | — |
+| `temples_shrinehighlighttranslation` | 0123・0124（11-21） | 12 | — | ja のみ承認。en は0件 | 同上（言語ごとの承認が必要） | 英語の見どころは訳の作成待ち |
+| `temples_shrinehighlighthistory` | 0123・0125（11-21〜22） | 6 | — | 見どころと由緒のつながり。同一神社の制約あり | `docs/audit/highlights-db-integrity.md` | — |
+| `temples_shrine_feature_word_en` | 0122（11-12） | 288 | 38 | 英語の詳細と英語の相談の並べ替えに使用 | 正本はドライブ「英語版の特徴語と10社の当てはめ表」、写しは `domain/feature_words_en.py` とシード | 国内版での再利用は G-25・MD-02 として PENDING |
+| `temples_shrinefactsourcecitation` | 0121（10-16） | 2 | — | 祭神・由緒と出典の該当箇所。`import_shrine_knowledge` が作る | `docs/knowledge/fact-source-citation-contract.md` | 本番は2行のみ |
+
+参考として、知識系と課金系を合わせた時刻順の7つは、上の見どころ5テーブルと `users_applestorekitreceipt`（users 0014）・`users_premiumsubscription`（users 0012）だった。課金系は本書の対象外とする。
+
+### A-3b その他の既存知識テーブル
+
+利用状況・有効な契約・保留状態を分けて記録する。空のテーブルは、契約がある場合も投入の対象とは扱わない（投入するかどうかは別の判断）。
+
+| テーブル | 行数 | 利用状況 | 有効な契約 | 保留状態 |
 | --- | --- | --- | --- | --- |
-| 1 | `temples_shrinehighlightanswer` | temples 0126 | 2026-11-22 03:36 | 2 |
-| 2 | `temples_shrinehighlight` | temples 0123 | 2026-11-21 12:23 | 12 |
-| 3 | `temples_shrinehighlighthistory` | temples 0123 | 同上 | 6 |
-| 4 | `temples_shrinehighlightsource` | temples 0123 | 同上 | 22 |
-| 5 | `temples_shrinehighlighttranslation` | temples 0123 | 同上 | 12 |
-| 6 | `users_applestorekitreceipt` | users 0014 | 2026-11-21 03:49 | 0 |
-| 7 | `users_premiumsubscription` | users 0012 | 2026-11-21 03:48 | 0 |
-
-知識系に限ると、上の5つに `temples_shrine_feature_word_en`（0122、11-12）と `temples_shrinefactsourcecitation`（0121、10-16）を加えた7つになる。どちらの読み方を意図したかは未確認（§16）。
+| `temples_shrine` | 131 | 全機能が使用 | `docs/knowledge/shrine-profile-spec.md`、`shrine-expansion-gate-contract.md` | — |
+| `temples_shrineknowledgesource` と M2M | 166 | 祭神・由緒の公開判定に使用 | `docs/knowledge/shrine-knowledge-contract.md`（Active） | 14行は祭神・由緒につながらない（§13） |
+| `temples_shrinedeity` と M2M | 301 | 詳細・推薦の候補条件に使用 | 同上、`docs/knowledge/recommendation-eligibility-contract.md` | — |
+| `temples_shrinehistory` と M2M | 246 | 同上 | 同上 | `disputed` 2行は表示されない |
+| `temples_shrinedeitycollective`・`membership`・`collectiveruntimeactivation` | 6／23／6 | 集合神の詳細表示 | `docs/audit/collective-deity-knowledge-seed-v1-1-contract.md` ほか | 6社に限定 |
+| `temples_shrinesourcefact` と M2M | 34 | 3社 | `docs/audit/shrine-expansion-wave0-db04-pr-d-source-facts.md` | 少量 |
+| `temples_goriyakutag`・`temples_shrine_goriyaku_tags` | 39／366 | 推薦・表示に使用 | 正本はコード（`domain/goriyaku_concepts_v1.py`）。出典の決まりはドライブ「神社に付けている語の一覧」 | 公式サイトが無い神社の扱いは未決（目次） |
+| `temples_historythemeassignment` | 0 | `services/evidence_foundation.py` が扱う。API・推薦からの参照は見当たらない | `docs/knowledge/evidence-foundation-shared-contract.md`（Active） | 空。投入の判断は無い |
+| `temples_shrinegoriyakuassignment` | 0 | 同上 | 同上 | 空。投入の判断は無い |
+| `temples_evidencelink` | 0 | 同上 | 同上 | 空。投入の判断は無い |
+| `temples_shrine_canonical_anchor`（＋`_component`・`_evidence`） | 0／0／0 | `domain/canonical_anchor.py` のみ | `docs/audit/canonical-anchor-schema-foundation-implementation-record.md`（IMPLEMENTED, schema only）、`docs/knowledge/canonical-anchor-adjudication-procedure.md`（ACTIVE） | 空。代表位置の判定は Position Pilot が母艦レビュー待ち |
+| `temples_deity`・`temples_shrine_deities` | 0／0 | 管理画面への登録（`admin.py:489`）のみ。実行時の参照は見当たらない | 見当たらない | 空。現行の祭神データとは別 |
 
 ### A-4 神社本体の項目の充足（2026-12-02 13:31 UTC）
 
@@ -143,19 +168,21 @@
 
 段階の意味：収集済み＝名前と住所がある／確認済み＝出典つきで事実を確認／登録可能＝取り込みの形式と関門を満たす／本番登録済み＝本番DBにある／公開可能＝公開の判定を通る。
 
+件数の出どころを混同しないため、各行の「件数」はその資産自身の件数である。「本番登録済み」の列は、本番DBと照合した結果だけを書き、Seed との照合結果は「登録可能」または注記に書く。
+
 | 資産 | 置き場 | 件数 | 収集済み | 確認済み | 登録可能 | 本番登録済み | 公開可能 | 根拠 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 神社のDB「シート1」 | ドライブ `1v6bLXuM…` | 1,362社（id 1〜1362） | 1,362 | 公式出典URLあり624、座標あり1,072 | 未判定 | 名前＋住所の一致でBase Seedと115件が一致 | — | 2026-12-02 13:3x UTC 読み取り |
+| 神社のDB「シート1」 | ドライブ `1v6bLXuM…` | 1,362社（id 1〜1362） | 1,362 | 公式出典URLあり624、座標あり1,072 | 未判定（Base Seed 133社のうち名前・住所が一致するのは115社） | 本番と直接は照合していない | — | 2026-12-02 13:3x UTC 読み取り |
 | 神社のDB「都道府県別件数」 | 同上 | 登録1,335、目標1,500、残り200 | — | — | — | — | — | シート1の1,362と食い違う。県ごとの目標超過分を数えない計算の可能性（未確認） |
-| 神社のDB「神社詳細」（祭神・由緒） | 同上 | 1,344件・682社（祭神673社・由緒671社・両方662社） | 682 | `verified` 1,274、`source_checked` 70。全件メモ欄に出典URL | 語彙と出典の形式が DB と違う（§3） | Base Seedにある神社は17社のみ | — | 同上 |
+| 神社のDB「神社詳細」（祭神・由緒） | 同上 | 1,344件・682社（祭神673社・由緒671社・両方662社） | 682 | `verified` 1,274、`source_checked` 70。全件メモ欄に出典URL | 語彙と出典の形式が DB と違う（§6.1）。Base Seed と名前・住所が一致する神社は17社 | 本番と直接は照合していない | — | 同上 |
 | 神社のDB「Knowledge出典」 | 同上 | 49行・40事実 | — | `source_confirmed` | 形式は DB に近い | 未照合 | — | 同上 |
 | 神社のDB「1000社品質監査_20261117」 | 同上 | 1,000社時点：座標728、祭神・由緒662 | — | — | 「推薦Readiness 未判定」 | — | — | 同上 |
 | Base Seed | `backend/temples/data/shrines_seed_clean.json` | 133社 | 133 | — | 133 | 131（削除済み2社を除く） | — | `import_shrines_seed.py`、`removed_shrines.py:11-16` |
-| Knowledge Seed | `backend/temples/data/knowledge_seeds/*.json` | 27ファイル・115社（重複除く） | 115 | 115 | 115 | 本番の確認済み知識115社と同数 | 115（推薦候補） | 本番集計 12:25:59 UTC（前回監査） |
+| Knowledge Seed | `backend/temples/data/knowledge_seeds/*.json` | 27ファイル・115社（重複除く） | 115 | 115 | 115 | 本番の推薦候補も115社で同数。同じ神社の集合かは照合していない（§13） | 本番の推薦候補は115社 | 本番集計 12:25:59 UTC（前回監査） |
 | 特徴語 Seed | `backend/temples/data/feature_words_en/shrine_feature_words_en_seed.json` | 38社 | 38 | 38 | 38 | 38社・288行 | 英語詳細で公開 | 本番の取り込み記録 `2026-11-29-v1` |
 | 英語の特徴語の当てはめ表 | ドライブ `1z704jFs…` | 正本（Seedの元） | — | — | — | — | — | 目次 |
 | 見どころ下書き・判定 | ドライブ（明治神宮・乃木神社・花園神社） | 3社分 | 3 | 判定シートあり | — | 2社（12件） | 2社 | 本番集計 |
-| 拡張 Candidate Master | `backend/temples/data/shrine_expansion_candidate_master.json`（v1.4） | 69候補 | 69 | `CORE_READY` 21、`IMPORTED` 9 | `BUILD_READY` 17 | 30（CORE_READY＋IMPORTED） | — | 本番照合 13:38 UTC（wave0 の44件を名前で照合：CORE_READY 12・IMPORTED 5 が本番、BUILD_READY 17・HOLD 9・REVIEW 1 は本番に無い） |
+| 拡張 Candidate Master | `backend/temples/data/shrine_expansion_candidate_master.json`（v1.4） | 69候補 | 69 | ファイル上の状態：`CORE_READY` 21、`IMPORTED` 9 | ファイル上の状態：`BUILD_READY` 17 | wave0 の44件は本番と名前で照合：CORE_READY 12・IMPORTED 5 が本番にあり、BUILD_READY 17・HOLD 9・REVIEW 1 は本番に無い。nsrc の25件（CORE_READY 9・IMPORTED 4 を含む）は本番と照合していない（同名の別神社があるため名前だけでは判定できない） | — | 本番照合 2026-12-02 13:38 UTC |
 | Nationwide 同定マニフェスト | `shrine_expansion_nationwide_identity_manifest.json` | 8 handoff | — | G1 同定のみ | — | — | — | ファイル内の説明（本番の存在・G2合格を意味しない） |
 | 東京10地域の選定 | ドライブ `10Vq_86c…` | Batch1 24社 | 24 | G4 未達 | G1 未確認（23社）・G2 未達（大半） | 0（全社「未登録」） | — | 「Gate到達状況（2026-11-30）」 |
 | Position Evidence Pilot | ドライブ `1TFEMTQJ…` | 7社 | 7 | 座標の出典を追跡済み（PASS候補6・条件付き1） | 全社 `HOLD_POSITION_REVIEW`（母艦レビュー待ち） | 0 | — | 「7社の座標」タブ |
@@ -175,6 +202,8 @@
 | 座標 | — | 131 | 100% | 8.7% | 13:31:51 |
 | 祭神（全行） | 301 | 110 | 84.0% | 7.3% | 13:31:51 |
 | 由緒（全行） | 246 | 112 | 85.5% | 7.5% | 13:31:51 |
+| 由緒のうち `source_confirmed` | 244 | 112 | 85.5% | 7.5% | 20:34:08 |
+| 由緒のうち `disputed`（表示されない） | 2 | 1 | 0.8% | 0.1% | 20:34:08 |
 | 出典 | 166 | — | — | — | 13:31:02 |
 | 確認済みの祭神か由緒（推薦の候補） | — | 115 | 87.8% | 7.7% | 12:25:59 |
 | ご利益タグ | 366 | 114 | 87.0% | 7.6% | 13:31:51 |
@@ -283,24 +312,41 @@ ShrineCanonicalAnchor（＋Component・Evidence、0行）── Shrine
 
 ---
 
-## 9. Table H — 1,500社へのデータ構築計画候補
+## 9. Data Growth Track（設計上の前提）
 
-並べ順は依存関係の順で、優先順位ではない。採否・範囲・時期は決めない。
+2026-12-03 のレビューで、既存機能の価値を引き出すためのデータ構築を、独立した開発軸（Data Growth Track）として扱うことが設計上の前提とされた。本書ではその前提に沿って、データ構築を6つの段階に分けて現状を記録する。段階の進め方・順番・担当・時期は決めない。
 
-| 候補 | 内容 | 既存資産 | 前提となる判断 | 主なリスク |
-| --- | --- | --- | --- | --- |
-| H-1 同定の照合 | ドライブ1,362社・Base Seed・本番131社の対応表を作る（名前＋住所、正規化の規則つき） | `resolve_shrine`、Nationwide 同定マニフェスト、`docs/audit/position-audit-v2/japanese-address-structured-normalization-contract.md` | 正本をどれにするか（MD-16） | R-01・R-02・R-03 |
-| H-2 「1,500社」の定義 | 「本番登録」「推薦の候補」「公開できる詳細」のどれを1,500社と数えるか | ゲート契約の Recommendation Track／Catalog-only Track | MD-17 | 数字の取り違え |
-| H-3 知識の変換規則 | 確認状態の語彙、出典URL → 出典行、`source_type` の判定、`history_type` の割り当て | Knowledge出典タブ（40事実の実例）、Knowledge Seed の形式 1.1〜1.3 | MD-18 | R-04・R-13 |
-| H-4 関門の一括処理 | G1（同定）→ G2（座標の根拠）→ G3（モデル適合）→ G4（事実と出典）をバッチで通す | `shrine-expansion-gate-contract.md`、東京10地域の Gate 表、Position Pilot | 既存のゲート契約で足りるか | 作業量 |
-| H-5 Seed の生成と乾燥実行 | 変換済みデータから Base Seed・Knowledge Seed を作り、`--dry-run`・`--validate-only` で検証 | 既存コマンドの乾燥実行 | — | R-05 |
-| H-6 本番投入の運用 | 実行記録・取り消し手順・バッチの大きさ | `ProductionDataBootstrapRun`、既存の実行記録の文書 | 知識の取り込みをブートストラップに入れるか（MD-19） | R-06・R-07・R-08 |
-| H-7 画面への影響の確認 | 知識の無い神社の扱い（検索・地図・Compass） | Catalog-only Track の定義 | MD-17 と同じ | R-09 |
-| H-8 付随データ | `name_romaji`、ご利益タグの出典、英語の特徴語、見どころ | 既存の各ルール | MD-09・MD-14 | R-10・R-11 |
+| 段階 | 定義 | 現在の資産（出どころを区別） | 既存の関門・契約 | 次の段階に進むための既存の条件 | 未決 |
+| --- | --- | --- | --- | --- | --- |
+| 1. 収集 | 神社の名前・住所・候補を集める | ドライブ：シート1 1,362社。Seed：Candidate Master 69候補。本番：`temples_shrinecandidate` 3、`temples_shrinesubmission` 1 | G0 Discovery（`shrine-expansion-gate-contract.md` §3）、Candidate Master 契約（`docs/knowledge/shrine-expansion-candidate-master-contract.md`） | 候補として登録されていること | 集計タブとシート1の件数差（R-12） |
+| 2. 同定 | 実在の神社1社と、各資産の行を1対1で結ぶ | ドライブ：シートの `id`。Seed：名前＋住所。本番：`Shrine.id`（DBの一意制約なし） | G1 Identity（ゲート契約 §4）、`resolve_shrine`（完全一致） | G1 の合格 | 同定の正本（MD-16） |
+| 3. 構造化 | 事実・出典・座標を DB の形式に合わせる | ドライブ：神社詳細1,344件（メモ欄のURL）、Knowledge出典40事実。Seed：Knowledge Seed 27ファイル | Knowledge Seed の形式 1.1〜1.3、`shrine-knowledge-contract.md`、`fact-source-citation-contract.md` | 取り込みの形式に合うこと | 確認状態の対応規則（MD-18）、出典URLから出典行を作る規則 |
+| 4. 検証 | 出典・座標・モデル適合を確かめる | ドライブ：検証列は全件空。東京10地域の Gate 表、Position Pilot 7社（全社 HOLD） | G2 Position（ゲート契約 §5）、G3 Model Fit（ゲート契約 §6）、G4 Fact＋Evidence、`--validate-only`・`--dry-run` | 各 Gate の合格、乾燥実行の成功 | 既存のゲート契約で量に足りるか |
+| 5. 登録 | 本番DBに入れる | 本番：131社、確認済み知識115社、取り込み記録6件 | 各取り込みコマンド（本書 §6）、`ProductionDataBootstrapRun`、本番投入の承認 | 母艦の承認、実行記録 | 取り込みの自動化（MD-19）、取り消し手順（R-07） |
+| 6. 公開 | 利用者に見せる | 本番：Evidence Gate を通る祭神・由緒、公開見どころ2社、英語の特徴語38社 | Evidence Gate、見どころの公開5条件、推薦の候補条件 | 各公開判定の合格 | 1,500社の数え方（MD-17）、知識の無い神社の扱い（R-09、MD-14） |
+
+この分け方は、既存のゲート契約（G0〜G5）と取り込み処理を段階ごとに並べ直したもので、新しい関門や新しいモデルを足すものではない。空のテーブル（A-3b）は、どの段階の投入対象にも自動では含めない。
 
 ---
 
-## 10. Table I — Mother Ship Decision Register
+## 10. Table H — 1,500社へのデータ構築計画候補
+
+並べ順は依存関係の順で、優先順位ではない。採否・範囲・時期は決めない。
+
+| 候補 | 段階（§9） | 内容 | 既存資産 | 前提となる判断 | 主なリスク |
+| --- | --- | --- | --- | --- | --- |
+| H-1 同定の照合 | 2 | ドライブ1,362社・Base Seed・本番131社の対応表を作る（名前＋住所、正規化の規則つき） | `resolve_shrine`、Nationwide 同定マニフェスト、`docs/audit/position-audit-v2/japanese-address-structured-normalization-contract.md` | 正本をどれにするか（MD-16） | R-01・R-02・R-03 |
+| H-2 「1,500社」の定義 | 6 | 「本番登録」「推薦の候補」「公開できる詳細」のどれを1,500社と数えるか | ゲート契約の Recommendation Track／Catalog-only Track | MD-17 | 数字の取り違え |
+| H-3 知識の変換規則 | 3 | 確認状態の語彙、出典URL → 出典行、`source_type` の判定、`history_type` の割り当て | Knowledge出典タブ（40事実の実例）、Knowledge Seed の形式 1.1〜1.3 | MD-18 | R-04・R-13 |
+| H-4 関門の一括処理 | 4 | G1（同定）→ G2（座標の根拠）→ G3（モデル適合）→ G4（事実と出典）をバッチで通す | `shrine-expansion-gate-contract.md`、東京10地域の Gate 表、Position Pilot | 既存のゲート契約で足りるか | 作業量 |
+| H-5 Seed の生成と乾燥実行 | 3・4 | 変換済みデータから Base Seed・Knowledge Seed を作り、`--dry-run`・`--validate-only` で検証 | 既存コマンドの乾燥実行 | — | R-05 |
+| H-6 本番投入の運用 | 5 | 実行記録・取り消し手順・バッチの大きさ | `ProductionDataBootstrapRun`、既存の実行記録の文書 | 知識の取り込みをブートストラップに入れるか（MD-19） | R-06・R-07・R-08 |
+| H-7 画面への影響の確認 | 6 | 知識の無い神社の扱い（検索・地図・Compass） | Catalog-only Track の定義 | MD-17 と同じ | R-09 |
+| H-8 付随データ | 3〜6 | `name_romaji`、ご利益タグの出典、英語の特徴語、見どころ | 既存の各ルール | MD-09・MD-14 | R-10・R-11 |
+
+---
+
+## 11. Table I — Mother Ship Decision Register
 
 | MD | 確認した事実 | 選択肢 | 依存 | トレードオフ | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -311,26 +357,30 @@ ShrineCanonicalAnchor（＋Component・Evidence、0行）── Shrine
 | MD-18（追加提案）確認状態の対応規則 | ドライブ `verified`／`source_checked`、DB `source_confirmed`／`reviewed` | 1対1で対応させる／取り込み時に再確認する | H-3 | 再確認は確実だが作業量が大きい | PENDING |
 | MD-19（追加提案）知識の取り込みを自動化するか | 現在は手動で1ファイルずつ。ブートストラップは本体と特徴語だけ | 手動のまま／ブートストラップに入れる／別の投入手順を作る | H-6 | 自動化は速いが誤投入の影響が広い | PENDING |
 
-MD-15（英語版の提供範囲）と、その他の既存MDは本書では扱わない（PENDING のまま）。
+MD-16〜MD-19 は 2026-12-03 のレビューで引き続き PENDING とされた。本書は選択肢を並べるだけで、採用案を推測して決めない。MD-15（英語版の提供範囲）と、その他の既存MDは本書では扱わない（PENDING のまま）。
 
 ---
 
-## 11. 検証結果
+## 12. 検証結果
 
 | 手順 | 結果 |
 | --- | --- |
 | 変更ファイル | 本書1ファイルのみ |
-| 本番DB | SELECT のみ（行数・集計・制約・Migration 記録・神社名と住所の照合） |
+| 本番DB | SELECT のみ（行数・集計・制約・Migration 記録・神社名と住所の照合）。2026-12-03 の修正で、出典とのつながりと `disputed` の内訳を追加で集計（2026-12-02 20:34:08 UTC） |
+| 修正（2026-12-03） | レビューに沿って、第1章と Table A の確認状態の記述をそろえ、由緒の `source_confirmed`／`disputed` を分け、知識系7テーブルとその他の知識テーブルを分けて記録し、Data Growth Track の6段階を追加し、節番号と内部参照を直した。Seed・本番・ドライブの件数を列ごとに分けた |
 | 取り込み・Migration の実行 | なし |
 | アプリコード・Model・API・UI・推薦・Compass・公開判定 | 変更なし |
 | ドライブ | 読み取りのみ |
 | markdownlint-cli 0.47.0（`.markdownlint.json`） | エラー0件 |
 
-## 12. 未検証事項
+## 13. 未検証事項
 
 | 項目 | 状態 |
 | --- | --- |
-| 「直近に追加された7テーブル」の意図した範囲 | §3 A-3 の2通りで記載 |
+| 「直近に追加された7テーブル」の意図した範囲 | 2026-12-03 のレビューで知識系7テーブルと指定された（§3 A-3）。課金系を含む時刻順の7つは参考として残した |
+| Knowledge Seed の115社と本番の推薦候補115社が同じ神社の集合か | 件数は一致。神社ごとの照合はしていない |
+| Candidate Master の nsrc 25件と本番の対応 | 同名の別神社があるため、名前だけの照合はしていない |
+| 見どころの深掘りの答え（`temples_shrinehighlightanswer`）の推薦・画面への接続範囲 | 実装記録は「後続PR」。現在の接続は未確認 |
 | 出典14行が祭神・由緒につながらない理由 | 集合神・Source Fact 用と推定、未確認 |
 | 見どころの実際の投入経路 | 管理画面と推定 |
 | ブートストラップの実行のきっかけ（デプロイ時か） | 未確認 |
@@ -339,6 +389,6 @@ MD-15（英語版の提供範囲）と、その他の既存MDは本書では扱�
 | ドライブのシート1と神社詳細の内容の正しさ | 本書は件数と形式だけを見た |
 | 知識の無い神社が画面にどう出るか | 画面は確認していない |
 
-## 13. STOP
+## 14. STOP
 
 本書の作成と、監査文書だけのPRの作成で停止する。データ投入、取り込みの実行、Migration、新しいモデル、優先順位の決定は行わない。
