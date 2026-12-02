@@ -45,9 +45,27 @@ Route / Save / Visit
 Reflection
 ```
 
-KAMI MUSUBI は Concierge First を採用する。
+上のフローは、相談体験（コンシェルジュ）の流れである。
 
-主導線は神社検索ではなく、相談テーマから神社と出会い、参拝と振り返りへ進む体験とする。
+サービス全体は、ユーザーの利用動機を起点とする。個人的な関心と文化的な好奇心の両方を正式な利用動機として扱い、相談・参拝・記録・振り返りを他の体験の必須条件としない（`docs/core/product-philosophy.md`、正本はドライブ「KAMI MUSUBI — Product Philosophy v2」、2026-12-02 母艦承認 MD-06 = SCOPED / MD-12 = DUAL_MOTIVATION）。
+
+Concierge First は廃止せず、コンシェルジュにおける相談体験の設計原則として維持する。相談体験では、相談テーマから神社と出会い、参拝と振り返りへ進む流れを主導線とする。
+
+> 2026-12-02 までの記述：「KAMI MUSUBI は Concierge First を採用する。主導線は神社検索ではなく、相談テーマから神社と出会い、参拝と振り返りへ進む体験とする。」サービス全体を相談起点に限定する部分を、Product Philosophy v2 に合わせて相談体験の原則へ改めた。
+
+### 体験領域（論理設計）
+
+以下は体験の論理的な区分であり、現在の物理実装（ルート・画面・モデル・API）を表すものではない。新しいモデル・API・ルート・コンポーネントの構造は本書では確定しない。
+
+| 体験領域 | 責務 | 実装の状態（2026-12-02） |
+| --- | --- | --- |
+| Concierge | 相談の言葉と神社の歴史・ご縁を結びつけ、神社との接点を提案する。生年月日は推薦順位に使わない | 実装済み |
+| Compass | 既存の承認済み方位ルールに従い、方位を通じた神社との出会いを提供する。コンシェルジュとは独立した責務。Weekly は 2026-11-26 に停止決定 | 実装済み（Weekly のコードは残存） |
+| Cultural Discovery | 祭神・歴史・信仰・文化的背景を通じて文化的好奇心を満たす。相談や参拝を前提としない。推薦・方位計算の責務を変えない | 体験領域の名称。独立画面・新規モデル・新規APIは承認されておらず、入口は未実装 |
+| Shrine Detail | 神社固有の情報を提供し、各体験を接続する共通の体験ハブ。確認済みの共通情報と個人の相談・推薦文脈を分ける | 実装済み |
+| Personal Archive | 本人が選んだ参拝・御朱印・文化・相談・振り返りの記録を蓄積し、再探索・再相談につなげる | 一部実装（保存した文化の構造はない） |
+
+国内版と海外版は、既存の神社・Knowledge Model を共通の知識基盤として使い、利用目的に応じて情報の示し方を変える（設計方針）。一般的な観光ガイド・飲食店検索・宿泊施設検索・一般観光ルートの生成は対象外とし、出典で神社との関係を説明できる周辺歴史スポットは既存の承認済みルールの範囲で扱う（MD-11 = HISTORICAL_ONLY）。実装との差分は `docs/core/product-philosophy.md` の「現行実装との差分」に記録する。
 
 ---
 
@@ -228,7 +246,7 @@ Reflection
 
 | 画面 | 役割 |
 |------|------|
-| Top | 相談開始 |
+| Top | 利用動機に応じた各体験への入口（2026-12-02 時点の実装は相談入力が中心。2026-12-02 までの記述は「相談開始」） |
 | Concierge | 「なぜこの神社か」の生成 |
 | Explore | 「どこへ行くか」の探索 |
 | Detail | 「どんな神社か」の理解 |
@@ -376,6 +394,7 @@ request.user
 ### Core
 
 - Core文書の入口：`docs/core/README.md`
+- Product Philosophy v2：`docs/core/product-philosophy.md`（正本はGoogleドライブ）
 - ローカル開発環境：`docs/core/desktop-development-contract.md`
 - Split Anchor Architecture：`docs/core/split-anchor-architecture.md`
 - Meaning Layer：`docs/core/meaning-layer.md`
@@ -389,7 +408,7 @@ request.user
 ### Product
 
 - Product文書の入口：`docs/product/README.md`
-- Concierge First：`docs/product/concierge-first-final-spec.md`
+- Concierge First（相談体験の原則）：`docs/product/concierge-first-final-spec.md`
 - Concierge Modes：`docs/product/concierge-modes.md`
 - Meaning Translation：`docs/product/meaning-translation-mapping.md`
 - Explore：`docs/product/explore-integration-design.md`
