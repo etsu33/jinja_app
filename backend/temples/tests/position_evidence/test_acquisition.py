@@ -757,6 +757,7 @@ def test_T_ACQ_20_resume_keeps_cumulative_budget(bodies, tmp_path):
 
 
 def test_T_ACQ_21_resume_keeps_retry_count(bodies, tmp_path):
+    # B1-01：自動の再試行で再試行の予算を使い切ったあと、手動の再開でも取り直せない
     budget = _budget(max_retries_total=1)
     store = RunStateStore(tmp_path)
     _run(
@@ -766,10 +767,11 @@ def test_T_ACQ_21_resume_keeps_retry_count(bodies, tmp_path):
         store=store,
         retention=FULL_RETENTION,
     )
-    outcome, transport = _resume({B: [TransportTimeout()]}, (A, B), store=store, budget=budget)
-    assert transport.calls == [str(B)]
-    assert outcome.state.tiles[str(B)].state is TileState.INTERRUPTED
-    assert outcome.state.stop_reason is StopReason.TRANSPORT_ERROR
+    outcome, transport = _resume({B: [ok(bodies["other"])]}, (A, B), store=store, budget=budget)
+    assert transport.calls == []
+    assert outcome.state.stop_reason is StopReason.BUDGET_EXHAUSTED
+    assert outcome.state.stop_detail == "MAX_RETRIES"
+    assert outcome.state.tiles[str(B)].state is TileState.HTTP_ERROR
     assert outcome.state.ledger.retries == 1
 
 
@@ -1145,3 +1147,341 @@ def test_ledger_round_trip_rejects_unknown_fields():
     data["extra"] = 1
     with pytest.raises(ValueError):
         BudgetLedger.from_dict(data)
+
+
+# ==== 実装レビューの修正（B1-01〜B1-06）の回帰テスト ====
+
+
+def test_B101_01_resume_refetch_counts_as_retry(bodies, tmp_path):
+    store = _rate_then_resume_setup(bodies, tmp_path)
+    outcome, _ = _resume(
+        {B: [ok(bodies["other"])], C: [ok(bodies["nonshrine"])]}, (A, B, C), store=store
+    )
+    ledger = outcome.state.ledger
+    assert (ledger.tile_get, ledger.tiles_attempted) == (3, 3)
+    assert (ledger.retry, ledger.retries) == (1, 1)
+    assert ledger.http_requests == ledger.tile_get + ledger.retry == 4
+    assert ledger.invariant_violations(_budget()) == []
+    assert outcome.state.tiles[str(B)].attempts == 2
+
+
+def test_B101_02_zero_retry_budget_disables_automatic_retry():
+    outcome, transport = _run(
+        {A: [TransportTimeout(), TransportTimeout()]}, (A,), budget=_budget(max_retries_total=0)
+    )
+    assert len(transport.calls) == 1
+    assert outcome.state.tiles[str(A)].state is TileState.INTERRUPTED
+    assert outcome.state.stop_reason is StopReason.TRANSPORT_ERROR
+    assert outcome.state.ledger.retries == 0
+
+
+def test_B101_03_zero_retry_budget_blocks_manual_resume_refetch(bodies, tmp_path):
+    budget = _budget(max_retries_total=0)
+    store = _rate_then_resume_setup(bodies, tmp_path, budget=budget)
+    outcome, transport = _resume(
+        {B: [ok(bodies["other"])], C: [ok(bodies["nonshrine"])]},
+        (A, B, C),
+        store=store,
+        budget=budget,
+    )
+    assert transport.calls == []
+    assert outcome.state.stop_reason is StopReason.BUDGET_EXHAUSTED
+    assert outcome.state.stop_detail == "MAX_RETRIES"
+
+
+def test_B101_05_repeated_manual_resume_cannot_exceed_retry_budget(bodies, tmp_path):
+    budget = _budget(max_retries_total=1)
+    store = _rate_then_resume_setup(bodies, tmp_path, budget=budget)
+    second, t2 = _resume({B: [_RATE_HEADERS]}, (A, B, C), store=store, budget=budget)
+    assert t2.calls == [str(B)]
+    assert second.state.stop_reason is StopReason.RATE_STOPPED
+    third, t3 = _resume({B: [ok(bodies["other"])]}, (A, B, C), store=store, budget=budget)
+    assert t3.calls == []
+    assert third.state.stop_detail == "MAX_RETRIES"
+    assert third.state.ledger.retries == 1
+
+
+def test_B101_06_ledger_invariants_are_strict():
+    budget = _budget()
+    bad = BudgetLedger(tiles_attempted=2, http_requests=3, tile_get=3)
+    assert "tiles_attempted != tile_get" in bad.invariant_violations(budget)
+    good = BudgetLedger(tiles_attempted=3, http_requests=4, tile_get=3, retry=1, retries=1)
+    assert good.invariant_violations(budget) == []
+
+
+def test_B102_01_unknown_bytes_keep_blocking_and_preserve_budget(bodies, tmp_path):
+    store = RunStateStore(tmp_path)
+    with pytest.raises(_Crash):
+        _run(
+            {A: [ok(bodies["shrine"])], B: [_Crash()]},
+            (A, B, C),
+            store=store,
+            retention=FULL_RETENTION,
+        )
+    first, t1 = _resume({B: [ok(bodies["other"])]}, (A, B, C), store=store)
+    second, t2 = _resume({B: [ok(bodies["other"])]}, (A, B, C), store=store)
+    assert t1.calls == [] and t2.calls == []
+    for outcome in (first, second):
+        assert outcome.state.stop_reason is StopReason.STATE_INVALID
+        assert outcome.state.stop_detail == acq.DETAIL_BYTES_UNCERTAIN
+        assert outcome.state.ledger.http_requests == 2
+        assert outcome.state.ledger.bytes_uncertain is True
+    names = {p.name for p in tmp_path.iterdir()}
+    assert all(name.startswith("pe-runstate-syn-run-1-") for name in names)  # 新しい実行を作らない
+
+
+def test_B103_01_bytes_are_counted_for_404_and_rate_responses():
+    body = b"x" * 37
+    script = {A: [TransportResponse(404, body)], B: [TransportResponse(503, body)]}
+    outcome, _ = _run(script, (A, B))
+    assert outcome.state.ledger.bytes_received == 74
+    assert outcome.state.tiles[str(A)].bytes == 37
+    assert outcome.state.tiles[str(B)].bytes == 37
+
+
+def test_B103_02_429_counts_bytes(bodies):
+    outcome, _ = _run({A: [TransportResponse(429, b"y" * 11, retry_after="5")]}, (A,))
+    assert outcome.state.ledger.bytes_received == 11
+
+
+@pytest.mark.parametrize(
+    "status,reason",
+    [
+        (429, StopReason.RATE_STOPPED),
+        (503, StopReason.RATE_STOPPED),
+        (500, StopReason.SERVER_ERROR),
+        (403, StopReason.UNEXPECTED_HTTP_STATUS),
+    ],
+)
+def test_B103_03_http_stop_and_byte_budget_are_both_kept(status, reason):
+    outcome, transport = _run(
+        {A: [TransportResponse(status, b"z" * 50)]}, (A, B), budget=_budget(max_bytes=10)
+    )
+    assert outcome.state.stop_reason is reason
+    assert outcome.state.stop_factors == [
+        reason.value,
+        "BUDGET_EXHAUSTED:BYTES_EXCEEDED_AFTER_RECEIPT",
+    ]
+    assert outcome.state.tiles[str(A)].state is TileState.HTTP_ERROR
+    assert transport.calls == [str(A)]
+
+
+def test_B103_04_404_over_byte_budget_stops():
+    outcome, transport = _run(
+        {A: [TransportResponse(404, b"z" * 50)]}, (A, B), budget=_budget(max_bytes=10)
+    )
+    assert outcome.state.tiles[str(A)].state is TileState.HTTP_404
+    assert outcome.state.stop_reason is StopReason.BUDGET_EXHAUSTED
+    assert transport.calls == [str(A)]
+
+
+def test_B103_05_exact_limit_200_is_still_validated_by_parsing(bodies):
+    broken = bodies["broken"]
+    outcome, _ = _run({A: [ok(broken)]}, (A,), budget=_budget(max_bytes=len(broken)))
+    assert outcome.state.tiles[str(A)].state is TileState.PARSE_FAILED
+    assert outcome.state.ledger.bytes_received == len(broken)
+
+
+def test_B103_06_stop_factors_are_saved_and_validated(tmp_path):
+    store = RunStateStore(tmp_path)
+    _run(
+        {A: [TransportResponse(429, b"z" * 50)]},
+        (A, B),
+        budget=_budget(max_bytes=10),
+        store=store,
+        retention=FULL_RETENTION,
+    )
+    data = json.loads(_latest(tmp_path).read_text(encoding="utf-8"))
+    assert data["stop_factors"][0] == "RATE_STOPPED"
+    _rewrite(_latest(tmp_path), lambda d: d.update(stop_factors=["SERVER_ERROR"]))
+    _expect_rejection(
+        store, acq.RESUME_STOP_STATE_INCONSISTENT, tiles=(A, B), budget=_budget(max_bytes=10)
+    )
+
+
+@pytest.mark.parametrize(
+    "props",
+    [
+        {"syn_fid": "syn-q-1", "syn_text": "合成神社"},
+        {"syn_class": 123, "syn_fid": "syn-q-2", "syn_text": "合成神社"},
+        {"syn_class": "", "syn_fid": "syn-q-3", "syn_text": "合成神社"},
+    ],
+)
+def test_B104_01_missing_or_invalid_classification_is_incomplete(synth, bodies, props):
+    feature = {
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [140.5, 30.5]},
+        "properties": props,
+    }
+    outcome, _ = _run({A: [ok(synth.body([feature]))], B: [ok(bodies["nonshrine"])]}, (A, B))
+    match, record = assemble_evidence(outcome.state, ADAPTER, SOURCE)
+    assert match.search_status is SearchStatus.INCOMPLETE
+    assert match.label is MatchLabel.SEARCH_INCOMPLETE
+    assert (
+        acq.DQ_CLASSIFICATION_MISSING_OR_INVALID
+        in record["acquisition"]["data_quality_incomplete_reasons"]
+    )
+
+
+def test_B104_02_valid_non_shrine_class_is_not_a_deficiency(bodies):
+    outcome, _ = _run({A: [ok(bodies["nonshrine"])]}, (A,))
+    match, record = assemble_evidence(outcome.state, ADAPTER, SOURCE)
+    assert match.label is MatchLabel.NO_FEATURE
+    assert record["acquisition"]["data_quality_incomplete_reasons"] == []
+
+
+def _chain_files(tmp_path, run_id="syn-run-1"):
+    return sorted(tmp_path.glob(f"pe-runstate-{run_id}-*.json"))
+
+
+def test_B105_01_broken_middle_snapshot_is_rejected_without_fallback(bodies, tmp_path):
+    store = _rate_then_resume_setup(bodies, tmp_path)
+    middle = _chain_files(tmp_path)[1]
+    _rewrite(middle, lambda d: d.update(created_at="2000-01-01T00:00:00Z"), rehash=False)
+    _expect_rejection(store, acq.RESUME_STATE_CORRUPT)
+
+
+def test_B105_02_decreasing_budget_consumption_is_rejected(bodies, tmp_path):
+    store = _rate_then_resume_setup(bodies, tmp_path)
+    files = _chain_files(tmp_path)
+    previous = json.loads(files[-2].read_text(encoding="utf-8"))
+    bumped = dict(previous["ledger"])
+
+    def mutate(d):
+        d["ledger"] = dict(bumped, bytes_received=bumped["bytes_received"] + 999)
+
+    _rewrite(files[-2], mutate)
+    _expect_rejection(store, acq.RESUME_CHAIN_INCONSISTENT)
+
+
+def test_B105_03_source_identity_change_in_chain_is_rejected(bodies, tmp_path):
+    store = _rate_then_resume_setup(bodies, tmp_path)
+    _rewrite(_chain_files(tmp_path)[1], lambda d: d["source"].update(source_id="syn-other"))
+    _expect_rejection(store, acq.RESUME_CHAIN_INCONSISTENT)
+
+
+def test_B105_04_tile_identity_change_in_chain_is_rejected(bodies, tmp_path):
+    store = _rate_then_resume_setup(bodies, tmp_path)
+    _rewrite(_chain_files(tmp_path)[1], lambda d: d["tiles"].pop(str(C)))
+    _expect_rejection(store, acq.RESUME_TILES_MISMATCH)
+
+
+def test_B105_05_unrestorable_type_in_chain_is_rejected(bodies, tmp_path):
+    store = _rate_then_resume_setup(bodies, tmp_path)
+    _rewrite(_chain_files(tmp_path)[0], lambda d: d["tiles"][str(A)].update(attempts="0"))
+    _expect_rejection(store, acq.RESUME_TILE_STATE_INVALID)
+
+
+def test_B105_06_bytes_uncertain_cannot_revert(bodies, tmp_path):
+    store = RunStateStore(tmp_path)
+    with pytest.raises(_Crash):
+        _run(
+            {A: [ok(bodies["shrine"])], B: [_Crash()]},
+            (A, B),
+            store=store,
+            retention=FULL_RETENTION,
+        )
+    _resume({}, (A, B), store=store)
+    _rewrite(_chain_files(tmp_path)[-1], lambda d: d["ledger"].update(bytes_uncertain=False))
+    _expect_rejection(store, acq.RESUME_CHAIN_INCONSISTENT, tiles=(A, B))
+
+
+def test_B105_07_file_count_limit(bodies, tmp_path, monkeypatch):
+    store = _rate_then_resume_setup(bodies, tmp_path)
+    count = len(_chain_files(tmp_path))
+    monkeypatch.setattr(acq, "MAX_STATE_FILES", count - 1)
+    _expect_rejection(store, acq.RESUME_STATE_LIMIT_EXCEEDED)
+
+
+def test_B105_08_file_size_and_total_limits(bodies, tmp_path, monkeypatch):
+    store = _rate_then_resume_setup(bodies, tmp_path)
+    sizes = [p.stat().st_size for p in _chain_files(tmp_path)]
+    monkeypatch.setattr(acq, "MAX_STATE_FILE_BYTES", max(sizes) - 1)
+    _expect_rejection(store, acq.RESUME_STATE_LIMIT_EXCEEDED)
+    monkeypatch.setattr(acq, "MAX_STATE_FILE_BYTES", max(sizes))
+    monkeypatch.setattr(acq, "MAX_STATE_TOTAL_BYTES", sum(sizes) - 1)
+    _expect_rejection(store, acq.RESUME_STATE_LIMIT_EXCEEDED)
+
+
+def test_B105_09_append_stops_at_limits(bodies, tmp_path, monkeypatch):
+    monkeypatch.setattr(acq, "MAX_STATE_FILES", 2)
+    store = RunStateStore(tmp_path)
+    outcome, transport = _run(
+        {A: [ok(bodies["shrine"])], B: [ok(bodies["other"])]},
+        (A, B),
+        store=store,
+        retention=FULL_RETENTION,
+    )
+    assert outcome.state.stop_reason is StopReason.STATE_INVALID
+    assert len(_chain_files(tmp_path)) == 2
+    assert transport.calls == [str(A)]
+
+
+def test_B106_01_longitude_boundary_and_neighbours():
+    import math
+
+    west_b = tile_bounds(B)[0]
+    assert lonlat_to_tile(west_b, 30.5, 15) == B
+    assert lonlat_to_tile(math.nextafter(west_b, -math.inf), 30.5, 15) == A
+    assert lonlat_to_tile(math.nextafter(west_b, math.inf), 30.5, 15) == B
+
+
+def test_B106_02_latitude_boundary_and_neighbours():
+    import math
+
+    _w, south, _e, north = tile_bounds(B)
+    assert lonlat_to_tile(140.51, north, 15).y == B.y
+    assert lonlat_to_tile(140.51, math.nextafter(north, math.inf), 15).y == B.y - 1
+    assert lonlat_to_tile(140.51, math.nextafter(north, -math.inf), 15).y == B.y
+    assert lonlat_to_tile(140.51, south, 15).y == B.y + 1
+    assert lonlat_to_tile(140.51, math.nextafter(south, math.inf), 15).y == B.y
+
+
+def test_B106_03_latitude_limits():
+    import math
+
+    from temples.position_evidence.tiles import MAX_LAT, MIN_LAT_EXCLUSIVE
+
+    assert lonlat_to_tile(0.0, MAX_LAT, 15).y == 0
+    with pytest.raises(TileError):
+        lonlat_to_tile(0.0, math.nextafter(MAX_LAT, math.inf), 15)
+    with pytest.raises(TileError):
+        lonlat_to_tile(0.0, MIN_LAT_EXCLUSIVE, 15)
+    assert lonlat_to_tile(0.0, math.nextafter(MIN_LAT_EXCLUSIVE, 0.0), 15).y == 32767
+
+
+def test_B106_04_valid_tile_index_range():
+    import math
+
+    for bad in ((15, 32768, 0), (15, 0, 32768), (15, -1, 0), (15, 0, -1)):
+        with pytest.raises(TileError):
+            TileKey(*bad)
+    assert TileKey(15, 32767, 32767).x == 32767
+    assert lonlat_to_tile(-180.0, 0.0, 15).x == 0
+    assert lonlat_to_tile(math.nextafter(180.0, 0.0), 0.0, 15).x == 32767
+
+
+def test_B106_05_bbox_edges_follow_the_same_rules():
+    _w, south_b, _e, north_b = tile_bounds(B)
+    # 北の端がちょうど行の北端なら、上の行を足さない
+    top = resolve_range(FakeRect(140.505, 30.5, 140.51, north_b), zoom=15, max_tiles=10)
+    assert {t.y for t in top.tiles} == {B.y}
+    # 南の端がちょうど行の南端なら、南の行も含む（辺で接するタイルを含む規則）
+    bottom = resolve_range(FakeRect(140.505, south_b, 140.51, 30.5), zoom=15, max_tiles=10)
+    assert {t.y for t in bottom.tiles} == {B.y, B.y + 1}
+
+
+def test_B106_06_region_boundary_inclusion_logic(synth):
+    from temples.position_evidence.range_resolver import filter_features_in_range
+
+    region = FakeRect(140.495, 30.497, 140.512, 30.504)
+    items = [
+        synth.feature(fid="syn-e-1", text="a", lon=140.495, lat=30.5),
+        synth.feature(fid="syn-e-2", text="b", lon=140.4949, lat=30.5),
+    ]
+    parsed = ADAPTER.parse(synth.body(items), tile_key=str(A))
+    from temples.position_evidence.extraction import extract_shrine_features
+
+    features = extract_shrine_features(parsed.features, SYNTHETIC_TEST_PROFILE).features
+    kept = filter_features_in_range(features, region)
+    assert [f.source_feature_id for f in kept] == ["syn-e-1"]

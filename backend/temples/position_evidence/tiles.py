@@ -3,9 +3,11 @@
 - ズームは 15 だけ（ALLOWED_ZOOMS）。
 - 経度は -180 以上 180 未満、緯度は -85.0511287798 より大きく 85.0511287798 以下。
 - 計算は標準の Web メルカトルのタイル式。
-- タイルの西端と北端を含み、東端と南端を含まない。
-- 浮動小数点の誤差で境界の点が隣のタイルに落ちないよう、タイル単位で 1e-9
-  （ズーム15で約1マイクロメートル）だけ境界側へ寄せてから切り捨てる。
+- タイルの西端と北端を含み、東端と南端を含まない（B1-06：決定的な境界の規則）。
+- 経度は、浮動小数点の値をそのまま分数（fractions.Fraction）にして計算するので、
+  境界ちょうどの値も、その直前・直後の値も、正確に割り当てられる。
+- 緯度は、近似で求めた行を、tile_bounds と同じ式の境界の緯度と比べて確定する。
+  このため lonlat_to_tile と tile_bounds の結果は必ず一致する。
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any
 
 ALLOWED_ZOOMS = frozenset({15})
@@ -20,7 +23,6 @@ MIN_LON = -180.0
 MAX_LON_EXCLUSIVE = 180.0
 MAX_LAT = 85.0511287798
 MIN_LAT_EXCLUSIVE = -85.0511287798
-_EDGE_EPSILON = 1e-9
 _TILE_PATTERN = re.compile(r"^(\d+)/(\d+)/(\d+)$")
 
 
@@ -90,19 +92,26 @@ def lonlat_to_tile(lon: float, lat: float, zoom: int) -> TileKey:
     check_zoom(zoom)
     check_lonlat(lon, lat)
     n = 1 << zoom
-    x_float = (lon + 180.0) / 360.0 * n
-    lat_rad = math.radians(lat)
-    y_float = (1.0 - math.asinh(math.tan(lat_rad)) / math.pi) / 2.0 * n
-    x = min(max(math.floor(x_float + _EDGE_EPSILON), 0), n - 1)
-    y = min(max(math.floor(y_float + _EDGE_EPSILON), 0), n - 1)
+    x = math.floor((Fraction(lon) + 180) * n / 360)
+    x = min(max(x, 0), n - 1)
+    y_float = (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * n
+    y = min(max(math.floor(y_float), 0), n - 1)
+    # 北端を含み、南端を含まない：row_north(y+1) < lat <= row_north(y)
+    while y > 0 and lat > _row_north(y, n):
+        y -= 1
+    while y < n - 1 and lat <= _row_north(y + 1, n):
+        y += 1
     return TileKey(zoom, x, y)
+
+
+def _row_north(y: int, n: int) -> float:
+    """行 y の北端の緯度（tile_bounds と同じ式）。"""
+    return math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * y / n))))
 
 
 def tile_bounds(tile: TileKey) -> tuple[float, float, float, float]:
     """タイルの (西, 南, 東, 北) の経度・緯度を返す。"""
     n = 1 << tile.z
-    west = tile.x / n * 360.0 - 180.0
-    east = (tile.x + 1) / n * 360.0 - 180.0
-    north = math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * tile.y / n))))
-    south = math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * (tile.y + 1) / n))))
-    return west, south, east, north
+    west = float(Fraction(tile.x * 360, n) - 180)
+    east = float(Fraction((tile.x + 1) * 360, n) - 180)
+    return west, _row_north(tile.y + 1, n), east, _row_north(tile.y, n)
