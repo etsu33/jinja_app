@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.52,
+          30.5
+        ]
+      },
+      "properties": {
+        "syn_class": "syn_other",
+        "syn_fid": "syn-b-003",
+        "syn_text": "合成の注記",
+        "syn_anchor": "syn_feature"
+      }
+    }
+  ]
+}
