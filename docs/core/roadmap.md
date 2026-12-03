@@ -454,6 +454,16 @@ Phase 1〜4は独立した新規実装フェーズとしては完了している
 
 従来のRuntime/CI/Supply Chain Security ReviewにおけるCritical/High所見への対応とSecurity Contractの正本化は実施済み（`docs/core/runtime-security-baseline.md`）。ただし、新たなWebセキュリティ監査（2026-10-25、PR #3349）でCritical/Highを含む未修正の所見が報告されている。現在の全Critical/Highが解消済みとはみなさず、修正状況は個別監査資料とPRを参照する。
 
+### Cross-cutting: Data Growth Track
+
+データ構築を、主フェーズと並行する独立した横断開発軸として扱う（2026-12-03 母艦承認、MD-16〜MD-23）。管理契約は Googleドライブ「KAMI MUSUBI — Data Governance Contract v1」（同期された写し：`docs/core/data-governance-contract.md`）。
+
+主目標は、既存Gate（Recommendation Track：G7・G8、Catalog-only Track：C6・C7）に従って正式に本番登録された神社1,500社とする（MD-17）。推薦適格性、祭神・由緒、出典確認済みFact、特徴語、見どころの充足度は独立したKPIとして扱い、KPIのために既存の品質判定・公開判定を緩めない。
+
+工程候補：Governance Foundation、Data Reconciliation、Knowledge Conversion、Batch Pipeline、Population Growth、Knowledge Enrichment、Experience Feedback。
+
+Data Build Batch・Ready Handoff（最大5社）とOperating Group（目標10社、運用上のまとまり）の既存の決定は変えない。工程の優先順位と投入件数は本書では定めない。
+
 ### Phase順序に関する観察事項
 
 Mobile Search / MapおよびWeb Mapの実装は、上記「主フェーズ」の順序（Release Readinessの後にMobile本番配布準備）に先行して既に進行している。この事実のみを記録し、正式なPhase順序の変更は行わない。順序を変更するかどうかは母艦判断（`MOTHER_SHIP_DECISION_REQUIRED`）とする。
