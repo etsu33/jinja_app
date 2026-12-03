@@ -2,6 +2,12 @@
 
 このリポジトリで作業するときの共通ルール。
 
+## AI共通の参照ルール
+
+ChatGPT・Claude Code・Codex に共通の参照ルールは、Googleドライブ「KAMI MUSUBI — Data Governance Contract v1」§8（同期された写し：`docs/core/data-governance-contract.md`）にある。このファイルは Claude Code 用の入口で、その中身は複製しない。
+
+母艦判断の状態は、ルール目次の「判断台帳」タブと、そこから辿れる承認記録で確かめる。
+
 ## 応答ルール
 
 1. 憶測を立てず、明確になっていないことは必ず確認すること。
