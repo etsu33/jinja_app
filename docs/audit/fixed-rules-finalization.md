@@ -79,8 +79,8 @@ Rule Candidate本文に含まれていた実装固有の記述は、Fixed Rule�
 
 | カテゴリ | Fixed Rule | 件数 |
 | --- | --- | ---: |
-| 1. Authority / Source of Truth | `FR-AUTH-01`〜`FR-AUTH-04` | 4 |
-| 2. Conflict / Documentation Governance | `FR-GOV-01`〜`FR-GOV-04` | 4 |
+| 1. Authority / Source of Truth | `FR-AUTH-01`〜`FR-AUTH-05` | 5 |
+| 2. Conflict / Documentation Governance | `FR-GOV-01`〜`FR-GOV-05` | 5 |
 | 3. Backend / Frontend Responsibility | `FR-RESP-01`〜`FR-RESP-04` | 4 |
 | 4. Safety / Non-assertion / User Autonomy | `FR-SAFE-01`〜`FR-SAFE-04` | 4 |
 | 5. Fact / Evidence / Knowledge Integrity | `FR-KNOW-01`〜`FR-KNOW-04` | 4 |
@@ -90,7 +90,7 @@ Rule Candidate本文に含まれていた実装固有の記述は、Fixed Rule�
 | 9. Historical Snapshot / Audit Governance | `FR-HIST-01`, `FR-HIST-02` | 2 |
 | 10. Fail-safe / External Dependency Boundary | `FR-FAIL-01` | 1 |
 | 11. Fixed Rule Change Procedure | `FR-CHANGE-01`, `FR-CHANGE-02` | 2 |
-| **合計** | | **40** |
+| **合計** | | **42** |
 
 ### 3.1 Fixed Rule別の吸収件数
 
@@ -136,8 +136,10 @@ Rule Candidate本文に含まれていた実装固有の記述は、Fixed Rule�
 | `FR-FAIL-01` | 2 | `E6-13`, `E6-14` |
 | `FR-CHANGE-01` | 0 | —（新設。Phase 3 §8のRule変更手順および本タスク指示に基づく） |
 | `FR-CHANGE-02` | 0 | —（新設。Phase 3 §8のRule変更手順および本タスク指示に基づく） |
+| `FR-AUTH-05` | 0 | —（2026-12-03 追加。§10 変更記録） |
+| `FR-GOV-05` | 0 | —（2026-12-03 追加。§10 変更記録） |
 
-`FR-CHANGE-01` / `FR-CHANGE-02`はPhase 1 E章のRule Candidateを吸収していない。これらは`docs/audit/rule-status-classification.md` §8「Why `CURRENT_FIXED` Does Not Mean Immutable Forever」が示す変更手順を、Fixed Rule本体の運用契約として明文化したものである。124件のcoverage計算には含めない。
+`FR-CHANGE-01` / `FR-CHANGE-02`はPhase 1 E章のRule Candidateを吸収していない。これらは`docs/audit/rule-status-classification.md` §8「Why `CURRENT_FIXED` Does Not Mean Immutable Forever」が示す変更手順を、Fixed Rule本体の運用契約として明文化したものである。124件のcoverage計算には含めない。`FR-AUTH-05` / `FR-GOV-05`も同様に124件のcoverage計算には含めない（§10）。
 
 ---
 
@@ -378,6 +380,24 @@ Productionの`SCORE_V3_MODE`実値が未確認であることは、Fixed Rule Ca
 | `docs/core/README.md` | `fixed-rules.md`をActive Coreとして登録、読む順番へ追加 |
 
 runtime code、tests、DB、Migration、Product / Knowledge / Analytics canonicalは変更していない。
+
+---
+
+## 10. 変更記録
+
+### 2026-12-03 `FR-AUTH-05`・`FR-GOV-05`の追加
+
+| 項目 | 内容 |
+| --- | --- |
+| 変更 | `FR-AUTH-05`（判断に必要な正本の所在を確かめる）と`FR-GOV-05`（母艦判断の状態は判断台帳と承認記録で確かめる）を新IDとして追加。既存Ruleの文面・IDは変更していない |
+| 理由 | Data Governance Contract v1 の承認により、ドライブとリポジトリの正本の責務分担と、母艦判断の参照の入口（判断台帳）が定まったため。§3の件数は40から42へ更新した。§2.3の件数は確定時点の記録として変更しない |
+| 承認根拠 | 2026-12-03 母艦承認 MD-20（SHARED_RULE_THIN_ENTRYPOINT）、MD-21（RESPONSIBILITY_SPLIT）、MD-22（DRIVE_DECISION_REGISTER）。承認記録：Googleドライブ「KAMI MUSUBI 母艦承認記録（2026-12-03 Data Governance v1）」 |
+| 影響Domain | Core（Authority / Source of Truth、Conflict / Documentation Governance）。全Domainの作業開始時の正本確認と母艦判断の参照 |
+| 吸収元 | 新規発行（`CURRENT_FIXED` 124件からの吸収なし。coverage計算に含めない） |
+| 関連 | `docs/core/data-governance-contract.md`（同期された写し）、`FR-GOV-01`、`FR-HIST-02` |
+| 変更手順 | `FR-CHANGE-01`に従い、独立したPRで本書と`docs/core/fixed-rules.md`を同時に更新 |
+
+runtime code、tests、DB、Product / Knowledge / Analytics canonicalは変更していない。
 
 ---
 

@@ -4,7 +4,7 @@
 >
 > 本書はRuleの**所在と境界**を管理する。個別Field、Payload、Weight、API path、helper名、Event property等のversioned detailは持ち込まず、各owning canonical文書、実装コードおよびテストへ委譲する。
 >
-> 本書は新しいProduct仕様を作らない。`docs/audit/rule-canonicalization-audit.md`（Phase 1）・`docs/audit/rule-authority-resolution.md`（Phase 2A）・`docs/audit/rule-conflict-resolution.md`（Phase 2B）・`docs/audit/rule-status-classification.md`（Phase 3）で`CURRENT_FIXED`と確定した124件のRule Candidateを、意味を失わない範囲で統合した結果である。traceabilityは`docs/audit/fixed-rules-finalization.md`を参照する。
+> 本書は新しいProduct仕様を作らない。`docs/audit/rule-canonicalization-audit.md`（Phase 1）・`docs/audit/rule-authority-resolution.md`（Phase 2A）・`docs/audit/rule-conflict-resolution.md`（Phase 2B）・`docs/audit/rule-status-classification.md`（Phase 3）で`CURRENT_FIXED`と確定した124件のRule Candidateを、意味を失わない範囲で統合した結果である。traceabilityは`docs/audit/fixed-rules-finalization.md`を参照する。その後に追加したRule（`FR-AUTH-05`、`FR-GOV-05`）の経緯は、同書の変更記録を参照する。
 
 # KAMI MUSUBI Fixed Rules
 
@@ -85,6 +85,15 @@ Core / Product / Knowledge / Analytics / Auditは、それぞれ異なる責務�
 - 作業単位の一時branchをmerge後の長期source of truthとしない
 - 作業対象として固定したRepository以外をactive development sourceとして使用しない
 
+### `FR-AUTH-05` 判断に必要な正本の所在を確かめる
+
+ドライブとリポジトリの正本の責務分担は、Googleドライブ「KAMI MUSUBI — Data Governance Contract v1」（同期された写し：`docs/core/data-governance-contract.md`）が定める。リポジトリの技術契約、Schema、API、Import、実装およびテストの正本は、従来どおりリポジトリにある。
+
+- 写し、旧版および監査記録を正本として扱わない
+- 作業に必要な正本を読めない場合は、その正本に依存する判断・変更を止め、その旨を伝えて必要な情報を得る。その正本に依存しない作業は止めない
+- 正本と写しが食い違う場合は正本を優先し、推測で統合しない（`FR-GOV-01`）
+- 正本の更新は、その正本の領域の既存の変更手順に従う
+
 ---
 
 ## 2. Conflict / Documentation Governance
@@ -116,6 +125,15 @@ Core / Product / Knowledge / Analytics / Auditは、それぞれ異なる責務�
 契約文書と実装を変更する場合は、同じPRで両方を更新する。
 
 READMEへ詳細仕様、TODO、実装履歴、監査結果およびPR情報を記載しない。
+
+### `FR-GOV-05` 母艦判断の状態は判断台帳と承認記録で確かめる
+
+母艦判断の参照の入口は、Data Governance Contract が定める判断台帳とする。
+
+- 承認済みの判断は、台帳から辿れる承認記録で確かめる。未決の判断を推測で確定しない
+- 台帳に未登録でも、正式な承認記録を確認できる判断を無効として扱わない。台帳の登録漏れとして記録する
+- 監査文書の判断表をCurrentの判断状態として扱わない（`FR-HIST-02`）
+- 承認日や判断内容を推測で補わない
 
 ---
 
