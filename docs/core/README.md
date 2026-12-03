@@ -13,11 +13,15 @@ Core文書は、KAMI MUSUBI全体へ横断的に適用されるシステム構�
 ## 読む順番
 
 ```text
+product-philosophy.md
+↓
 architecture.md
 ↓
 split-anchor-architecture.md
 ↓
 fixed-rules.md
+↓
+data-governance-contract.md
 ↓
 desktop-development-contract.md
 ↓
@@ -52,8 +56,10 @@ openapi-contract-governance.md
 
 | 文書 | 責務 |
 | --- | --- |
+| `product-philosophy.md` | プロダクト思想の同期された写し（正本：Googleドライブ「KAMI MUSUBI — Product Philosophy v2」） |
 | `architecture.md` | システム全体構造、レイヤー、技術責務および依存関係 |
 | `fixed-rules.md` | KAMI MUSUBI全体へ適用する横断Fixed Rule、禁止原則およびRule変更手順 |
+| `data-governance-contract.md` | データ管理契約の同期された写し（正本：Googleドライブ「KAMI MUSUBI — Data Governance Contract v1」） |
 | `desktop-development-contract.md` | active local Repository、local DB、再生成経路および開発環境の正本契約 |
 | `roadmap.md` | 開発フェーズ、実装順序、ゴールおよび完了条件 |
 

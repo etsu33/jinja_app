@@ -268,6 +268,8 @@ Detail は神社理解を担当し、過度なパーソナライズを行わな�
 
 ## データ責務
 
+ドライブとリポジトリの正本の責務分担、Identityの扱いおよびデータ構築の工程は、Googleドライブ「KAMI MUSUBI — Data Governance Contract v1」が定める（同期された写し：`docs/core/data-governance-contract.md`）。本節の技術責務の正本は引き続き本書と実装である。
+
 ### Shrine
 
 公開検索、ランキング、コンシェルジュ推薦で参照される神社マスター。
