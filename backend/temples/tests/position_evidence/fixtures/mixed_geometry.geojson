@@ -1,0 +1,75 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.521,
+          30.521
+        ]
+      },
+      "properties": {
+        "syn_class": "syn_shrine",
+        "syn_fid": "syn-f-021",
+        "syn_text": "合成神社",
+        "syn_anchor": "syn_feature"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            140.522,
+            30.522
+          ],
+          [
+            140.523,
+            30.523
+          ]
+        ]
+      },
+      "properties": {
+        "syn_class": "syn_shrine",
+        "syn_fid": "syn-f-022",
+        "syn_text": "合成神社",
+        "syn_anchor": "syn_feature"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              140.524,
+              30.524
+            ],
+            [
+              140.525,
+              30.524
+            ],
+            [
+              140.525,
+              30.525
+            ],
+            [
+              140.524,
+              30.524
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "syn_class": "syn_shrine",
+        "syn_fid": "syn-f-023",
+        "syn_text": "合成神社",
+        "syn_anchor": "syn_feature"
+      }
+    }
+  ]
+}

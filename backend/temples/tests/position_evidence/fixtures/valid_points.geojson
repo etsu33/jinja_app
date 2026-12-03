@@ -1,0 +1,52 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.501,
+          30.501
+        ]
+      },
+      "properties": {
+        "syn_class": "syn_shrine",
+        "syn_fid": "syn-f-001",
+        "syn_text": "合成神社",
+        "syn_anchor": "syn_feature"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.502,
+          30.502
+        ]
+      },
+      "properties": {
+        "syn_class": "syn_shrine",
+        "syn_fid": "syn-f-002",
+        "syn_text": "合成稲荷社",
+        "syn_anchor": "syn_label"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.503,
+          30.503
+        ]
+      },
+      "properties": {
+        "syn_class": "syn_shrine",
+        "syn_fid": "syn-f-003",
+        "syn_text": "合成八幡社"
+      }
+    }
+  ]
+}
