@@ -48,7 +48,12 @@ from .matching import MatchResult, MatchTarget, SearchStatus, match_target
 from .tiles import TileError, TileKey, check_zoom
 
 ACQUISITION_SCHEMA_VERSION = "position-evidence-acquisition/phase1b-v1"
-RUNSTATE_SCHEMA_VERSION = "pe-runstate/v1"
+RUNSTATE_SCHEMA_VERSION = "pe-runstate/v2"  # v2：B1-01 の予算の数え方と stop_factors
+
+# 保存した実行状態の上限（B1-05。候補値）。追記のときも読み込みのときも確かめる。
+MAX_STATE_FILES = 1000
+MAX_STATE_FILE_BYTES = 5_000_000
+MAX_STATE_TOTAL_BYTES = 100_000_000
 
 PLAN_SOURCE_RANGE = "RANGE_RESOLVER"
 PLAN_SOURCE_EXPLICIT = "EXPLICIT_SYNTHETIC"
@@ -115,6 +120,8 @@ RESUME_PARSE_RESULT_INVALID = "RESUME_PARSE_RESULT_INVALID"
 RESUME_LEDGER_INCONSISTENT = "RESUME_LEDGER_INCONSISTENT"
 RESUME_STOP_STATE_INCONSISTENT = "RESUME_STOP_STATE_INCONSISTENT"
 RESUME_NOT_SUPPORTED = "RESUME_NOT_SUPPORTED"
+RESUME_STATE_LIMIT_EXCEEDED = "RESUME_STATE_LIMIT_EXCEEDED"
+RESUME_CHAIN_INCONSISTENT = "RESUME_CHAIN_INCONSISTENT"
 
 # 停止の詳細コード
 DETAIL_BYTES_UNCERTAIN = "BYTES_UNCERTAIN"
@@ -124,6 +131,7 @@ DETAIL_LEDGER_INVARIANT = "LEDGER_INVARIANT_BROKEN"
 # データ品質の欠け（母艦判断 J-03 = CONSERVATIVE_DATA_QUALITY）
 DQ_INVALID_FEATURE_IN_TILE = "DQ_INVALID_FEATURE_IN_TILE"
 DQ_SHRINE_FEATURE_COORD_REJECTED = "DQ_SHRINE_FEATURE_COORD_REJECTED"
+DQ_CLASSIFICATION_MISSING_OR_INVALID = "DQ_CLASSIFICATION_MISSING_OR_INVALID"
 
 
 class RunRejection(Exception):
@@ -329,8 +337,8 @@ class BudgetLedger:
             problems.append("retry != retries")
         if self.range_get != 0 or self.index_get != 0:
             problems.append("range_get / index_get は Offline では 0")
-        if self.tiles_attempted > self.tile_get:
-            problems.append("tiles_attempted > tile_get")
+        if self.tiles_attempted != self.tile_get:
+            problems.append("tiles_attempted != tile_get")
         if self.http_requests > budget.max_http_requests:
             problems.append("http_requests > max_http_requests")
         if self.retries > budget.max_retries_total:
@@ -486,6 +494,7 @@ class RunState:
     errors: list[dict[str, Any]] = field(default_factory=list)
     stop_reason: Optional[StopReason] = None
     stop_detail: Optional[str] = None
+    stop_factors: list[str] = field(default_factory=list)
     sessions: int = 1
     seq: int = 0
     resumable: bool = False
@@ -514,6 +523,7 @@ class RunState:
             "errors": list(self.errors),
             "stop_reason": self.stop_reason.value if self.stop_reason else None,
             "stop_detail": self.stop_detail,
+            "stop_factors": list(self.stop_factors),
             "sessions": self.sessions,
             "resumable": self.resumable,
         }
@@ -566,47 +576,80 @@ class RunStateStore:
     def _path(self, run_id: str, seq: int) -> Path:
         return self.directory / f"pe-runstate-{run_id}-{seq:06d}.json"
 
+    def _run_files(self, run_id: str) -> list[tuple[int, Path]]:
+        pattern = re.compile(rf"^pe-runstate-{re.escape(run_id)}-(\d+)\.json$")
+        files = []
+        for path in self.directory.iterdir():
+            match = pattern.match(path.name)
+            if match:
+                files.append((int(match.group(1)), path))
+        return files
+
     def append(self, state: RunState) -> None:
+        """新しい通し番号のファイルを書く。上限（B1-05）を超えるなら書かない。"""
+        existing = self._run_files(state.run_id)
+        if len(existing) + 1 > MAX_STATE_FILES:
+            raise StateWriteError("実行状態のファイル数の上限を超えます")
+        total = sum(p.stat().st_size for _seq, p in existing)
         state.seq += 1
-        data = state.to_dict()
+        text = canonical_json(state.to_dict()).decode("utf-8")
+        size = len(text.encode("utf-8"))
+        if size > MAX_STATE_FILE_BYTES or total + size > MAX_STATE_TOTAL_BYTES:
+            state.seq -= 1
+            raise StateWriteError("実行状態の大きさの上限を超えます")
         path = self._path(state.run_id, state.seq)
         try:
             with open(path, "x", encoding="utf-8") as handle:
-                handle.write(canonical_json(data).decode("utf-8"))
+                handle.write(text)
         except OSError as exc:
             state.seq -= 1
             raise StateWriteError(f"実行状態を書けません: {path.name}") from exc
 
-    def load_latest(self, run_id: str) -> dict[str, Any]:
-        """最新の通し番号のファイルを読む。番号の欠け・重複・壊れは RunRejection。"""
-        pattern = re.compile(rf"^pe-runstate-{re.escape(run_id)}-(\d+)\.json$")
-        seqs = []
-        for path in self.directory.iterdir():
-            match = pattern.match(path.name)
-            if match:
-                if path.is_symlink() or not path.is_file():
-                    raise RunRejection(
-                        RESUME_SEQUENCE_INVALID, "通常のファイルでない実行状態があります"
-                    )
-                seqs.append(int(match.group(1)))
-        if not seqs:
+    def load_chain(self, run_id: str) -> list[dict[str, Any]]:
+        """通し番号のすべてのファイルを読み、1件ずつ検証する（B1-05）。
+
+        上限・通し番号の連続・ファイル名と seq の一致・ハッシュを確かめる。
+        どれか1件でも合わなければ RunRejection。古いファイルへ黙って戻らない。
+        """
+        files = self._run_files(run_id)
+        if not files:
             raise RunRejection(RESUME_STATE_MISSING, f"実行状態がありません: {run_id}")
+        if len(files) > MAX_STATE_FILES:
+            raise RunRejection(RESUME_STATE_LIMIT_EXCEEDED, "ファイル数の上限を超えています")
+        seqs = [seq for seq, _p in files]
         if len(seqs) != len(set(seqs)) or sorted(seqs) != list(range(1, len(seqs) + 1)):
             raise RunRejection(RESUME_SEQUENCE_INVALID, "通し番号に欠けか重複があります")
-        latest = self._path(run_id, max(seqs))
-        try:
-            data = json.loads(latest.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise RunRejection(RESUME_STATE_CORRUPT, "実行状態を読めません") from exc
-        if not isinstance(data, dict) or "content_sha256" not in data:
-            raise RunRejection(RESUME_STATE_CORRUPT, "実行状態の形が違います")
-        recorded = data.get("content_sha256")
-        body = {k: v for k, v in data.items() if k != "content_sha256"}
-        if sha256_hex(body) != recorded:
-            raise RunRejection(RESUME_STATE_CORRUPT, "content_sha256 が一致しません")
-        if data.get("seq") != max(seqs):
-            raise RunRejection(RESUME_SEQUENCE_INVALID, "ファイル名と seq が一致しません")
-        return data
+        total = 0
+        for _seq, path in files:
+            if path.is_symlink() or not path.is_file():
+                raise RunRejection(
+                    RESUME_SEQUENCE_INVALID, "通常のファイルでない実行状態があります"
+                )
+            size = path.stat().st_size
+            total += size
+            if size > MAX_STATE_FILE_BYTES or total > MAX_STATE_TOTAL_BYTES:
+                raise RunRejection(RESUME_STATE_LIMIT_EXCEEDED, "大きさの上限を超えています")
+        chain = []
+        for seq, path in sorted(files):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise RunRejection(RESUME_STATE_CORRUPT, f"実行状態を読めません: {seq}") from exc
+            if not isinstance(data, dict) or "content_sha256" not in data:
+                raise RunRejection(RESUME_STATE_CORRUPT, f"実行状態の形が違います: {seq}")
+            body = {k: v for k, v in data.items() if k != "content_sha256"}
+            if sha256_hex(body) != data.get("content_sha256"):
+                raise RunRejection(RESUME_STATE_CORRUPT, f"content_sha256 が一致しません: {seq}")
+            if data.get("seq") != seq:
+                raise RunRejection(
+                    RESUME_SEQUENCE_INVALID, f"ファイル名と seq が一致しません: {seq}"
+                )
+            chain.append(data)
+        return chain
+
+    def load_latest(self, run_id: str) -> dict[str, Any]:
+        """検証したチェーンの最新の状態を返す。"""
+        return self.load_chain(run_id)[-1]
 
 
 # ---- 取得の実行 ----
@@ -672,17 +715,34 @@ class _Runner:
             )
             return False
 
-    def stop(self, reason: StopReason, detail: Optional[str] = None) -> None:
+    def stop(
+        self,
+        reason: StopReason,
+        detail: Optional[str] = None,
+        extra_factors: Sequence[str] = (),
+    ) -> None:
+        """停止する。同時に起きた別の停止の要因も stop_factors に残す（B1-03）。"""
         self.state.stop_reason = reason
         self.state.stop_detail = detail
+        self.state.stop_factors = [reason.value, *extra_factors]
 
-    def _precheck(self, record: TileRecord, *, is_retry: bool) -> Optional[tuple[StopReason, str]]:
+    def _precheck(
+        self, record: TileRecord, *, automatic_retry: bool
+    ) -> Optional[tuple[StopReason, str]]:
+        """送る前の予算の判定（B1-01・B1-02）。
+
+        同じタイルへの2回目以降の送信（自動の再試行・手動の再開での取り直し）は、
+        すべて再試行の予算（max_retries_total）を使う。
+        """
         ledger, budget = self.state.ledger, self.state.budget
         if ledger.bytes_uncertain:
             return StopReason.STATE_INVALID, DETAIL_BYTES_UNCERTAIN
-        if is_retry and ledger.retries >= budget.max_retries_total:
-            return StopReason.TRANSPORT_ERROR, "RETRY_BUDGET_EXHAUSTED"
-        if not is_retry and record.attempts == 0 and ledger.tiles_attempted >= budget.max_tiles:
+        subsequent = record.attempts > 0
+        if subsequent and ledger.retries >= budget.max_retries_total:
+            if automatic_retry:
+                return StopReason.TRANSPORT_ERROR, "RETRY_BUDGET_EXHAUSTED"
+            return StopReason.BUDGET_EXHAUSTED, "MAX_RETRIES"
+        if not subsequent and ledger.tiles_attempted >= budget.max_tiles:
             return StopReason.BUDGET_EXHAUSTED, "MAX_TILES"
         if ledger.http_requests >= budget.max_http_requests:
             return StopReason.BUDGET_EXHAUSTED, "MAX_HTTP_REQUESTS"
@@ -690,18 +750,22 @@ class _Runner:
             return StopReason.BUDGET_EXHAUSTED, "MAX_BYTES"
         return None
 
-    def _reserve(self, record: TileRecord, *, is_retry: bool) -> bool:
-        """送る直前に予算を予約して保存する。保存できなければ予約を戻して False。"""
+    def _reserve(self, record: TileRecord, *, automatic_retry: bool) -> bool:
+        """送る直前に予算を予約して保存する。保存できなければ予約を戻して False。
+
+        最初の送信は tile_get と tiles_attempted、2回目以降は retry と retries に数える（B1-01）。
+        record.retried は「自動の再試行（1タイルにつき1回まで）を使った」印。
+        """
         ledger = self.state.ledger
         snapshot = (copy.copy(ledger), record.attempts, record.retried, record.pending_attempt)
-        if is_retry:
+        if record.attempts > 0:
             ledger.retry += 1
             ledger.retries += 1
-            record.retried = True
         else:
-            if record.attempts == 0:
-                ledger.tiles_attempted += 1
+            ledger.tiles_attempted += 1
             ledger.tile_get += 1
+        if automatic_retry:
+            record.retried = True
         ledger.http_requests += 1
         record.attempts += 1
         record.pending_attempt = True
@@ -748,11 +812,11 @@ class _Runner:
         self.save()
 
     def _fetch_tile(self, tile: TileKey, record: TileRecord) -> None:
-        blocked = self._precheck(record, is_retry=False)
+        blocked = self._precheck(record, automatic_retry=False)
         if blocked is not None:
             self.stop(*blocked)
             return
-        if not self._reserve(record, is_retry=False):
+        if not self._reserve(record, automatic_retry=False):
             return
         outcome = self._send(tile)
         if isinstance(outcome, BaseException):
@@ -765,13 +829,13 @@ class _Runner:
                 self.stop(StopReason.TRANSPORT_ERROR, "ALREADY_RETRIED")
                 self.save()
                 return
-            blocked = self._precheck(record, is_retry=True)
+            blocked = self._precheck(record, automatic_retry=True)
             if blocked is not None:
                 record.state = TileState.INTERRUPTED
                 self.stop(*blocked)
                 self.save()
                 return
-            if not self._reserve(record, is_retry=True):
+            if not self._reserve(record, automatic_retry=True):
                 record.state = TileState.INTERRUPTED
                 return
             outcome = self._send(tile)
@@ -800,11 +864,15 @@ class _Runner:
         record.retry_after_raw = None
         record.error_code = None
         status = response.status
+        # B1-03：すべての応答の受信バイトを数えたうえで、解析の前に予算と HTTP の停止を判定する
+        over_budget = ledger.bytes_received > budget.max_bytes
+        byte_factor = (f"{StopReason.BUDGET_EXHAUSTED.value}:BYTES_EXCEEDED_AFTER_RECEIPT",)
         if status == 200:
-            if ledger.bytes_received > budget.max_bytes:
+            if over_budget:
                 record.state = TileState.BUDGET_EXCEEDED_AFTER_RECEIPT
                 self.stop(StopReason.BUDGET_EXHAUSTED, "BYTES_EXCEEDED_AFTER_RECEIPT")
                 return
+            # 上限ちょうどの応答も解析して検証する
             parsed = self.adapter.parse(response.body, tile_key=str(tile))
             if parsed.status == PARSE_OK:
                 record.state = TileState.FETCHED_OK
@@ -815,15 +883,18 @@ class _Runner:
             return
         if status == 404:
             record.state = TileState.HTTP_404
+            if over_budget:
+                self.stop(StopReason.BUDGET_EXHAUSTED, "BYTES_EXCEEDED_AFTER_RECEIPT")
             return
         record.state = TileState.HTTP_ERROR
+        extra = byte_factor if over_budget else ()
         if status in _RATE_STATUSES:
             record.retry_after_raw = response.retry_after
-            self.stop(StopReason.RATE_STOPPED, f"HTTP_{status}")
+            self.stop(StopReason.RATE_STOPPED, f"HTTP_{status}", extra)
         elif 500 <= status <= 599:
-            self.stop(StopReason.SERVER_ERROR, f"HTTP_{status}")
+            self.stop(StopReason.SERVER_ERROR, f"HTTP_{status}", extra)
         else:
-            self.stop(StopReason.UNEXPECTED_HTTP_STATUS, f"HTTP_{status}")
+            self.stop(StopReason.UNEXPECTED_HTTP_STATUS, f"HTTP_{status}", extra)
 
 
 def run_acquisition(
@@ -986,8 +1057,9 @@ def _rebuild_state(
     if (
         sum(r.attempts for r in records.values()) != ledger.http_requests
         or sum(r.bytes for r in records.values()) != ledger.bytes_received
-        or sum(1 for r in records.values() if r.attempts > 0) != ledger.tiles_attempted
-        or sum(1 for r in records.values() if r.retried) != ledger.retries
+        or sum(1 for r in records.values() if r.attempts > 0) != ledger.tile_get
+        or sum(r.attempts - 1 for r in records.values() if r.attempts > 0) != ledger.retry
+        or any(r.retried and r.attempts < 2 for r in records.values())
     ):
         raise RunRejection(RESUME_LEDGER_INCONSISTENT, "タイルの記録と ledger が一致しません")
 
@@ -998,6 +1070,11 @@ def _rebuild_state(
         raise RunRejection(RESUME_STOP_STATE_INCONSISTENT, "停止理由が不正です") from exc
     if not _stop_state_consistent(stop, records.values()):
         raise RunRejection(RESUME_STOP_STATE_INCONSISTENT)
+    factors = data.get("stop_factors")
+    if not isinstance(factors, list) or not all(isinstance(f, str) for f in factors):
+        raise RunRejection(RESUME_STOP_STATE_INCONSISTENT, "stop_factors が不正です")
+    if (stop is None) != (not factors) or (stop is not None and factors[0] != stop.value):
+        raise RunRejection(RESUME_STOP_STATE_INCONSISTENT, "stop_factors と停止理由が合いません")
 
     sessions = data.get("sessions")
     seq = data.get("seq")
@@ -1025,6 +1102,7 @@ def _rebuild_state(
         errors=list(errors),
         stop_reason=stop,
         stop_detail=data.get("stop_detail"),
+        stop_factors=list(factors),
         sessions=sessions,
         seq=seq,
         resumable=True,
@@ -1058,10 +1136,11 @@ def _rebuild_tile(key: str, item: Any, adapter: SourceAdapter) -> TileRecord:
             raise RunRejection(RESUME_TILE_STATE_INVALID, key)
     if not isinstance(item["retried"], bool) or not isinstance(item["pending_attempt"], bool):
         raise RunRejection(RESUME_TILE_STATE_INVALID, key)
-    # NOT_ATTEMPTED は「未送信」か「最初の送信を予約したまま中断」（attempts=1・pending）だけ
-    if state is TileState.NOT_ATTEMPTED and (item["attempts"], item["pending_attempt"]) not in (
-        (0, False),
-        (1, True),
+    # NOT_ATTEMPTED は「未送信」（attempts=0）か、送信を予約したまま結果が未確定（pending）のときだけ。
+    # pending は、最初の送信のほか、自動の再試行の予約中（attempts=2）にも起きる。
+    if state is TileState.NOT_ATTEMPTED and not (
+        (item["attempts"] == 0 and not item["pending_attempt"])
+        or (item["attempts"] >= 1 and item["pending_attempt"])
     ):
         raise RunRejection(RESUME_TILE_STATE_INVALID, key)
     if item["pending_attempt"] and item["attempts"] == 0:
@@ -1098,6 +1177,59 @@ def _rebuild_tile(key: str, item: Any, adapter: SourceAdapter) -> TileRecord:
     )
 
 
+_LEDGER_MONOTONIC_FIELDS = (
+    "tiles_attempted",
+    "http_requests",
+    "tile_get",
+    "retry",
+    "bytes_received",
+    "retries",
+)
+
+
+def _validate_chain(chain: Sequence[Mapping[str, Any]], adapter: SourceAdapter) -> None:
+    """保存した実行状態のチェーン全体の整合を確かめる（B1-05）。
+
+    版・run_id・取得元・対象・計画・予算・作成時刻・タイルの集合が全件で同じで、
+    各タイルの記録の型が復元でき、予算の使用量・タイルの試行回数・セッション数が減らないこと。
+    """
+    first = chain[0]
+    constant_keys = ("schema_version", "run_id", "created_at", "source", "target", "plan", "budget")
+    previous_ledger: Optional[BudgetLedger] = None
+    previous_tiles: dict[str, TileRecord] = {}
+    previous_sessions = 0
+    for data in chain:
+        if data.get("schema_version") != RUNSTATE_SCHEMA_VERSION:
+            raise RunRejection(RESUME_SCHEMA_MISMATCH, f"seq {data.get('seq')}")
+        for key in constant_keys:
+            if data.get(key) != first.get(key):
+                raise RunRejection(RESUME_CHAIN_INCONSISTENT, f"{key} が途中で変わっています")
+        tiles_data = data.get("tiles")
+        if not isinstance(tiles_data, dict) or set(tiles_data) != set(first.get("tiles") or {}):
+            raise RunRejection(RESUME_TILES_MISMATCH, f"seq {data.get('seq')}")
+        tiles = {key: _rebuild_tile(key, item, adapter) for key, item in tiles_data.items()}
+        try:
+            ledger = BudgetLedger.from_dict(data.get("ledger") or {})
+        except ValueError as exc:
+            raise RunRejection(RESUME_LEDGER_INCONSISTENT, str(exc)) from exc
+        sessions = data.get("sessions")
+        if not isinstance(sessions, int) or isinstance(sessions, bool) or sessions < 1:
+            raise RunRejection(RESUME_STATE_CORRUPT, "sessions が不正です")
+        if previous_ledger is not None:
+            for name in _LEDGER_MONOTONIC_FIELDS:
+                if getattr(ledger, name) < getattr(previous_ledger, name):
+                    raise RunRejection(RESUME_CHAIN_INCONSISTENT, f"ledger.{name} が減っています")
+            if previous_ledger.bytes_uncertain and not ledger.bytes_uncertain:
+                raise RunRejection(RESUME_CHAIN_INCONSISTENT, "bytes_uncertain が戻っています")
+            if sessions < previous_sessions:
+                raise RunRejection(RESUME_CHAIN_INCONSISTENT, "sessions が減っています")
+            for key, record in tiles.items():
+                before = previous_tiles[key]
+                if record.attempts < before.attempts or record.bytes < before.bytes:
+                    raise RunRejection(RESUME_CHAIN_INCONSISTENT, f"{key} の記録が減っています")
+        previous_ledger, previous_tiles, previous_sessions = ledger, tiles, sessions
+
+
 def resume_acquisition(
     *,
     run_id: str,
@@ -1120,9 +1252,10 @@ def resume_acquisition(
     _validate_run_id(run_id)
     if state_store is None or not _persist_allowed(adapter, retention):
         raise RunRejection(RESUME_NOT_SUPPORTED, "保存できない実行は再開できません")
-    data = state_store.load_latest(run_id)
+    chain = state_store.load_chain(run_id)
+    _validate_chain(chain, adapter)
     state = _rebuild_state(
-        data,
+        chain[-1],
         run_id=run_id,
         adapter=adapter,
         profile=profile,
@@ -1142,6 +1275,7 @@ def resume_acquisition(
             state.errors.append({"tile": key, "code": "PENDING_ATTEMPT_LOST", "detail": ""})
     state.stop_reason = None
     state.stop_detail = None
+    state.stop_factors = []
     state.sessions += 1
     runner = _Runner(state, adapter, transport, state_store, min_interval_seconds, clock, sleep)
     if not runner.save():
@@ -1164,23 +1298,36 @@ def collect_raw_features(state: RunState) -> list[RawFeature]:
     return raws
 
 
+def _classification_missing_or_invalid(raw: RawFeature, profile: FieldProfile) -> bool:
+    """分類の属性がない・文字列でない・空なら True（Phase 1A の RawFeature と FieldProfile を使う）。"""
+    if profile.class_attr is None:
+        return True
+    value = raw.properties.get(profile.class_attr)
+    return not isinstance(value, str) or value == ""
+
+
 def derive_search_status(
-    state: RunState, extraction: ExtractionResult
+    state: RunState, extraction: ExtractionResult, profile: FieldProfile
 ) -> tuple[SearchStatus, tuple[str, ...]]:
     """タイルの状態とデータ品質から、Phase 1A の SearchStatus を作る（設計 A-7）。
 
-    データ品質の欠けは保守的に扱う（J-03）：取得したタイルに形の崩れた Feature があるか、
-    神社の地物が座標の検査で除外されていれば INCOMPLETE。
+    データ品質の欠けは保守的に扱う（J-03・B1-04）：取得したタイルに、形の崩れた Feature、
+    分類の属性がない・不正な地物、座標の検査で除外された神社の地物のどれかがあれば INCOMPLETE。
     """
     records = list(state.tiles.values())
     if not records:
         return SearchStatus.INCOMPLETE, ()
     reasons: list[str] = []
-    for record in records:
-        if record.state is TileState.FETCHED_OK and record.parse_result is not None:
-            if record.parse_result.invalid_feature_count > 0:
-                reasons.append(DQ_INVALID_FEATURE_IN_TILE)
-                break
+    fetched = [r for r in records if r.state is TileState.FETCHED_OK and r.parse_result is not None]
+    if any(r.parse_result.invalid_feature_count > 0 for r in fetched if r.parse_result):
+        reasons.append(DQ_INVALID_FEATURE_IN_TILE)
+    if any(
+        _classification_missing_or_invalid(raw, profile)
+        for r in fetched
+        if r.parse_result
+        for raw in r.parse_result.features
+    ):
+        reasons.append(DQ_CLASSIFICATION_MISSING_OR_INVALID)
     if extraction.rejected:
         reasons.append(DQ_SHRINE_FEATURE_COORD_REJECTED)
     states = {r.state for r in records}
@@ -1211,6 +1358,7 @@ def acquisition_summary(state: RunState, dq_reasons: Sequence[str]) -> dict[str,
         "run_id": state.run_id,
         "stop_reason": state.stop_reason.value if state.stop_reason else None,
         "stop_detail": state.stop_detail,
+        "stop_factors": list(state.stop_factors),
         "plan_source": state.plan.plan_source,
         "zoom": state.plan.zoom,
         "tiles_planned": len(state.plan.tiles),
@@ -1261,7 +1409,7 @@ def assemble_evidence(
     features: Sequence[ShrineFeature] = extraction.features
     if feature_filter is not None:
         features = list(feature_filter(features))
-    status, dq_reasons = derive_search_status(state, extraction)
+    status, dq_reasons = derive_search_status(state, extraction, profile)
     match = match_target(
         state.target, features, search_status=status, search_scope=state.plan.search_scope
     )

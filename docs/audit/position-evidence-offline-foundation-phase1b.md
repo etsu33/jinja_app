@@ -7,24 +7,25 @@
 - Baseline：origin/develop `3e22ae325d2ad827886b82bbc9eac1b46e48fa71`（PR #3578 のマージ。作業前に `git fetch` で最新を確認。Working Tree の変更なし）
 - ブランチ：`feature/position-evidence-offline-1b`（develop 向け。マージしない）
 - 作業環境：クラウドの作業環境（Linux、Python 3.13.18、リポジトリの外の仮想環境に `requirements-dev.txt`）。Mac の stash には触れていない
+- 修正：2026-12-03 実装レビューの修正（B1-01〜B1-07 の正しい定義）。ブランチ `feature/position-evidence-offline-1b-corrections`、Baseline は PR #3579 のマージ後の develop `f9d99c710c4ae531e20936e3c992e344424968e9`。修正では Phase 1B のファイルだけを変更した
 
 ## 1. 要約
 
-Phase 1A の型と関数を変えずに使い、合成のタイル応答だけを相手に、タイルの取得の制御（予算・状態・停止）、実行状態の保存と手動の再開、区域からの取得計画、合成シナリオ専用の管理コマンドを追加した。GIS を無効にした実行で、Phase 1A の92件を含む199件が通った。GIS を使うテスト（15件）は、作業環境に GDAL・GEOS がないため、PR の作成後に GIS の CI を手動実行して確かめる（J-08）。
+Phase 1A の型と関数を変えずに使い、合成のタイル応答だけを相手に、タイルの取得の制御（予算・状態・停止）、実行状態の保存と手動の再開、区域からの取得計画、合成シナリオ専用の管理コマンドを追加した。実装レビューの修正後、GIS を無効にした実行で、Phase 1A の92件を含む233件が通った。GIS を使うテスト（15件）は、作業環境に GDAL・GEOS がないため、GIS の CI を手動実行して確かめる（J-08・B1-07）。
 
-## 2. 追加受入条件 B1-01〜B1-07 の扱い
+## 2. 追加受入条件 B1-01〜B1-07（実装レビューで示された定義）
 
-母艦判断の文書に「B1-01〜B1-07を追加受入条件とする」とあるが、各番号の定義は、ドライブ・プロジェクトの文書を検索しても見つからなかった。判断の文書のその直後に並ぶ7つの条件を、順に B1-01〜B1-07 と**解釈**して確かめた。この対応は推測であり、母艦の確認が要る。
+最初の実装では、B1-01〜B1-07 の定義が見つからず、承認文書の直後の7条件を順に当てはめていた。この解釈は誤りだった。実装レビューで示された定義に合わせて実装を直し、次の表で対応を確かめた。「結果」は実行した検証だけを PASS とし、未実行のものは PASS と書かない。
 
-| 解釈した番号 | 条件 | 結果 |
-| --- | --- | --- |
-| B1-01 | 既存の Phase 1A のコード・テスト・監査記録を変更しない | 満たした（§6） |
-| B1-02 | 再開時も累積予算を維持する | 満たした（T-ACQ-20・21・22、F03-11） |
-| B1-03 | 受信バイト数が不明な実行では、新しい送信を許可しない | 満たした（F03-04。停止理由 `STATE_INVALID`、詳細 `BYTES_UNCERTAIN`） |
-| B1-04 | 保存は合成データと許可された一時ディレクトリに限定する | 満たした（F03-13・14・17・18、CMD-03） |
-| B1-05 | GIS 有効の手動 CI は、安全なテスト環境と対象 SHA を確認した場合に限り実行 | PR の作成後に確認して実行する（PR の本文と報告に記録） |
-| B1-06 | GIS 有効テストと通常 CI の成功確認をマージ前の必須条件とする | PR の作成後に確認する（マージはしない） |
-| B1-07 | GSI-1〜GSI-8、既存の Identity・Gate・Batch 5社・Ready Handoff 5社・Operating Group 目標10社を維持する | 満たした（これらに触れる変更なし） |
+| 要件 | 内容 | 実装の場所 | 関数・クラス | テストの ID | 結果 | 残る制約 |
+| --- | --- | --- | --- | --- | --- | --- |
+| B1-01 | 予算の累積：`tiles_attempted` は1回以上送った異なるタイルの数、`tile_get` は最初の送信、`retry` は同じタイルへの2回目以降のすべての送信（手動の再開を含む）。`http_requests = tile_get + retry`、`tiles_attempted = tile_get`、`retries = retry`。再開しても累積。`max_retries_total = 0` を許し、手動の再開で再試行の上限を越えない | `acquisition.py` | `BudgetLedger.invariant_violations`、`_Runner._precheck`、`_Runner._reserve`、`_rebuild_state`、`_validate_chain` | B101-01・02・03・05・06、T-ACQ-03・08・20・21・22、F03-11、F02-11 | PASS（作業環境・GIS 無効） | 自動の再試行（タイムアウト・接続の失敗）は、全体の予算に加えて1タイルにつき1回まで（r3 の決まり）。手動の再開での取り直しは、全体の再試行の予算だけで制限する |
+| B1-02 | 受信バイト数が不明（`bytes_uncertain`）なら、以降の送信をすべて禁止。`STATE_INVALID`／`BYTES_UNCERTAIN`。使用済みの予算を保つ。新しい実行を自動で作らない | `acquisition.py` | `_Runner._precheck`、`resume_acquisition`（予約したまま中断したタイルの扱い） | F03-04、B102-01 | PASS（作業環境・GIS 無効） | 中断は合成（Transport 以外の例外）で再現している。Online での受信バイトの扱いは別設計 |
+| B1-03 | 404・429・503 を含むすべての応答の受信バイトを数える。解析の前に予算と HTTP の停止を判定する。HTTP エラーとバイトの予算超過が同時なら両方の要因を残す。上限ちょうどの 200 も解析で検証する | `acquisition.py` | `_Runner._handle_response`、`_Runner.stop`、`RunState.stop_factors`、`_rebuild_state`、`acquisition_summary` | B103-01〜06、T-ACQ-02・12、F02-01 | PASS（作業環境・GIS 無効） | 主の停止理由（`stop_reason`）は HTTP の停止（429・503・5xx・想定外の状態）とし、バイトの予算超過は `stop_factors` の2番目に `BUDGET_EXHAUSTED:BYTES_EXCEEDED_AFTER_RECEIPT` として残す。200・404 の超過は `BUDGET_EXHAUSTED` が主。受信の途中での打ち切りはしない（Offline） |
+| B1-04 | 形の崩れた Feature、座標が除外された神社の地物、分類の属性がない・不正な地物をデータ品質の欠けとする。未完了の範囲を `NONE`・`NO_FEATURE` にしない。`RawFeature` と `FieldProfile` を再利用し、Phase 1A は変えない | `acquisition.py` | `derive_search_status`、`_classification_missing_or_invalid`、`assemble_evidence` | B104-01（3件）・02、F01I-01〜05、T-ACQ-14・15・19 | PASS（作業環境・GIS 無効） | 点以外の geometry の Feature は Phase 1A の解析で `RawFeature` にならない（件数だけ）ため、分類の属性は調べない。分類が正しい値の神社以外の地物は欠けにしない |
+| B1-05 | 保存した状態のチェーンの全件を検証：ハッシュ、通し番号の連続、版、取得元、タイルの集合、型の復元、予算の使用量が減らないこと。ファイル数・1ファイル・合計の大きさに上限。古い状態へ黙って戻らない。SHA-256 は認証付きの改変防止ではないことを明記 | `acquisition.py` | `RunStateStore.append`・`load_chain`、`_validate_chain`、`_rebuild_state`、`MAX_STATE_FILES`・`MAX_STATE_FILE_BYTES`・`MAX_STATE_TOTAL_BYTES` | B105-01〜09、F03-05〜12・16、T-ACQ-23・23b | PASS（作業環境・GIS 無効） | **SHA-256 は鍵を使わないため、認証付きの改変防止にはならない。** ファイルを書き換えてハッシュを計算し直した場合、ハッシュだけでは検知できない（チェーンの整合の検査で一部は検知できる）。上限の値（1,000ファイル・1ファイル 5,000,000 バイト・合計 100,000,000 バイト）は候補値 |
+| B1-06 | タイルの境界、境界の直前・直後の座標、緯度の上限・下限、タイル番号の範囲、区域の境界上の扱いを、決定的な規則で確かめる | `tiles.py`、`range_resolver.py` | `lonlat_to_tile`、`tile_bounds`、`_row_north`、`TileKey`、`bbox_tile_span`、`resolve_range`、`filter_features_in_range` | B106-01〜06、TILE-01〜04、T-RNG-02、T-EXT-13、RNGF-01〜04（GIS 無効）。GIS 有効：T-RNG-01・03〜08、GIS-01〜05、T-MAT-03 | GIS 無効の分は PASS。GIS 有効の分は §5.3 | 経度は分数で正確に計算する。緯度は三角関数の近似のため、`lonlat_to_tile` と `tile_bounds` に同じ式を使うことで一致させている。国土地理院の配信タイルの割り当て規則と同じかは UNVERIFIED（U-3） |
+| B1-07 | CI の安全：対象のブランチと SHA を確かめ、隔離されたテスト用 DB と安全な実行条件を確かめ、GIS 無効のテストと承認された GIS 有効の手動 CI を実行する。スキップ・未収集を通過に数えない | （CI の手順） | — | COL-01、COL-02、P1A-01 | §5 | ワークフローは変更しない。GIS 有効の CI は手動実行（`pytest_target` 指定） |
 
 ## 3. Implemented（実装したもの）
 
@@ -38,11 +39,15 @@ Phase 1A の型と関数を変えずに使い、合成のタイル応答だけ�
 ### 設計からの変更（母艦の確認が要る）
 
 1. **GEOS の置き場所：** 設計では `range_resolver.py` が GEOS を読み込む予定だった。しかし、マージ済みの Phase 1A のテスト（F04-02・T-SAF-14）は、`temples/position_evidence/` のすべてのファイルとテストディレクトリのすべてのテストファイルで、GIS のモジュールの読み込みを禁じている。J-07 で Phase 1A のテストは変えないため、`range_resolver.py` は区域のインターフェース（`RegionLike`）だけを使う純粋な処理にし、GEOS を使う `GeosRegion` を許可リスト内の管理コマンドのモジュールに置いた。GIS のテストファイルも幾何を直接読み込まず、`make_geos_region` を使う。結果として、Range Resolver の論理は矩形の偽物の区域（RNGF-01〜04）で GIS のない PR の CI でも確かめられる。設計時点でこの衝突を見落としていた
-2. **予算の数え方（再開での取り直し）：** 設計 A-5 の不変条件 `tiles_attempted == tile_get` を、`tiles_attempted ≤ tile_get`（`tiles_attempted` は1回以上送ったタイルの数）に変えた。再開で 429・503・中断のタイルを取り直す送信は `tile_get` と `http_requests` に数え、`tiles_attempted` は増やさない。`max_tiles` は「送ってよい異なるタイルの数」の上限になる
+2. **予算の数え方（実装レビューで修正）：** 最初の実装では、再開での取り直しを `tile_get` に数えていた（`tiles_attempted ≤ tile_get`）。B1-01 に従い、同じタイルへの2回目以降の送信（自動の再試行と手動の再開での取り直し）をすべて `retry` に数えるよう直した。不変条件は `tiles_attempted == tile_get`・`retries == retry`・`http_requests == tile_get + retry`。このため、手動の再開での取り直しも再試行の予算（`max_retries_total`）を使い、`max_retries_total = 0` なら取り直せない。保存の形式の版を `pe-runstate/v2` に上げた（v1 の保存状態は再開できない）
 3. **再開後の `COMPLETED`：** 設計 B §4 の対応は1回の実行を前提にしていた。再開では、前回の `HTTP_ERROR`（429・503 以外）や `PARSE_FAILED`・`BUDGET_EXCEEDED_AFTER_RECEIPT` のタイルを取り直さないため、それらが残ったまま `COMPLETED` になりうる。`COMPLETED` の条件を「再開で取り直す対象（未送信・中断・429・503）が残っていない」とした。探索の状態はその場合も `INCOMPLETE` になる
-4. **受信バイトが不明なときの停止理由：** B1-03 により送信しない。停止理由は `STATE_INVALID`、詳細は `BYTES_UNCERTAIN` とした（予算を使い切ったわけではないため `BUDGET_EXHAUSTED` にしない）
-5. **T-RNG-06 の期待結果：** 設計の表では「同じ plan_sha256」としていたが、`plan_sha256` は区域の WKT のハッシュを含むため、頂点の順番が違う WKT では違う値になる。テストは「同じタイル列」を確かめる
-6. **T-ACQ-23 の期待結果：** ハッシュを計算し直さずに壊したファイルは `RESUME_STATE_CORRUPT`、ledger を消してハッシュを計算し直したファイルは `RESUME_LEDGER_INCONSISTENT` とし、両方をテストした
+4. **受信バイトが不明なときの停止理由：** B1-02 により送信しない。停止理由は `STATE_INVALID`、詳細は `BYTES_UNCERTAIN` とした（予算を使い切ったわけではないため `BUDGET_EXHAUSTED` にしない）
+5. **停止の要因の記録（実装レビューで追加）：** `RunState.stop_factors` を追加し、HTTP の停止とバイトの予算超過が同時に起きた場合に両方を残す（B1-03）
+6. **データ品質（実装レビューで追加）：** 分類の属性がない・文字列でない・空の地物を、データ品質の欠け（`DQ_CLASSIFICATION_MISSING_OR_INVALID`）にした（B1-04）
+7. **保存状態の検証（実装レビューで追加）：** 再開のとき、最新だけでなく通し番号のすべての状態を検証し、上限を設けた（B1-05）
+8. **タイルの境界（実装レビューで修正）：** 最初の実装は、浮動小数点の誤差を吸収するため境界側へ 1e-9 タイルだけ寄せていた。この方法では、境界の直前の座標が隣のタイルに入る。経度は分数で正確に、緯度は `tile_bounds` と同じ式の境界の緯度と比べて決める方法に直した（B1-06）
+9. **T-RNG-06 の期待結果：** 設計の表では「同じ plan_sha256」としていたが、`plan_sha256` は区域の WKT のハッシュを含むため、頂点の順番が違う WKT では違う値になる。テストは「同じタイル列」を確かめる
+10. **T-ACQ-23 の期待結果：** ハッシュを計算し直さずに壊したファイルは `RESUME_STATE_CORRUPT`、ledger を消してハッシュを計算し直したファイルは `RESUME_LEDGER_INCONSISTENT` とし、両方をテストした
 
 ## 4. Tested（テストしたもの）
 
@@ -152,8 +157,37 @@ Phase 1A の型と関数を変えずに使い、合成のタイル応答だけ�
 | RNGF-02（追加） | `test_acquisition.py` | `test_RNGF_02_only_intersecting_tiles_in_order`（1） | 作業環境・PR の CI |
 | RNGF-03（追加） | `test_acquisition.py` | `test_RNGF_03_region_validation`（5） | 作業環境・PR の CI |
 | RNGF-04（追加） | `test_acquisition.py` | `test_RNGF_04_extent_out_of_bounds`（2） | 作業環境・PR の CI |
+| B101-01（修正） | `test_acquisition.py` | `test_B101_01_resume_refetch_counts_as_retry`（1） | 作業環境・PR の CI |
+| B101-02（修正） | `test_acquisition.py` | `test_B101_02_zero_retry_budget_disables_automatic_retry`（1） | 作業環境・PR の CI |
+| B101-03（修正） | `test_acquisition.py` | `test_B101_03_zero_retry_budget_blocks_manual_resume_refetch`（1） | 作業環境・PR の CI |
+| B101-05（修正） | `test_acquisition.py` | `test_B101_05_repeated_manual_resume_cannot_exceed_retry_budget`（1） | 作業環境・PR の CI |
+| B101-06（修正） | `test_acquisition.py` | `test_B101_06_ledger_invariants_are_strict`（1） | 作業環境・PR の CI |
+| B102-01（修正） | `test_acquisition.py` | `test_B102_01_unknown_bytes_keep_blocking_and_preserve_budget`（1） | 作業環境・PR の CI |
+| B103-01（修正） | `test_acquisition.py` | `test_B103_01_bytes_are_counted_for_404_and_rate_responses`（1） | 作業環境・PR の CI |
+| B103-02（修正） | `test_acquisition.py` | `test_B103_02_429_counts_bytes`（1） | 作業環境・PR の CI |
+| B103-03（修正） | `test_acquisition.py` | `test_B103_03_http_stop_and_byte_budget_are_both_kept`（4） | 作業環境・PR の CI |
+| B103-04（修正） | `test_acquisition.py` | `test_B103_04_404_over_byte_budget_stops`（1） | 作業環境・PR の CI |
+| B103-05（修正） | `test_acquisition.py` | `test_B103_05_exact_limit_200_is_still_validated_by_parsing`（1） | 作業環境・PR の CI |
+| B103-06（修正） | `test_acquisition.py` | `test_B103_06_stop_factors_are_saved_and_validated`（1） | 作業環境・PR の CI |
+| B104-01（修正） | `test_acquisition.py` | `test_B104_01_missing_or_invalid_classification_is_incomplete`（3） | 作業環境・PR の CI |
+| B104-02（修正） | `test_acquisition.py` | `test_B104_02_valid_non_shrine_class_is_not_a_deficiency`（1） | 作業環境・PR の CI |
+| B105-01（修正） | `test_acquisition.py` | `test_B105_01_broken_middle_snapshot_is_rejected_without_fallback`（1） | 作業環境・PR の CI |
+| B105-02（修正） | `test_acquisition.py` | `test_B105_02_decreasing_budget_consumption_is_rejected`（1） | 作業環境・PR の CI |
+| B105-03（修正） | `test_acquisition.py` | `test_B105_03_source_identity_change_in_chain_is_rejected`（1） | 作業環境・PR の CI |
+| B105-04（修正） | `test_acquisition.py` | `test_B105_04_tile_identity_change_in_chain_is_rejected`（1） | 作業環境・PR の CI |
+| B105-05（修正） | `test_acquisition.py` | `test_B105_05_unrestorable_type_in_chain_is_rejected`（1） | 作業環境・PR の CI |
+| B105-06（修正） | `test_acquisition.py` | `test_B105_06_bytes_uncertain_cannot_revert`（1） | 作業環境・PR の CI |
+| B105-07（修正） | `test_acquisition.py` | `test_B105_07_file_count_limit`（1） | 作業環境・PR の CI |
+| B105-08（修正） | `test_acquisition.py` | `test_B105_08_file_size_and_total_limits`（1） | 作業環境・PR の CI |
+| B105-09（修正） | `test_acquisition.py` | `test_B105_09_append_stops_at_limits`（1） | 作業環境・PR の CI |
+| B106-01（修正） | `test_acquisition.py` | `test_B106_01_longitude_boundary_and_neighbours`（1） | 作業環境・PR の CI |
+| B106-02（修正） | `test_acquisition.py` | `test_B106_02_latitude_boundary_and_neighbours`（1） | 作業環境・PR の CI |
+| B106-03（修正） | `test_acquisition.py` | `test_B106_03_latitude_limits`（1） | 作業環境・PR の CI |
+| B106-04（修正） | `test_acquisition.py` | `test_B106_04_valid_tile_index_range`（1） | 作業環境・PR の CI |
+| B106-05（修正） | `test_acquisition.py` | `test_B106_05_bbox_edges_follow_the_same_rules`（1） | 作業環境・PR の CI |
+| B106-06（修正） | `test_acquisition.py` | `test_B106_06_region_boundary_inclusion_logic`（1） | 作業環境・PR の CI |
 
-- 上の表の「追加」は、合成テストの表にない補足のテスト。ほかに ID のないテスト `test_ledger_round_trip_rejects_unknown_fields` がある。
+- 上の表の「追加」は、合成テストの表にない補足のテスト。「修正」は、実装レビューの修正（B1-01〜B1-06）の回帰テスト。T-ACQ-21 は B1-01 に合わせて期待結果を変えた（手動の再開でも再試行の上限を越えない）。ほかに ID のないテスト `test_ledger_round_trip_rejects_unknown_fields` がある。
 - COL-01・COL-02・P1A-01 は実行の記録で確かめる（§5）。
 
 ### 4.2 回帰の検出の確認（変異テスト）
@@ -162,11 +196,21 @@ Phase 1A の型と関数を変えずに使い、合成のタイル応答だけ�
 
 | 壊した内容 | 失敗したテスト数 |
 | --- | ---: |
-| 受信バイトが不明でも送信する（B1-03） | 1 |
-| 再開で予算と記録を作り直す（B1-02） | 5 |
+| 受信バイトが不明でも送信する（B1-02） | 1 |
+| 再開で予算と記録を作り直す（B1-01） | 5 |
 | 429 を受けても止まらない | 26 |
-| データ品質の欠けを無視する（J-03） | 2 |
-| 保存方針を見ずに保存する（B1-04） | 2 |
+| データ品質の欠けを無視する（J-03・B1-04） | 2 |
+| 保存方針を見ずに保存する | 2 |
+
+実装レビューの修正のあと、修正した規則についても同じ確認をした。
+
+| 壊した内容 | 失敗したテスト数 |
+| --- | ---: |
+| 再開での取り直しを `tile_get` に数える（修正前の数え方。B1-01） | 6 |
+| HTTP の停止と同時のバイトの予算超過を残さない（B1-03） | 4 |
+| 分類の属性がない・不正な地物を欠けにしない（B1-04） | 3 |
+| チェーンの全件の検証を省く（B1-05） | 5 |
+| 境界を 1e-9 タイル寄せる修正前の方法に戻す（B1-06） | 2 |
 
 ## 5. テストの実行結果
 
@@ -186,13 +230,13 @@ Phase 1A の型と関数を変えずに使い、合成のタイル応答だけ�
 
 | 項目 | 件数 |
 | --- | ---: |
-| collected | 199 |
-| passed | 199 |
+| collected | 233 |
+| passed | 233 |
 | failed | 0 |
 | skipped | 0 |
 | deselected | 0 |
 
-- 内訳：Phase 1A 92件（P1A-01）、`test_acquisition.py` 89件、`test_command_offline.py` 18件。
+- 内訳：Phase 1A 92件（P1A-01）、`test_acquisition.py` 123件（修正前 89件）、`test_command_offline.py` 18件。
 - COL-01：収集されたモジュールは `test_acquisition.py`・`test_command_offline.py`・Phase 1A の4ファイル。`test_gis_position_evidence_range.py` は収集されなかった。
 - `ruff check`：問題なし。`black`：新規ファイルに適用済み。`mypy --config-file /dev/null --ignore-missing-imports`（パッケージ）・`--explicit-package-bases`（管理コマンド）：問題なし。
 
@@ -207,6 +251,7 @@ Phase 1A の型と関数を変えずに使い、合成のタイル応答だけ�
 | 区分 | 結果 |
 | --- | --- |
 | 追加したファイル | 許可リストの新規7ファイル、本記録、`fixtures/` の直下の合成 Fixture 7件（`pe1b_*`） |
+| 実装レビューの修正で変更したファイル | `backend/temples/position_evidence/acquisition.py`・`tiles.py`、`backend/temples/tests/position_evidence/test_acquisition.py`、本記録（どれも Phase 1B のファイル） |
 | 既存ファイルの変更 | 0（Phase 1A のコード・テスト・conftest・監査記録、`backend/conftest.py`・`temples/tests/conftest.py`・`pytest.ini`・ワークフロー・`requirements*.txt` を含む） |
 | 依存の追加 | なし |
 | 合成 Fixture | 直下に平らに置き、JSON のキーは構造のキーか `syn_` だけ（Phase 1A の T-SAF-10・FR-01 が通る）。`fixtures/` のファイルは計13件 |
@@ -227,7 +272,7 @@ Phase 1A の型と関数を変えずに使い、合成のタイル応答だけ�
 | U-10 | GIS 有効の CI での Phase 1B のテスト | PR の作成後に手動実行で確認する |
 | U-11 | 作業環境に GDAL・GEOS を入れられるか | 未確認（J-08 で CI を使うため不要） |
 | U-12 | 名前の正規化の参照先の位置付け | 継続 |
-| U-13 | B1-01〜B1-07 の定義 | 見つからない。§2 の解釈について母艦の確認が要る |
+| U-13 | B1-01〜B1-07 の定義 | **解消**（実装レビューで定義が示された。§2） |
 
 ## 8. Deferred（後に回したもの）
 
