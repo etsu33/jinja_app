@@ -1,0 +1,57 @@
+{
+  "syn_schema": "pe-offline-scenario/v1",
+  "syn_run_id": "syn-run-basic",
+  "syn_created_at": "2026-01-01T00:00:00Z",
+  "syn_source_id": "syn-source",
+  "syn_target": {
+    "syn_target_ref": "synthetic-001",
+    "syn_official_name": "合成神社",
+    "syn_aliases": []
+  },
+  "syn_scope_id": "syn-scope-basic",
+  "syn_plan_tiles": [
+    "15/29172/13466",
+    "15/29173/13466",
+    "15/29174/13466"
+  ],
+  "syn_budget": {
+    "syn_max_http_requests": 10,
+    "syn_max_bytes": 1000000,
+    "syn_max_retries_total": 1,
+    "syn_max_tiles": 10
+  },
+  "syn_responses": [
+    {
+      "syn_tile": "15/29172/13466",
+      "syn_outcomes": [
+        {
+          "syn_status": 200,
+          "syn_body_fixture": "pe1b_tile_a_shrine.geojson"
+        }
+      ]
+    },
+    {
+      "syn_tile": "15/29173/13466",
+      "syn_outcomes": [
+        {
+          "syn_status": 200,
+          "syn_body_fixture": "pe1b_tile_b_other.geojson"
+        }
+      ]
+    },
+    {
+      "syn_tile": "15/29174/13466",
+      "syn_outcomes": [
+        {
+          "syn_status": 200,
+          "syn_body_fixture": "pe1b_tile_c_nonshrine.geojson"
+        }
+      ]
+    }
+  ],
+  "syn_source_metadata": {
+    "syn_data_version": "syn-v1",
+    "syn_retrieved_at": "2026-01-01T00:00:00Z",
+    "syn_attribution": "合成データ"
+  }
+}

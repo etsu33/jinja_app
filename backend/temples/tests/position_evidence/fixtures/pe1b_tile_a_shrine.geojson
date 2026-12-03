@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.5,
+          30.5
+        ]
+      },
+      "properties": {
+        "syn_class": "syn_shrine",
+        "syn_fid": "syn-b-001",
+        "syn_text": "合成神社",
+        "syn_anchor": "syn_feature"
+      }
+    }
+  ]
+}
