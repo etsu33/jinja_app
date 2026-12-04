@@ -48,6 +48,16 @@ temples.services.shrine_knowledge_selector
 
 したがって、**新しい readiness rule は追加していない**。Shrine Detail 側の表示判定と同じ usability 判定を共有する。
 
+## 関連するドライブの正本（参照のみ）
+
+英語の相談（travel）について、ドライブ「KAMI MUSUBI インバウンド向け神社選定・情報設計ルール v1.1」4章「3層の構成」の ① 出すかどうかのうち「説明可能性（出典がある）」は、本書の適格条件で満たすものとされている（同章「3層の構成への追記（2026-12-04）」、2026-12-04 母艦判断 A01）。英語での説明の質（英語の特徴語の有無など）は本書の適格条件に含めない。「現地ルール」は、定義・承認まで適格性にも順位にも使わない（2026-12-04 母艦判断 A02）。
+
+- 正本：<https://docs.google.com/spreadsheets/d/1Yqu91rqOB90i-lTOA7TuV-pj2uTo0L3YxAPTNVdMQJg/edit>（「ルール v1.1」タブ 20行目、Drive revision 30）
+- 承認の参照：ドライブ「KAMI MUSUBI ルールの目次」の「判断台帳」45行目（A01〜A10）、「目次」54行目
+- 経緯：`docs/audit/knowledge-governance-reconciliation.md`
+
+本節は参照だけを記録する。適格条件・判定の実装位置・件数上限との関係・ineligible Shrine の扱い・Zero-Candidate の扱いは変更しない。英語で知識を出す条件（Knowledge の公開の適格性）は本書の対象外で、判断台帳47行目で PENDING である。
+
 ## 実装位置（単一責務）
 
 ```text

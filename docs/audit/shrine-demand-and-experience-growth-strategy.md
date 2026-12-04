@@ -4,7 +4,7 @@
 >
 > 本書は、Googleドライブ上の承認済み調査記録「KAMI MUSUBI — Shrine Demand and Experience Growth Strategy」v1.0 の写しである。正本はドライブの文書であり、本書と意味が食い違う場合はドライブを優先する（`CLAUDE.md`、ドライブのルール目次）。
 >
-> 本書は市場調査の記録であり、新しい選定契約・技術契約の正本ではない。Shrine Expansion Priority Policy（`docs/knowledge/shrine-expansion-priority-policy.md`）§3・§7A、既存の Identity・Gate・Batch の契約、凍結済みの handoff と候補の lifecycle を変更しない。K-A1〜K-A8 は PENDING のまま。
+> 本書は市場調査の記録であり、新しい選定契約・技術契約の正本ではない。Shrine Expansion Priority Policy（`docs/knowledge/shrine-expansion-priority-policy.md`）§3・§7A、既存の Identity・Gate・Batch の契約、凍結済みの handoff と候補の lifecycle を変更しない。K-A1〜K-A8 は、本書の同期時の記録（PR #3581）では PENDING と書いた。現在の判断台帳は K-A1〜K-A8 を APPROVED（承認日 2026-12-03）と記録している（「KAMI MUSUBI — Data Growth 母艦承認記録」記録1）。承認の時刻と PR #3581 のマージ時刻の前後は確認できていない。本記録は K-A の判断を含まず、その内容を変更しない（2026-12-04 母艦判断 A04 による注記の訂正。詳細は `docs/audit/knowledge-governance-reconciliation.md`）。
 
 ## 同期メタ情報
 
