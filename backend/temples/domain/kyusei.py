@@ -188,6 +188,20 @@ TAISAI_DIRECTIONS = ("北", "北東", "北東", "東", "南東", "南東", "南"
 SOLAR_MONTH_DIRECTIONS = ("北東", "東", "南東", "南東", "南", "南西", "南西", "西", "北西", "北西", "北", "北東")
 
 
+def _board_stars(center: int) -> Dict[str, int]:
+    """中宮の星から周囲8方位の星を返す（中宮セルは含まない）。順序は DIRECTION_PALACES のまま。"""
+    return {
+        direction: ((center + palace - 5 - 1 + 18) % 9) + 1
+        for direction, palace in DIRECTION_PALACES.items()
+    }
+
+
+def _month_center_star(branch: int, month_index: int) -> int:
+    """月盤の中宮。branch は年支（子=0）、month_index は寅月=0（_solar_month_index と同じ）。"""
+    start_star = 8 if branch in {0, 3, 6, 9} else 5 if branch in {1, 4, 7, 10} else 2
+    return ((start_star - month_index - 1) % 9) + 1
+
+
 def annual_lucky_directions(birthdate: Optional[str], *, today: Optional[date] = None) -> Optional[Dict[str, Any]]:
     """年盤の凶方位を除外し、本命星と比和・相生になる方位を返す。月盤・日盤は扱わない。"""
     honmei = honmei_star(birthdate)
@@ -195,10 +209,7 @@ def annual_lucky_directions(birthdate: Optional[str], *, today: Optional[date] =
         return None
     target = today or timezone.localdate()
     annual = year_star(today=target)
-    stars = {
-        direction: ((annual.num + palace - 5 - 1 + 18) % 9) + 1
-        for direction, palace in DIRECTION_PALACES.items()
-    }
+    stars = _board_stars(annual.num)
     excluded: set[str] = set()
     five_yellow = next((direction for direction, star in stars.items() if star == 5), None)
     honmei_direction = next((direction for direction, star in stars.items() if star == honmei.num), None)
@@ -250,12 +261,8 @@ def monthly_lucky_directions(birthdate: Optional[str], visit_date: Optional[str]
     month_index = _solar_month_index(planned)
     ki_year = year_star(today=planned).ki_year
     branch = (ki_year - 4) % 12
-    start_star = 8 if branch in {0, 3, 6, 9} else 5 if branch in {1, 4, 7, 10} else 2
-    month_center = ((start_star - month_index - 1) % 9) + 1
-    stars = {
-        direction: ((month_center + palace - 5 - 1 + 18) % 9) + 1
-        for direction, palace in DIRECTION_PALACES.items()
-    }
+    month_center = _month_center_star(branch, month_index)
+    stars = _board_stars(month_center)
     excluded: set[str] = set()
     for target_star in (5, honmei.num):
         direction = next((key for key, star in stars.items() if star == target_star), None)
