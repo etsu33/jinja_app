@@ -18,7 +18,7 @@
 | 承認の根拠 | Googleドライブ「KAMI MUSUBI 母艦承認記録（2026-12-03 Data Governance v1）」 `https://docs.google.com/document/d/1IP8Y3jBBDS_2jzw3wVLplde572Vj0t-s7p6I5h2D2y8/edit` |
 | 判断の参照の入口 | ドライブ「KAMI MUSUBI ルールの目次（神社の選定・推薦・データ）」の「判断台帳」タブ |
 | 関連監査 | PR #3569（`docs/audit/database-population-readiness.md`）、PR #3574（`docs/audit/data-governance-source-of-truth.md`） |
-| 他の母艦判断 | MD-01〜MD-05、MD-07〜MD-10、MD-13〜MD-15 は PENDING のまま |
+| 他の母艦判断 | MD-01 は 2026-12-15 に APPROVED（ナビの構成のみ。記録機能の実装は保留。判断台帳 MD-01、ドライブ「KAMI MUSUBI — Visual Direction v1 母艦承認記録（2026-12-15）」§11）。MD-02〜MD-05、MD-07〜MD-10、MD-13〜MD-15 は PENDING のまま |
 
 ---
 

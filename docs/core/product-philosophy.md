@@ -17,7 +17,7 @@
 | 関連監査 | PR #3565（`docs/audit/experience-architecture-v2-existing-assets-audit.md`） |
 | 関連設計 | Experience Architecture v2 |
 | 実装承認 | 対象外 |
-| 他の母艦判断 | MD-01〜MD-05、MD-07〜MD-10、MD-13、MD-14 は PENDING のまま |
+| 他の母艦判断 | MD-01 は 2026-12-15 に APPROVED（ナビの構成のみ。記録機能の実装は保留。判断台帳 MD-01、ドライブ「KAMI MUSUBI — Visual Direction v1 母艦承認記録（2026-12-15）」§11）。MD-02〜MD-05、MD-07〜MD-10、MD-13、MD-14 は PENDING のまま。本文 §12 の「他の母艦判断は引き続きPENDINGとする」は正本の決定日（2026-12-02）時点の記述 |
 | ドライブ側の関連更新 | ルール目次に1行追加（2026-12-02）。「KAMI MUSUBI インバウンド向け神社選定・情報設計ルール v1.1」12章に整合の追記（2026-12-02） |
 
 ---
