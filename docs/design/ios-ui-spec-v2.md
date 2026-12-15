@@ -2,7 +2,8 @@
 >
 > 本ドキュメントは、iOS（`apps/mobile`）のUI統合設計の正本である。
 >
-> 配色の実値と根拠は `docs/design/color-direction-v1.md`、Token の構造は `docs/design/design-token.md` を参照する。
+> 配色の正本は、2026-12-15 からドライブ「KAMI MUSUBI — Visual Direction v1 母艦承認記録（2026-12-15）」§10（Web と Mobile 共通）である。`docs/design/color-direction-v1.md` は Superseded（旧決定の記録）。Token の構造は `docs/design/design-token.md` を参照する。
+> 本書の配色の記述（Light Theme 規則、2026-11-24 の個別承認）は、2026-12-15 より前の決定の記録である。Mobile の実装は HOLD のままで、`design/theme.ts` の実値はまだ置き換えていない。
 > 本書と食い違う場合は、04節の注記に従う。
 >
 > 対象：`apps/mobile` のみ。Web / Backend は変更しない。

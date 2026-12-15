@@ -5,6 +5,8 @@
 > 本文書はPhase 6監査（`docs/audit/design-token-phase6-audit.md`）の事実に基づくが、Token値・ブランド方針の一部は未確定である。「保留事項」節に列挙した項目は、この文書だけでは結論が出せない製品判断であり、決定後に本文書を更新する。
 >
 > 本文書は3層構造（Primitive / Semantic / Platform Theme）とカテゴリ体系を定義する。個々のToken名・実値は本文書の対象外とし、実装PRごとに別途定める。
+>
+> **2026-12-15 の母艦承認による更新（配色）**：ドライブ「KAMI MUSUBI — Visual Direction v1 母艦承認記録（2026-12-15）」§10 で、Web と Mobile に共通の配色（主な背景 `#081B2C`、2つ目の背景 `#041525`、主なボタン `#C9A66B`、朱 `#B84032`、主な文字 `#F5F1E8`）と、その使い方を承認した。これにより「保留事項」の1・2と、5のうち色の部分は決定済みになった。本文中の「Web Emerald / Mobile Gold」「Web Light / Mobile Dark」「実値の一致を必須にしない」などの色に関する記述は、2026-12-15 より前の状態の記録である。実装（`tokens.css`・`globals.css`・`apps/mobile/design/theme.ts`）への反映は別に承認する。Mobile の実装は HOLD。
 
 # KAMI MUSUBI Design Token v1
 
@@ -371,11 +373,11 @@ Design Token v1の導入は、以下7段階のPRに分割する。各PRの目的
 
 以下は本文書の時点では独断で確定しない。
 
-1. Web Emerald / Mobile Goldのブランドカラー統一可否
-2. Web Light / Mobile Darkの統一可否
+1. Web Emerald / Mobile Goldのブランドカラー統一可否 — **2026-12-15 決定**：Web・Mobile とも主なボタンは金 `#C9A66B`（ドライブ「KAMI MUSUBI — Visual Direction v1 母艦承認記録（2026-12-15）」§10）
+2. Web Light / Mobile Darkの統一可否 — **2026-12-15 決定**：Web・Mobile とも深藍 `#081B2C`・濃紺 `#041525` を基調にする（同 §10）
 3. Geist / System Fontの統一可否
 4. dark modeの正式対応（Webへの追加を含む）
-5. Web/Mobileで完全に同じ実値を使うか、意味とToken名のみ共通化し実値はPlatform Themeに委ねるか
+5. Web/Mobileで完全に同じ実値を使うか、意味とToken名のみ共通化し実値はPlatform Themeに委ねるか — **色は 2026-12-15 決定**：同じ値と同じ使い方を共通にする（同 §10）。色以外（Typography・Spacing など）は保留のまま
 6. Heroコンポーネントの全面共通化可否
 7. WebのTypography実値をMobile（HIG準拠スケール）へ合わせるか（Mobile側は2026-11に確定済み。「Mobile Typography実値」節を参照）
 

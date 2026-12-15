@@ -1,6 +1,14 @@
-> **Status: Active**
+> **Status: Superseded（2026-12-15）**
 >
-> 本ドキュメントは、Mobile（iOS）の配色方向を確定した決定記録である。
+> 本書の決定（iOS を明基調 `#F5EEDC` ＋朱 `#B53A2D` へ切り替える）は、2026-12-15 の母艦承認で置き換えた。配色の正本はドライブ「KAMI MUSUBI — Visual Direction v1 母艦承認記録（2026-12-15）」§10（Web と Mobile 共通）と、判断台帳の「配色と見た目の方針（Visual Direction v1）」の行である。
+>
+> 承認された色の目標値：主な背景 `#081B2C`、2つ目の背景 `#041525`、主なボタン `#C9A66B`、朱 `#B84032`、主な文字 `#F5F1E8`。カードと入力欄は基調色より一段明るい紺とする。
+>
+> Mobile の実装は HOLD のままで、`apps/mobile/design/theme.ts` の実値はまだ置き換えていない。以下の本文は、2026-11-19 の決定の記録として残す。
+>
+> ---
+>
+> （以下、旧版の冒頭）本ドキュメントは、Mobile（iOS）の配色方向を確定した決定記録である。
 >
 > `docs/design/design-token.md` の保留事項2「Web Light / Mobile Dark の統一可否」のうち、**Mobile 側の決定**にあたる。Web は現状維持とする。
 >
