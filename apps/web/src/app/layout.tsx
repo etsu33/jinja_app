@@ -12,6 +12,7 @@ import ClientBootstrap from "./providers/ClientBootstrap";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 
 import { HeaderAuthButtons } from "@/components/layout/HeaderAuthButtons";
+import { HeaderPrimaryNav } from "@/components/layout/HeaderPrimaryNav";
 
 const geistSans = localFont({
   src: [
@@ -52,13 +53,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ClientBootstrap />
 
           {/* 地と同じ Deep Ink Navy + Worldview の境界線。Header / 本文 / Footer の間に
-              色の継ぎ目を作らない。Home の幅調整 (27rem) は globals.css の
-              Home 限定ルールが担い、ここでは色だけを持つ。 */}
+              色の継ぎ目を作らない。ヘッダーの幅は全画面で同じ（max-w-5xl）。
+              常設ナビ（MD-01、2026-12-15）は日本語のページだけに出す。 */}
           <header className="sticky top-0 z-[100] border-b border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-base)]">
             <nav className="mx-auto flex max-w-5xl items-center gap-4 p-3">
               <HomeLogoLink />
 
               <div className="ml-auto flex items-center gap-4">
+                <HeaderPrimaryNav />
                 <Suspense fallback={null}>
                   <HeaderAuthButtons />
                 </Suspense>

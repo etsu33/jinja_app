@@ -5,7 +5,9 @@ import { HomeActionGrid } from "./HomeActionGrid";
 
 export function HomeMainClient() {
   // 縦の構成順がそのまま階層を表す:
-  //   ブランド → 見出し → 相談入力カード(主CTA) → 候補チップ/条件 → 補助導線グリッド
+  //   ブランド → 見出し → 相談入力カード(主CTA) → 候補チップ/条件
+  //   → コンパス(看板) → 神社を探す(地図・一覧) → ランキング(控えめ)
+  //   （Visual Direction v1・B3、2026-12-15。コンシェルジュとコンパスを先に見せる）
   // 旧実装のような横幅の異なるブロックの散在(ml-2 / ml-auto / max-w-[34rem] 等)は行わない。
   //
   // 連絡導線(HomeContactFooter)はここでは描画しない。

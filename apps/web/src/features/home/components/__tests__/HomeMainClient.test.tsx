@@ -10,7 +10,7 @@ describe("HomeMainClient", () => {
   it("既存のConcierge Heroをそのまま保持する", () => {
     render(<HomeMainClient />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("今の相談から、向かう神社を見つける");
-    expect(screen.getByRole("button", { name: "この相談ではじめる" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "相談する" })).toBeInTheDocument();
   });
 
   // 構成順がそのまま階層を表す。相談Heroが主、補助導線はその後ろ。
@@ -29,7 +29,7 @@ describe("HomeMainClient", () => {
 
     const order = Array.from(container.querySelectorAll("textarea, button"));
     const textarea = order.indexOf(screen.getByRole("textbox", { name: "今の気持ちを少しだけ書く" }));
-    const submit = order.indexOf(screen.getByRole("button", { name: "この相談ではじめる" }));
+    const submit = order.indexOf(screen.getByRole("button", { name: "相談する" }));
     const firstChip = order.indexOf(screen.getByRole("button", { name: "疲れを整えたい" }));
     const conditions = order.indexOf(screen.getByRole("button", { name: "＋ 条件を追加する" }));
 
@@ -41,7 +41,7 @@ describe("HomeMainClient", () => {
 
   it("補助導線（Compass・地図・神社一覧・よく見られている）を保持する", () => {
     render(<HomeMainClient />);
-    expect(screen.getByRole("link", { name: /今月から探す/ })).toHaveAttribute("href", "/compass?ref=home");
+    expect(screen.getByRole("link", { name: /今月の参拝コンパス/ })).toHaveAttribute("href", "/compass?ref=home");
     expect(screen.getByRole("link", { name: /地図から探す/ })).toHaveAttribute("href", "/map");
     expect(screen.getByRole("link", { name: /神社一覧/ })).toHaveAttribute("href", "/shrines");
     expect(screen.getByRole("link", { name: /よく見られている/ })).toHaveAttribute("href", "/ranking");

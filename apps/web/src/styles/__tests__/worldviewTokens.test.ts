@@ -14,6 +14,7 @@ const globalsCss = readFileSync(path.resolve(srcRoot, "app/globals.css"), "utf-8
 
 const REQUIRED_WORLD_TOKENS = [
   "ground",
+  "ground-deep",
   "ground-lit",
   "surface",
   "surface-elevated",
@@ -27,17 +28,33 @@ const REQUIRED_WORLD_TOKENS = [
   "font-display",
 ] as const;
 
-// 旧 --home-* の実値。Homeの見た目を変えないため、Worldview Tokenはこれと同一値を持つ。
-const PRESERVED_HOME_VALUES: Record<string, string> = {
-  ground: "#0b111c",
-  "ground-lit": "#16203a",
-  surface: "#192231",
-  "surface-elevated": "#222d3e",
-  border: "#455063",
-  "border-strong": "#718096",
-  "text-primary": "#fffdf8",
-  "text-secondary": "#e7eaf0",
-  "text-muted": "#c5cbd6",
+// Home 配下の既存参照が使う --home-* の名前（--kt-world-* の別名）。
+const HOME_ALIAS_KEYS = [
+  "ground",
+  "ground-lit",
+  "surface",
+  "surface-elevated",
+  "border",
+  "border-strong",
+  "text-primary",
+  "text-secondary",
+  "text-muted",
+  "path",
+  "path-lit",
+] as const;
+
+// Visual Direction v1 §10（2026-12-15 母艦承認。ドライブの承認記録が正本）の値。
+const VISUAL_DIRECTION_V1_VALUES: Record<string, string> = {
+  ground: "#081b2c",
+  "ground-deep": "#041525",
+  "ground-lit": "#0e2740",
+  surface: "#0f2538",
+  "surface-elevated": "#1b304a",
+  border: "#2a4560",
+  "border-strong": "#8290a3",
+  "text-primary": "#f5f1e8",
+  "text-secondary": "#d8d2c5",
+  "text-muted": "#ada89c",
   path: "var(--kt-color-action-primary)",
   "path-lit": "var(--kt-color-premium-accent)",
 };
@@ -82,7 +99,7 @@ describe("Worldview Token: tokens.css の宣言", () => {
     expect(world.has(`--kt-world-${key}`)).toBe(true);
   });
 
-  it.each(Object.entries(PRESERVED_HOME_VALUES))("--kt-world-%s は旧Home値 %s と同一", (key, value) => {
+  it.each(Object.entries(VISUAL_DIRECTION_V1_VALUES))("--kt-world-%s は Visual Direction v1 の値 %s", (key, value) => {
     expect(world.get(`--kt-world-${key}`)).toBe(value);
   });
 
@@ -112,7 +129,7 @@ describe("Worldview Token: Home Art Direction Layer との関係", () => {
 
   it("既存の --home-* 名は維持されている（Home Componentの参照を壊さない）", () => {
     const expected = [
-      ...Object.keys(PRESERVED_HOME_VALUES).map((k) => `--home-${k}`),
+      ...HOME_ALIAS_KEYS.map((k) => `--home-${k}`),
       "--home-ground-moss",
       "--home-font-display",
     ];
@@ -137,7 +154,7 @@ describe("Worldview Token: 参照範囲", () => {
   });
 
   it("Worldviewの実値(hex)は tokens.css 以外のソースへ複製されていない", () => {
-    const worldHexes = Object.values(PRESERVED_HOME_VALUES).filter((v) => v.startsWith("#"));
+    const worldHexes = Object.values(VISUAL_DIRECTION_V1_VALUES).filter((v) => v.startsWith("#"));
     const offenders = files.flatMap((file) => {
       if (file.endsWith(path.join("styles", "tokens.css"))) return [];
       const text = readFileSync(file, "utf-8").toLowerCase();
@@ -253,6 +270,71 @@ describe("App-wide Worldview: 状態・意味を持つ Token は中立の Worldv
       "--kt-color-text-primary",
     ]) {
       expect(kt.get(name)).not.toMatch(/path|action-primary|premium/);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Visual Direction v1（2026-12-15）: 承認色・朱・コントラスト
+// ---------------------------------------------------------------------------
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe("Visual Direction v1: 承認色と使い方", () => {
+  const kt = declarations(darkBlock(tokensCss, "Dark UI Token Foundation"));
+  const world = declarations(worldBlock(tokensCss));
+  const v = (key: string) => world.get(`--kt-world-${key}`) ?? "";
+
+  it("主なボタンは金 #c9a66b、ボタンの文字は深藍 #081b2c", () => {
+    expect(kt.get("--kt-color-action-primary")).toBe("#c9a66b");
+    expect(kt.get("--kt-color-action-primary-text")).toBe("#081b2c");
+    expect(kt.get("--kt-color-border-focus")).toBe("#c9a66b");
+  });
+
+  it("朱 #b84032 を印の Token として持つ", () => {
+    expect(kt.get("--kt-color-vermilion")).toBe("#b84032");
+  });
+
+  it("明るさは ground-deep < ground < surface < surface-elevated の順", () => {
+    const order = ["ground-deep", "ground", "surface", "surface-elevated"].map((k) => luminance(v(k)));
+    for (let i = 1; i < order.length; i += 1) expect(order[i]).toBeGreaterThan(order[i - 1]);
+  });
+
+  it.each(["text-primary", "text-secondary", "text-muted"])(
+    "%s はどの面の上でも AA（4.5）以上",
+    (text) => {
+      for (const ground of ["ground-deep", "ground", "surface", "surface-elevated"]) {
+        expect(contrast(v(text), v(ground)), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  it("金のボタンの上の文字は AA 以上、入力欄の枠（border-strong）はカードの上で 3.0 以上", () => {
+    expect(contrast("#081b2c", "#c9a66b")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(v("border-strong"), v("surface"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("朱は地と暗い背景の上で 3.0 以上（印として使える）", () => {
+    expect(contrast("#b84032", v("ground"))).toBeGreaterThanOrEqual(3);
+    expect(contrast("#b84032", v("ground-deep"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("緑がかった世界観の色を残さない（状態を示す success 系は除く）", () => {
+    const FOREST = ["#2a332a", "#1a231c", "#1c2a22", "#2c3a2e", "#222e25", "rgb(6 10 8"];
+    const nonStatus = [...kt.entries()].filter(([name]) => !name.startsWith("--kt-color-status-success"));
+    for (const [name, value] of nonStatus) {
+      for (const forest of FOREST) expect(value, name).not.toContain(forest);
     }
   });
 });
