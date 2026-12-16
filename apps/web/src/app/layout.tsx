@@ -54,14 +54,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
           {/* 地と同じ Deep Ink Navy + Worldview の境界線。Header / 本文 / Footer の間に
               色の継ぎ目を作らない。ヘッダーの幅は全画面で同じ（max-w-5xl）。
-              常設ナビ（MD-01、2026-12-15）は日本語のページだけに出す。 */}
+              常設ナビ（MD-01、2026-12-15）は日本語のページだけに出す。
+              狭い画面（md 未満）では部品の間と左右の余白を詰め、320px でもロゴと
+              ボタンの文字を1行に保つ（文字の大きさとボタンの押せる大きさは変えない）。 */}
           <header className="sticky top-0 z-[100] border-b border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-base)]">
-            <nav className="mx-auto flex max-w-5xl items-center gap-4 p-3">
+            <nav className="mx-auto flex max-w-5xl items-center gap-1.5 px-2 py-3 md:gap-4 md:px-3">
               <HomeLogoLink />
 
-              <div className="ml-auto flex items-center gap-4">
-                <HeaderPrimaryNav />
+              <div className="ml-auto flex items-center gap-1.5 md:gap-4">
+                {/* 常設ナビはログインボタンと同じ Suspense に入れる。外に置くと、
+                    動的なページ（神社詳細など）でヘッダーの水和がずれて
+                    hydration mismatch（React #418）が起きる（2026-12-15 に確認）。 */}
                 <Suspense fallback={null}>
+                  <HeaderPrimaryNav />
                   <HeaderAuthButtons />
                 </Suspense>
               </div>

@@ -37,7 +37,8 @@ export function HeaderPrimaryNav() {
           );
         })}
       </ul>
-      <div className="order-last md:hidden">
+      {/* 押せる大きさ（36px）は保ったまま、右の余白に少し重ねて幅を詰める */}
+      <div className="order-last -mr-1.5 md:hidden">
         <HamburgerMenu />
       </div>
     </>
