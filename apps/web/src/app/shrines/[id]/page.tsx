@@ -424,35 +424,12 @@ async function ShrineDetailContent({ params, searchParams }: Props) {
 
   // Set actionState after determining selectedRecommendation
   const actionState = selectedRecommendation?.action_state ?? null;
-
-  if (ctx === "concierge" && !tid) {
-    conciergeMode = "compat";
-    conciergeExplanationPayload = {
-      primary_need_tag: null,
-      primary_need_label_ja: null,
-      primary_reason: {
-        type: "element",
-        label: "element",
-        label_ja: "生年月日との相性",
-        evidence: [],
-        score: 1,
-        is_primary: true,
-      },
-      secondary_reasons: [],
-      original_reason: "生年月日との相性を主軸に候補を整理しています。",
-      score: {
-        element: 3,
-        need: 1,
-        total: 0.9,
-        total_ranked: 2.4,
-      },
-    };
-  }
+  const hasPersonalContext = ctx === "concierge" && selectedRecommendation != null;
 
   let conciergeDeepReason: NarrativeFallback | null = null;
   let recommendationReasonDetail: Parameters<typeof buildShrineDetailModel>[0]["recommendationReasonDetail"] = null;
 
-  if (ctx === "concierge") {
+  if (hasPersonalContext) {
     // detail を主、NarrativeFallback を従にするため、詳細表示用の輸送元をここに集約する。
     const shrineName = (s.name_jp ?? "").trim() || pageTitle;
     serverLog("info", "SHRINE_LABEL_INPUT", {
@@ -479,7 +456,7 @@ async function ShrineDetailContent({ params, searchParams }: Props) {
   // Backend は、神社が持っているご利益に入る最初の1つで「この場所が合う理由」などの文を作る。
   // 直接開いたとき・一致したご利益が無いときは渡さない(今までどおりの文)。
   const matchedBenefitNamesForMeaning =
-    ctx === "concierge" ? collectMatchedBenefitNames(selectedRecommendation?.reason_facts) : [];
+    hasPersonalContext ? collectMatchedBenefitNames(selectedRecommendation?.reason_facts) : [];
   const shrineMeaningPayloadV2 = await fetchShrineMeaningPayloadV2Server(numericId, {
     matchedBenefitNames: matchedBenefitNamesForMeaning,
   });
@@ -579,6 +556,7 @@ async function ShrineDetailContent({ params, searchParams }: Props) {
           // uses downstreamCtx, unaffected by this override.
           ctx={ctx}
           stateDelta={stateDelta}
+          hasPersonalContext={hasPersonalContext}
           isPremiumActive={isPremiumActive}
           historyTheme={historyThemeForAnalytics}
           analyticsProvenance={analyticsProvenance}

@@ -331,17 +331,27 @@ function PremiumUpgradePrompt({
   );
 }
 
-function ShrineDetailHeroHeader(props: { title: string; heroMeaningCopy?: string | null; address?: string | null }) {
-  const resolvedHeroMeaningCopy = props.heroMeaningCopy?.trim() || "今のあなたと静かに重なる神社です。";
+function ShrineDetailHeroHeader(props: {
+  title: string;
+  heroMeaningCopy?: string | null;
+  address?: string | null;
+  hasPersonalContext: boolean;
+  isPremiumActive: boolean;
+}) {
+  const resolvedHeroMeaningCopy = props.heroMeaningCopy?.trim() || null;
+  const showPersonalMeaning = props.hasPersonalContext && props.isPremiumActive && Boolean(resolvedHeroMeaningCopy);
 
   return (
     <section className="rounded-[var(--kt-radius-card)] border bg-[var(--kt-color-surface-default)] p-5 shadow-[var(--kt-shadow-medium)]">
       <div className="space-y-2">
         <h1 className="text-xl font-semibold tracking-tight text-[var(--kt-color-text-primary)]">{props.title}</h1>
 
-        <p className="text-[11px] font-semibold tracking-[0.08em] text-[var(--kt-color-text-muted)]">この神社の意味</p>
-
-        <p className="text-[15px] leading-7 text-[var(--kt-color-text-primary)]">{resolvedHeroMeaningCopy}</p>
+        {showPersonalMeaning ? (
+          <>
+            <p className="text-[11px] font-semibold tracking-[0.08em] text-[var(--kt-color-text-muted)]">この神社の意味</p>
+            <p className="text-[15px] leading-7 text-[var(--kt-color-text-primary)]">{resolvedHeroMeaningCopy}</p>
+          </>
+        ) : null}
 
         {props.address ? <p className="text-[11px] leading-5 text-[var(--kt-color-text-muted)]">{props.address}</p> : null}
       </div>
@@ -411,12 +421,12 @@ function ShrineDetailStateDeltaSection({
 
   if (!isPremiumActive) {
     return (
-      <section className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-premium-border)] bg-amber-50/80 p-4">
+      <section className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-premium-border)] bg-[var(--kt-color-premium-surface)] p-4">
         <div className="space-y-2">
           <p className="text-xs font-semibold tracking-[0.08em] text-[var(--kt-color-premium-accent)]">前回との違い</p>
-          <p className="text-sm font-semibold leading-6 text-amber-950">Premiumでは、前回からの変化をこの神社選びとあわせて確認できます。</p>
+          <p className="text-sm font-semibold leading-6 text-[var(--kt-color-premium-accent)]">Premiumでは、前回からの変化をこの神社選びとあわせて確認できます。</p>
           <p className="text-xs leading-6 text-[var(--kt-color-text-secondary)]">今回強く出たテーマや、変わらず残っているテーマを見返せます。</p>
-          <Link href="/billing/upgrade?source=shrine_detail_state_delta&funnelStep=comparison_preview" className="inline-flex rounded-[var(--kt-radius-card)] bg-[var(--kt-color-premium-accent)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-inverse)] hover:bg-amber-800">
+          <Link href="/billing/upgrade?source=shrine_detail_state_delta&funnelStep=comparison_preview" className="inline-flex rounded-[var(--kt-radius-card)] bg-[var(--kt-color-premium-accent)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-inverse)] hover:bg-[var(--kt-color-premium-accent)]">
             前回との違いを見る
           </Link>
         </div>
@@ -436,8 +446,8 @@ function ShrineDetailStateDeltaSection({
         </div>
 
         {stateDelta.transitionNarrative?.summary ? (
-          <div className="rounded-[var(--kt-radius-card)] bg-emerald-50/60 p-3">
-            <p className="text-xs font-semibold text-emerald-700">前回から変わったこと</p>
+          <div className="rounded-[var(--kt-radius-card)] bg-[var(--kt-color-status-success-surface)] p-3">
+            <p className="text-xs font-semibold text-[var(--kt-color-status-success)]">前回から変わったこと</p>
             <p className="mt-1 text-sm font-semibold leading-6 text-[var(--kt-color-text-primary)]">
               {stateDelta.transitionNarrative.title}
             </p>
@@ -446,7 +456,7 @@ function ShrineDetailStateDeltaSection({
         ) : null}
 
         {stateDelta.actionReflection ? (
-          <div className="rounded-[var(--kt-radius-card)] bg-amber-50/70 p-3">
+          <div className="rounded-[var(--kt-radius-card)] bg-[var(--kt-color-premium-surface)] p-3">
             <p className="text-xs font-semibold text-[var(--kt-color-premium-accent)]">前回の行動</p>
             <p className="mt-1 text-sm font-semibold leading-6 text-[var(--kt-color-text-primary)]">{stateDelta.actionReflection.title}</p>
             <p className="mt-2 text-sm leading-6 text-[var(--kt-color-text-secondary)]">{stateDelta.actionReflection.summary}</p>
@@ -516,6 +526,7 @@ export default function ShrineDetailArticle({
   factSection = null,
   highlightSection = null,
   guestMode,
+  hasPersonalContext,
 }: {
   cardProps: ShrineCardAdapterProps;
   heroImageUrl?: string | null;
@@ -553,7 +564,12 @@ export default function ShrineDetailArticle({
   // SSR-resolved auth context (true = anonymous / no valid session). Passed to
   // the Premium CTA so an authenticated Free user is not shown the login CTA.
   guestMode?: boolean;
+  hasPersonalContext?: boolean;
 }) {
+
+  // Keep direct component consumers backward-compatible; the shrine page passes
+  // the authoritative false value for ordinary/compass detail views.
+  const personalContextEnabled = hasPersonalContext !== false;
 
   const hasLayeredSections = freeDisplaySections.length > 0 || premiumDisplaySections.length > 0;
   const freeSections = hasLayeredSections ? freeDisplaySections.map((item) => item.section) : sections;
@@ -645,7 +661,7 @@ export default function ShrineDetailArticle({
   }, [cardProps.shrineId]);
 
   useEffect(() => {
-    if (hasContextReasonSections) {
+    if (personalContextEnabled && hasContextReasonSections) {
       trackShrineDetailCardView({
         cardId: "context_reason",
         accessLevel,
@@ -658,7 +674,7 @@ export default function ShrineDetailArticle({
       });
     }
 
-    freeMeaningBlockCardIds.forEach((cardId) => {
+    if (personalContextEnabled) freeMeaningBlockCardIds.forEach((cardId) => {
       trackShrineDetailCardView({
         cardId,
         accessLevel,
@@ -671,7 +687,7 @@ export default function ShrineDetailArticle({
       });
     });
 
-    if (hasPremiumSections) {
+    if (personalContextEnabled && hasPremiumSections) {
       trackShrineDetailCardView({
         cardId: "personal_meaning",
         accessLevel,
@@ -684,7 +700,7 @@ export default function ShrineDetailArticle({
       });
     }
 
-    premiumMeaningBlockCardIds.forEach((cardId) => {
+    if (personalContextEnabled) premiumMeaningBlockCardIds.forEach((cardId) => {
       trackShrineDetailCardView({
         cardId,
         accessLevel,
@@ -710,7 +726,7 @@ export default function ShrineDetailArticle({
       });
     }
 
-    if (recommendationMeta?.rankTitle && recommendationMeta?.rankBody) {
+    if (personalContextEnabled && recommendationMeta?.rankTitle && recommendationMeta?.rankBody) {
       const recommendationMetaEvent = shrineDetailCardViewEvent(recommendationMetaVisibility);
       const recommendationMetaKey = shrineDetailCardViewKey({
         event: recommendationMetaEvent,
@@ -737,7 +753,7 @@ export default function ShrineDetailArticle({
       }
     }
 
-    if (stateDelta && previousComparisonVisibility !== "hidden") {
+    if (personalContextEnabled && stateDelta && previousComparisonVisibility !== "hidden") {
       const previousComparisonEvent = shrineDetailCardViewEvent(previousComparisonVisibility);
       const previousComparisonKey = shrineDetailCardViewKey({
         event: previousComparisonEvent,
@@ -783,6 +799,7 @@ export default function ShrineDetailArticle({
     resolvedSaveActionNode,
     savedRecordVisibility,
     stateDelta,
+    personalContextEnabled,
     historyTheme,
   ]);
 
@@ -801,7 +818,9 @@ export default function ShrineDetailArticle({
       <section className="space-y-5">
         <ShrineDetailHeroHeader
           title={cardProps.title}
-          heroMeaningCopy={isPremiumActive ? heroMeaningCopy : "今のあなたと静かに重なる神社です。"}
+          heroMeaningCopy={heroMeaningCopy}
+          hasPersonalContext={personalContextEnabled}
+          isPremiumActive={isPremiumActive}
           address={cardProps.address ?? null}
         />
         <ShrineDetailHeroCard title={cardProps.title} imageUrl={heroImageUrl} />
@@ -810,13 +829,13 @@ export default function ShrineDetailArticle({
             <p className="text-xs leading-5 text-[var(--kt-color-text-muted)]">{directionSupportCopy}</p>
           </div>
         ) : null}
-        {showStateDeltaSection ? (
+        {personalContextEnabled && showStateDeltaSection ? (
           <ShrineDetailStateDeltaSection stateDelta={stateDelta} isPremiumActive={isPremiumActive} />
         ) : null}
         {/* 参拝後文言 (after-visit copy) */}
         {showAfterVisitCopy ? (
-          <div className="rounded-[var(--kt-radius-card)] border border-emerald-200 bg-[var(--kt-color-surface-default)] p-3 mt-2">
-            <p className="text-sm font-semibold text-emerald-700">参拝お疲れさまでした</p>
+          <div className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-status-success-border)] bg-[var(--kt-color-surface-default)] p-3 mt-2">
+            <p className="text-sm font-semibold text-[var(--kt-color-status-success)]">参拝お疲れさまでした</p>
             <p className="mt-1 text-xs text-[var(--kt-color-text-secondary)]">
               あなたの参拝が記録されました。次回の相談で前回の行動として振り返ることができます。
             </p>
@@ -835,13 +854,13 @@ export default function ShrineDetailArticle({
           由緒・歴史が無い神社でも、見どころがあれば単独で表示する。 */}
       {highlightSection ? <ShrineHighlightSection section={highlightSection} shrineId={highlightShrineId} /> : null}
 
-      {hasContextReasonSections ? <ShrineDetailSections sections={contextReasonSections} /> : null}
+      {personalContextEnabled && hasContextReasonSections ? <ShrineDetailSections sections={contextReasonSections} /> : null}
 
-      {personalMeaningVisibility === "visible" && hasPremiumSections ? (
+      {personalContextEnabled && personalMeaningVisibility === "visible" && hasPremiumSections ? (
         <ShrineDetailSections sections={premiumSections} />
       ) : null}
 
-      {personalMeaningVisibility === "teaser" && hasPremiumSections ? (
+      {personalContextEnabled && personalMeaningVisibility === "teaser" && hasPremiumSections ? (
         <PremiumUpgradePrompt
           shrineId={cardProps.shrineId}
           ctx={ctx}
@@ -858,7 +877,7 @@ export default function ShrineDetailArticle({
           recommendation_meta analytics event と同じ（rankTitle && rankBody）にして、
           計測される exposure が常に visible DOM と一致するようにする。event/CardId/
           payload は不変。 */}
-      {recommendationMeta?.rankTitle && recommendationMeta?.rankBody ? (
+      {personalContextEnabled && recommendationMeta?.rankTitle && recommendationMeta?.rankBody ? (
         <RecommendationMetaSection recommendationMeta={recommendationMeta} />
       ) : null}
 
@@ -870,13 +889,13 @@ export default function ShrineDetailArticle({
 
       {resolvedSaveActionNode ? (
         <section className="pt-4">
-          <div className="overflow-hidden rounded-[var(--kt-radius-card)] border border-emerald-200 bg-[var(--kt-color-surface-default)]">
+          <div className="overflow-hidden rounded-[var(--kt-radius-card)] border border-[var(--kt-color-saved-border)] bg-[var(--kt-color-surface-default)]">
             <div className="space-y-2 p-4">
               {resolvedSaveActionNode}
               <p className="text-xs leading-5 text-[var(--kt-color-text-secondary)]">あとで記録から見返せます</p>
               <Link
                 href="/favorites"
-                className="inline-flex items-center text-sm font-semibold text-emerald-700 hover:underline"
+                className="inline-flex items-center text-sm font-semibold text-[var(--kt-color-saved-text)] hover:underline"
               >
                 保存した神社を見る
               </Link>
@@ -893,8 +912,8 @@ export default function ShrineDetailArticle({
             <div className="border-t border-[var(--kt-color-border-default)] p-4">
               <div className="space-y-2">
                 {hasVisitHistory ? (
-                  <div className="rounded-[var(--kt-radius-panel)] border border-emerald-200 bg-emerald-50/70 p-3">
-                    <p className="text-sm font-semibold text-emerald-700">参拝を記録しました</p>
+                  <div className="rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-status-success-border)] bg-[var(--kt-color-status-success-surface)] p-3">
+                    <p className="text-sm font-semibold text-[var(--kt-color-status-success)]">参拝を記録しました</p>
                     <p className="mt-1 text-xs text-[var(--kt-color-text-secondary)]">次回の相談で、前回の行動として振り返れます。</p>
                   </div>
                 ) : (
@@ -914,8 +933,8 @@ export default function ShrineDetailArticle({
                 ) : null}
 
                 {visitError ? (
-                  <div className="rounded-[var(--kt-radius-panel)] border border-rose-200 bg-[var(--kt-color-surface-default)] p-3">
-                    <p className="text-sm font-semibold text-rose-700">参拝記録に失敗しました</p>
+                  <div className="rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-status-error)] bg-[var(--kt-color-surface-default)] p-3">
+                    <p className="text-sm font-semibold text-[var(--kt-color-status-error)]">参拝記録に失敗しました</p>
                   </div>
                 ) : null}
 
@@ -955,7 +974,7 @@ export default function ShrineDetailArticle({
                         setVisitSubmitting(false);
                       }
                     }}
-                    className="w-full rounded-[var(--kt-radius-card)] border border-emerald-200 bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
+                    className="w-full rounded-[var(--kt-radius-card)] border border-[var(--kt-color-saved-border)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-status-success-text)] hover:bg-[var(--kt-color-saved-background)] disabled:opacity-60"
                   >
                     {visitSubmitting ? "記録中..." : "参拝しました"}
                   </button>
@@ -987,7 +1006,7 @@ export default function ShrineDetailArticle({
                 {benefitTagObjs.map((t) => (
                   <span
                     key={t.id}
-                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700"
+                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-[var(--kt-color-saved-background)] px-2 py-0.5 text-xs text-[var(--kt-color-saved-text)]"
                   >
                     {t.label}
                   </span>
@@ -998,7 +1017,7 @@ export default function ShrineDetailArticle({
                 {benefitLabels.map((label) => (
                   <span
                     key={label}
-                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700"
+                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-[var(--kt-color-saved-background)] px-2 py-0.5 text-xs text-[var(--kt-color-saved-text)]"
                   >
                     {label}
                   </span>

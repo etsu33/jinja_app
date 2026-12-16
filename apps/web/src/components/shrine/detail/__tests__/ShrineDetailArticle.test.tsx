@@ -88,6 +88,37 @@ describe("ShrineDetailArticle", () => {
     visitsMocks.getVisits.mockReset();
     visitsMocks.getVisits.mockResolvedValue([]);
   });
+
+  it("hasPersonalContext=false では個人向け表示と card_view を出さない", async () => {
+    render(
+      <ShrineDetailArticle
+        cardProps={{ shrineId: 17, title: "乃木神社", href: "/shrines/17", imageUrl: null, badges: [], metaChips: [], address: null } as any}
+        heroImageUrl={null}
+        heroMeaningCopy="個人向けの意味"
+        benefitLabels={[]}
+        tags={[]}
+        publicGoshuinsPreview={[]}
+        publicGoshuinsViewAllHref=""
+        sections={[{ kind: "reason" }, { kind: "meaning", items: [] }] as any}
+        premiumDisplaySections={[{ tier: "premium", layer: "context", section: { kind: "meaning", items: [] } }] as any}
+        recommendationMeta={{ rankTitle: "1位との違い", rankBody: "本文" }}
+        stateDelta={{ changedNeedTags: [], continuedNeedTags: [] } as any}
+        isPremiumActive
+        hasPersonalContext={false}
+        saveActionNode={null}
+      />,
+    );
+
+    expect(screen.queryByText("この神社の意味")).not.toBeInTheDocument();
+    expect(screen.queryByText("個人向けの意味")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("shrine-detail-recommendation-meta")).not.toBeInTheDocument();
+    await waitFor(() => {
+      const personalCardIds = new Set(["context_reason", "personal_meaning", "recommendation_meta", "previous_comparison"]);
+      expect(
+        analyticsMocks.trackCardEvent.mock.calls.some(([payload]) => personalCardIds.has(payload?.cardId)),
+      ).toBe(false);
+    });
+  });
   it("保存成功時の notice と保存先導線を表示する", () => {
     render(
       <ShrineDetailArticle
@@ -840,12 +871,13 @@ describe("ShrineDetailArticle", () => {
             address: "東京都港区赤坂",
           } as any}
           heroImageUrl={null}
-          heroMeaningCopy={null}
           benefitLabels={[]}
           tags={[]}
           publicGoshuinsPreview={[]}
           publicGoshuinsViewAllHref=""
           sections={[]}
+          isPremiumActive
+          heroMeaningCopy="神社と今の相談が重なる意味"
           recommendationMeta={null}
           saveActionNode={null}
         />,
