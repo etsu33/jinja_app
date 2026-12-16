@@ -308,7 +308,7 @@ jobs:
             backend/requirements-dev.txt
 
       - name: Cache & install apt packages (GIS)
-        uses: awalsh128/cache-apt-pkgs-action@v1
+        uses: awalsh128/cache-apt-pkgs-action@v2
         with:
           packages: >
             gdal-bin libgdal-dev libgeos-dev postgresql-client jq
