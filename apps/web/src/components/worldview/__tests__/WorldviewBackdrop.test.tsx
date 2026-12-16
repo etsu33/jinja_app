@@ -119,13 +119,14 @@ describe("WorldviewBackdrop: variantの構図", () => {
 
 // 旧 features/home/components/HomeBackdrop.tsx の出力を固定値として保持する。
 // home variant を変更するとHomeの見た目が変わるため、意図的な変更時のみ更新すること。
+// 2026-12-15: 下部の depth を濃紺へ沈める変更（Visual Direction v1・B2-1）で大気の3層目を更新した。
 describe("WorldviewBackdrop: home variant は旧 HomeBackdrop と同一の構図", () => {
   it("大気の4層", () => {
     expect(worldviewAtmosphere("home")).toBe(
       [
         "radial-gradient(122% 46% at 50% -8%, var(--kt-world-ground-lit) 0%, transparent 66%)",
         "radial-gradient(56% 22% at 50% 0%, color-mix(in oklab, var(--kt-world-path) 7%, transparent) 0%, transparent 74%)",
-        "radial-gradient(150% 52% at 50% 106%, color-mix(in oklab, var(--kt-world-surface-elevated) 58%, transparent) 0%, transparent 72%)",
+        "radial-gradient(150% 52% at 50% 106%, var(--kt-world-ground-deep) 0%, transparent 72%)",
         "var(--kt-world-ground)",
       ].join(", "),
     );
@@ -136,7 +137,7 @@ describe("WorldviewBackdrop: home variant は旧 HomeBackdrop と同一の構図
     const svg = root.querySelector("svg");
     expect(svg?.getAttribute("viewBox")).toBe("0 0 390 660");
     expect(svg?.getAttribute("preserveAspectRatio")).toBe("none");
-    expect(svg?.getAttribute("style")).toContain("top: 280px");
+    expect(svg?.getAttribute("style")).toContain("top: 293px");
     expect(svg?.getAttribute("style")).toContain("height: 660px");
   });
 
@@ -211,7 +212,7 @@ describe("WorldviewBackdrop: home variant は旧 HomeBackdrop と同一の構図
     expect(WORLDVIEW_BACKDROP_SPECS.home.band?.orb).toEqual({ x: 164, y: 190, size: 184 });
     const orb = renderVariant("home").querySelector<HTMLElement>('[data-worldview-layer="orb"]');
     expect(orb?.style.left).toBe(`${(164 / 390) * 100}%`);
-    expect(orb?.style.top).toBe("470px");
+    expect(orb?.style.top).toBe("483px"); // 293 + 190（2026-12-15 に帯を 13px 下げた）
     expect(orb?.style.width).toBe("184px");
     expect(orb?.style.height).toBe("184px");
     expect(orb?.style.transform).toBe("translate(-50%, -50%)");

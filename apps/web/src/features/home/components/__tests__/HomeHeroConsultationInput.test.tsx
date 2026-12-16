@@ -46,7 +46,7 @@ describe("HomeHeroConsultationInput", () => {
     render(<HomeHeroConsultationInput />);
 
     fireEvent.click(screen.getByRole("button", { name: "疲れを整えたい" }));
-    fireEvent.click(screen.getByRole("button", { name: "この相談ではじめる" }));
+    fireEvent.click(screen.getByRole("button", { name: "相談する" }));
 
     expect(pushMock).toHaveBeenCalledWith(
       "/concierge?theme=%E6%9C%80%E8%BF%91%E5%B0%91%E3%81%97%E7%96%B2%E3%82%8C%E3%81%A6%E3%81%84%E3%81%A6%E3%80%81%E6%B0%97%E6%8C%81%E3%81%A1%E3%82%92%E8%90%BD%E3%81%A1%E7%9D%80%E3%81%91%E3%82%8B%E5%8F%82%E6%8B%9D%E3%81%8C%E3%81%97%E3%81%9F%E3%81%84%E3%81%A7%E3%81%99",
@@ -99,7 +99,7 @@ describe("HomeHeroConsultationInput - 出発地の1行", () => {
     expect(screen.getByTestId("home-origin-row")).toHaveTextContent("東京都から");
 
     fireEvent.click(screen.getByRole("button", { name: "疲れを整えたい" }));
-    fireEvent.click(screen.getByRole("button", { name: "この相談ではじめる" }));
+    fireEvent.click(screen.getByRole("button", { name: "相談する" }));
 
     const href = pushMock.mock.calls[0][0] as string;
     expect(href).not.toMatch(/lat|lng|35\.|139\./);
@@ -111,7 +111,7 @@ describe("HomeHeroConsultationInput - 出発地の1行", () => {
     sessionStorage.setItem(HOME_ORIGIN_HANDOFF_KEY, JSON.stringify({ origin: {}, savedAt: 0 }));
     render(<HomeHeroConsultationInput />);
     fireEvent.click(screen.getByRole("button", { name: "疲れを整えたい" }));
-    fireEvent.click(screen.getByRole("button", { name: "この相談ではじめる" }));
+    fireEvent.click(screen.getByRole("button", { name: "相談する" }));
     expect(sessionStorage.getItem(HOME_ORIGIN_HANDOFF_KEY)).toBeNull();
   });
 });

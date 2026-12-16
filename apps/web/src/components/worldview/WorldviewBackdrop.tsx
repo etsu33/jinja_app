@@ -51,14 +51,15 @@ const PATH_LIT = "var(--kt-world-path-lit)";
  * 大気の層。上から順に重なる（CSS background の先頭が最前面）。
  *   lit    : 上方から差す光（本文カラムを持ち上げる面の光）
  *   warmth : brass のごく薄い暖かみ（7%）。光源の色を地に一滴だけ落とす
- *   depth  : 下部に藍の面。青一色にせず、Surfaceの色相と地を繋ぐ
+ *   depth  : 下部を濃紺（--kt-world-ground-deep）へ沈める。Visual Direction v1・B2-1（2026-12-15）:
+ *            暗い背景は奥に沈む層（画面の下の端など）だけに使う。旧値は Surface の藍で下部を持ち上げていた
  *   ground : 地そのもの
  */
 const ATMOSPHERE = {
   lit: "radial-gradient(122% 46% at 50% -8%, var(--kt-world-ground-lit) 0%, transparent 66%)",
   warmth: `radial-gradient(56% 22% at 50% 0%, color-mix(in oklab, ${PATH} 7%, transparent) 0%, transparent 74%)`,
   depth:
-    "radial-gradient(150% 52% at 50% 106%, color-mix(in oklab, var(--kt-world-surface-elevated) 58%, transparent) 0%, transparent 72%)",
+    "radial-gradient(150% 52% at 50% 106%, var(--kt-world-ground-deep) 0%, transparent 72%)",
   ground: "var(--kt-world-ground)",
 } as const;
 
@@ -137,7 +138,8 @@ type VariantSpec = {
 const HOME_ORB = { x: 164, y: 190, size: 184 } as const;
 
 const HOME_BAND: BandSpec = {
-  top: 280,
+  // 2026-12-15: 見出しの下に金の短い線（13px）を足したため、280 から同じだけ下げて本文との位置関係を保つ。
+  top: 293,
   height: 660,
   viewWidth: 390,
   paths: [

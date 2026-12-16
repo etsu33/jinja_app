@@ -18,19 +18,32 @@ describe("HomeActionGrid", () => {
     analyticsMocks.trackSearchEvent.mockClear();
   });
 
-  it("補助導線を2カラムグリッドの等価なカードとして並べる", () => {
+  it("入口として コンパス・地図・神社一覧・ランキング を持つ", () => {
     render(<HomeActionGrid />);
 
-    expect(screen.getByRole("link", { name: /今月から探す/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /今月の参拝コンパス/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /地図から探す/ })).toHaveAttribute("href", "/map");
     expect(screen.getByRole("link", { name: /神社一覧/ })).toHaveAttribute("href", "/shrines");
     expect(screen.getByRole("link", { name: /よく見られている/ })).toHaveAttribute("href", "/ranking");
+    expect(screen.getAllByRole("link")).toHaveLength(4);
   });
 
-  it("2x2グリッドとして4枚のカードを持つ", () => {
+  // Visual Direction v1・B3（2026-12-15）: コンパスは看板の機能として先頭に置く。
+  // ランキングは機能と行き先を変えず、最後に置いて優先度を下げる（承認記録 §11.5）。
+  it("コンパスが先頭、ランキングが最後に並ぶ", () => {
     render(<HomeActionGrid />);
 
-    expect(screen.getAllByRole("link")).toHaveLength(4);
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["/compass?ref=home", "/map", "/shrines", "/ranking"]);
+  });
+
+  // B3・MD-01: 記録は将来の独立した入口で、行き先ができるまで出さない。お気に入りは記録とは別。
+  it("記録とお気に入りの入口を置かない", () => {
+    render(<HomeActionGrid />);
+
+    document.querySelectorAll("a").forEach((a) => {
+      expect(a.getAttribute("href")).not.toMatch(/^\/(records|favorites)(\/|\?|$)/);
+    });
   });
 
   // Mother Ship決定: 参拝記録はHomeに置かない。現行betaでは保存/お気に入りが
@@ -48,13 +61,13 @@ describe("HomeActionGrid", () => {
   it("Compassは/compassへ?ref=homeを付与したリンクで、Compass自身の入力収集を重複させない", () => {
     render(<HomeActionGrid />);
 
-    expect(screen.getByRole("link", { name: /今月から探す/ })).toHaveAttribute("href", "/compass?ref=home");
+    expect(screen.getByRole("link", { name: /今月の参拝コンパス/ })).toHaveAttribute("href", "/compass?ref=home");
   });
 
   it("Compassクリックでhome_compass_entry_clickをsource=homeで送る（Compass Entry/Activationとは別イベント）", () => {
     render(<HomeActionGrid />);
 
-    fireEvent.click(screen.getByRole("link", { name: /今月から探す/ }));
+    fireEvent.click(screen.getByRole("link", { name: /今月の参拝コンパス/ }));
 
     expect(analyticsMocks.trackSearchEvent).toHaveBeenCalledWith("home_compass_entry_click", { source: "home" });
   });

@@ -54,7 +54,7 @@ export function LegalFooter() {
   return (
     <footer
       aria-label={ariaLabel}
-      className="mt-12 border-t border-[var(--kt-color-border-default)] px-4 py-6"
+      className="mt-12 border-t border-[var(--kt-color-border-default)] bg-[var(--kt-world-ground-deep)] px-4 py-6"
     >
       <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 text-xs">
         {links.map((link) =>
