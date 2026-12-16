@@ -119,6 +119,57 @@ describe("ShrineDetailArticle", () => {
       ).toBe(false);
     });
   });
+  describe("個人の文脈とご利益の表示（B5）", () => {
+    const baseProps = {
+      cardProps: { shrineId: 17, title: "乃木神社", href: "/shrines/17", imageUrl: null, badges: [], metaChips: [], address: null } as any,
+      heroImageUrl: null,
+      heroMeaningCopy: null,
+      benefitLabels: ["縁結び", "厄除け"],
+      tags: [],
+      publicGoshuinsPreview: [],
+      publicGoshuinsViewAllHref: "",
+      freeDisplaySections: [
+        {
+          tier: "free",
+          layer: "context",
+          section: {
+            kind: "meaning",
+            heading: "神社との意味の接続",
+            items: [{ key: "shrine_meaning", title: "この場所が合う理由", body: "理由の本文" }],
+          },
+        },
+      ] as any,
+      recommendationMeta: null,
+      saveActionNode: null,
+    };
+
+    it("文脈が無いときは、意味のセクションの代わりにご利益を出す", () => {
+      render(<ShrineDetailArticle {...baseProps} hasPersonalContext={false} />);
+
+      expect(screen.queryByTestId("shrine-judge-section")).not.toBeInTheDocument();
+      expect(screen.getByTestId("detail-disclosure-block")).toBeInTheDocument();
+      expect(screen.getByText("縁結び")).toBeInTheDocument();
+      expect(screen.getByText("厄除け")).toBeInTheDocument();
+    });
+
+    it("文脈があるときは、今までどおり意味のセクションを出し、ご利益の折りたたみは出さない", () => {
+      render(<ShrineDetailArticle {...baseProps} hasPersonalContext />);
+
+      expect(screen.getByTestId("shrine-judge-section")).toBeInTheDocument();
+      expect(screen.queryByTestId("detail-disclosure-block")).not.toBeInTheDocument();
+      expect(screen.queryByText("縁結び")).not.toBeInTheDocument();
+    });
+
+    it("ご利益のチップは、お気に入りや成功の状態の色を使わない", () => {
+      render(<ShrineDetailArticle {...baseProps} hasPersonalContext={false} />);
+
+      const chip = screen.getByText("縁結び");
+      expect(chip.className).toContain("bg-[var(--kt-color-background-subtle)]");
+      expect(chip.className).toContain("text-[var(--kt-color-text-secondary)]");
+      expect(chip.className).not.toMatch(/saved-|status-success|emerald/);
+    });
+  });
+
   it("保存成功時の notice と保存先導線を表示する", () => {
     render(
       <ShrineDetailArticle
@@ -708,6 +759,15 @@ describe("ShrineDetailArticle", () => {
 
       expect(screen.getByText("参拝後に記録できます")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "参拝しました" })).toBeInTheDocument();
+    });
+
+    it("「参拝しました」は記録前の操作なので、成功やお気に入りの状態の色を使わない", () => {
+      renderWithVisitCta();
+
+      const button = screen.getByRole("button", { name: "参拝しました" });
+      expect(button.className).toContain("border-[var(--kt-color-border-strong)]");
+      expect(button.className).toContain("text-[var(--kt-color-text-primary)]");
+      expect(button.className).not.toMatch(/saved-|status-success|emerald/);
     });
 
     it("送信中はボタンが「記録中...」でdisabledになる", async () => {

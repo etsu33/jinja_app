@@ -426,7 +426,7 @@ function ShrineDetailStateDeltaSection({
           <p className="text-xs font-semibold tracking-[0.08em] text-[var(--kt-color-premium-accent)]">前回との違い</p>
           <p className="text-sm font-semibold leading-6 text-[var(--kt-color-premium-accent)]">Premiumでは、前回からの変化をこの神社選びとあわせて確認できます。</p>
           <p className="text-xs leading-6 text-[var(--kt-color-text-secondary)]">今回強く出たテーマや、変わらず残っているテーマを見返せます。</p>
-          <Link href="/billing/upgrade?source=shrine_detail_state_delta&funnelStep=comparison_preview" className="inline-flex rounded-[var(--kt-radius-card)] bg-[var(--kt-color-premium-accent)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-inverse)] hover:bg-[var(--kt-color-premium-accent)]">
+          <Link href="/billing/upgrade?source=shrine_detail_state_delta&funnelStep=comparison_preview" className="inline-flex rounded-[var(--kt-radius-card)] bg-[var(--kt-color-premium-accent)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-inverse)] hover:opacity-90">
             前回との違いを見る
           </Link>
         </div>
@@ -446,8 +446,8 @@ function ShrineDetailStateDeltaSection({
         </div>
 
         {stateDelta.transitionNarrative?.summary ? (
-          <div className="rounded-[var(--kt-radius-card)] bg-[var(--kt-color-status-success-surface)] p-3">
-            <p className="text-xs font-semibold text-[var(--kt-color-status-success)]">前回から変わったこと</p>
+          <div className="rounded-[var(--kt-radius-card)] bg-[var(--kt-color-surface-elevated)] p-3">
+            <p className="text-xs font-semibold text-[var(--kt-color-text-muted)]">前回から変わったこと</p>
             <p className="mt-1 text-sm font-semibold leading-6 text-[var(--kt-color-text-primary)]">
               {stateDelta.transitionNarrative.title}
             </p>
@@ -576,7 +576,9 @@ export default function ShrineDetailArticle({
   const premiumSections = premiumDisplaySections.map((item) => item.section);
   const hasFreeSections = freeSections.length > 0;
   const hasPremiumSections = premiumSections.length > 0;
-  const hasSections = hasFreeSections || (isPremiumActive && hasPremiumSections);
+  // 個人の文脈が無いときは意味のセクションを描かないため、ご利益（客観的な情報）の表示条件も
+  // 「描かれるセクションがあるか」で判定する（B5：通常の閲覧では客観的な情報を優先する）。
+  const hasSections = personalContextEnabled && (hasFreeSections || (isPremiumActive && hasPremiumSections));
 
   const accessLevel = resolveAccessLevel(
     {
@@ -974,7 +976,7 @@ export default function ShrineDetailArticle({
                         setVisitSubmitting(false);
                       }
                     }}
-                    className="w-full rounded-[var(--kt-radius-card)] border border-[var(--kt-color-saved-border)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-status-success-text)] hover:bg-[var(--kt-color-saved-background)] disabled:opacity-60"
+                    className="w-full rounded-[var(--kt-radius-card)] border border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-background-subtle)] disabled:opacity-60"
                   >
                     {visitSubmitting ? "記録中..." : "参拝しました"}
                   </button>
@@ -1006,7 +1008,7 @@ export default function ShrineDetailArticle({
                 {benefitTagObjs.map((t) => (
                   <span
                     key={t.id}
-                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-[var(--kt-color-saved-background)] px-2 py-0.5 text-xs text-[var(--kt-color-saved-text)]"
+                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-[var(--kt-color-background-subtle)] px-2 py-0.5 text-xs text-[var(--kt-color-text-secondary)]"
                   >
                     {t.label}
                   </span>
@@ -1017,7 +1019,7 @@ export default function ShrineDetailArticle({
                 {benefitLabels.map((label) => (
                   <span
                     key={label}
-                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-[var(--kt-color-saved-background)] px-2 py-0.5 text-xs text-[var(--kt-color-saved-text)]"
+                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-[var(--kt-color-background-subtle)] px-2 py-0.5 text-xs text-[var(--kt-color-text-secondary)]"
                   >
                     {label}
                   </span>
