@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import { trackSearchEvent } from "@/lib/analytics/searchEvents";
 import { trackShrineInteraction } from "@/lib/api/shrineInteractions";
 import { trackWebDirection } from "@/lib/analytics/directionEvents";
@@ -29,6 +31,8 @@ type Props = {
   directionRouteContext?: DirectionRouteContext | null;
   analyticsProvenance?: RecommendationAnalyticsProvenance;
   recommendationInstanceId?: string | null;
+  /** ラベルの前に置く飾りのアイコン（読み上げない）。 */
+  leadingIcon?: React.ReactNode;
 };
 
 export default function GoogleMapRouteLink({
@@ -43,6 +47,7 @@ export default function GoogleMapRouteLink({
   directionRouteContext = null,
   analyticsProvenance,
   recommendationInstanceId = null,
+  leadingIcon = null,
 }: Props) {
   let routeUrl: URL | null = null;
   try {
@@ -109,6 +114,11 @@ export default function GoogleMapRouteLink({
         }
       }}
     >
+      {leadingIcon ? (
+        <span aria-hidden="true" className="inline-flex shrink-0">
+          {leadingIcon}
+        </span>
+      ) : null}
       {label}
     </a>
   );

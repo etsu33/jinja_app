@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Bookmark } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFavorite } from "@/hooks/useFavorite";
 import { buildShrineHref } from "@/lib/nav/buildShrineHref";
@@ -18,7 +19,7 @@ type Props = {
   tid?: string | null;
   nextPath?: string;
   guestMode?: boolean;
-  variant?: "default" | "subtle";
+  variant?: "default" | "subtle" | "hero";
   // ログイン済み・未保存時のラベル。呼び出し側で文脈に合わせて上書きする（既定は Shrine Detail と同じ）。
   idleLabel?: string;
   initial?: {
@@ -109,8 +110,19 @@ export default function ShrineSaveButton({
   // bg-action-primary) -- a text-link, not a bordered/filled button, so it never
   // competes with it. Shrine Detail's own Save button uses the "default" variant below,
   // unaffected by this styling.
+  // "hero" variant: Shrine Detail の見出しの面のすぐ下、経路の隣に置く副のボタン
+  // （Visual Direction v1 承認記録 §12 D2・§10.2：透明の背景に強い線の枠と生成りの文字、保存済みは淡い金）。
+  // 狭い画面ではアイコンだけを見せ、文字は読み上げ用に残す。
   const buttonClass =
-    variant === "subtle"
+    variant === "hero"
+      ? `inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[var(--kt-radius-panel)] border px-4 py-2.5 text-sm font-semibold transition
+          ${
+            fav
+              ? "border-[var(--kt-color-saved-border)] text-[var(--kt-color-saved-text)]"
+              : "border-[var(--kt-color-border-strong)] text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-background-subtle)]"
+          }
+          bg-transparent disabled:opacity-60`
+      : variant === "subtle"
       ? `inline-flex w-full items-center justify-center px-1 py-1.5 text-xs font-semibold underline underline-offset-2 transition
           ${
             fav
@@ -126,16 +138,25 @@ export default function ShrineSaveButton({
           }
           disabled:opacity-60`;
 
+  const label = busy
+    ? "保存中…"
+    : fav
+      ? "保存しました"
+      : effectiveGuestMode
+        ? "ログインしてあとで見返す"
+        : idleLabel;
+
   return (
     <div className="space-y-2">
       <button type="button" onClick={onClick} disabled={busy} className={buttonClass} aria-pressed={fav}>
-        {busy
-          ? "保存中…"
-          : fav
-            ? "保存しました"
-            : effectiveGuestMode
-              ? "ログインしてあとで見返す"
-              : idleLabel}
+        {variant === "hero" ? (
+          <>
+            <Bookmark aria-hidden="true" className="size-4 shrink-0" fill={fav ? "currentColor" : "none"} />
+            <span className="sr-only sm:not-sr-only">{label}</span>
+          </>
+        ) : (
+          label
+        )}
       </button>
 
       {err ? <p className="text-xs text-[var(--kt-color-status-error)]">{err}</p> : null}

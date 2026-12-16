@@ -31,7 +31,10 @@ vi.mock("@/lib/shrine/buildShrineDetailModel", () => ({
   buildShrineDetailModel: vi.fn().mockReturnValue({}),
 }));
 vi.mock("@/components/shrine/detail/ShrineDetailArticle", () => ({
-  default: () => <div data-testid="shrine-detail-article-stub" />,
+  // 経路リンクは page が作って ShrineDetailArticle の routeActionNode に渡す（承認記録 §12 D2）。
+  default: ({ routeActionNode }: { routeActionNode?: import("react").ReactNode }) => (
+    <div data-testid="shrine-detail-article-stub">{routeActionNode}</div>
+  ),
 }));
 
 const baseShrine = {
@@ -51,7 +54,7 @@ async function renderWithCoords(latitude: unknown, longitude: unknown) {
 }
 
 function routeCta() {
-  return screen.queryByRole("link", { name: "Googleマップで経路案内" });
+  return screen.queryByRole("link", { name: "経路を見る" });
 }
 
 describe("/shrines/[id] 経路案内CTAのdestination判定", () => {
