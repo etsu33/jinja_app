@@ -241,7 +241,7 @@ describe("ShrineDetailArticle", () => {
     fireEvent.click(screen.getByRole("button", { name: "emit-save" }));
 
     expect(screen.getByText("保存しました")).toBeInTheDocument();
-    expect(screen.getByText("あとで記録から見返せます")).toBeInTheDocument();
+    expect(screen.getByText("お気に入りから見返せます")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "保存した神社を見る" })).toHaveAttribute(
       "href",
       "/favorites",

@@ -960,7 +960,7 @@ export default function ShrineDetailArticle({
 
         {resolvedSaveActionNode ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-[var(--kt-color-text-muted)]">
-            <span>あとで記録から見返せます</span>
+            <span>お気に入りから見返せます</span>
             <Link href="/favorites" className="font-semibold text-[var(--kt-color-saved-text)] hover:underline">
               保存した神社を見る
             </Link>
