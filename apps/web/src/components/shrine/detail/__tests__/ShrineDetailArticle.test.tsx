@@ -58,7 +58,12 @@ vi.mock("@/components/shrine/detail/ShrineSupplementSection", () => ({
 }));
 
 vi.mock("@/components/shrine/detail/ShrineDetailHeroCard", () => ({
-  default: () => <div data-testid="shrine-detail-hero-card" />,
+  default: ({ title, actions }: { title: string; actions?: React.ReactNode }) => (
+    <div data-testid="shrine-detail-hero-card">
+      <h1>{title}</h1>
+      {actions}
+    </div>
+  ),
 }));
 
 vi.mock("@/components/shrine/DetailDisclosureBlock", () => ({
@@ -66,6 +71,25 @@ vi.mock("@/components/shrine/DetailDisclosureBlock", () => ({
     <div data-testid="detail-disclosure-block">{children}</div>
   ),
 }));
+
+// radix の Tabs はマウスを押した時点でタブを切り替える。
+function openTab(name: string) {
+  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0, ctrlKey: false });
+}
+
+const TAB_VALUE_BY_LABEL: Record<string, string> = {
+  概要: "overview",
+  "歴史・由緒": "history",
+  見どころ: "highlights",
+  ご縁: "goen",
+};
+
+// 開いていないタブの中身（hidden 属性で隠れている）を取り出す。
+function getPanel(label: string): HTMLElement {
+  const panel = document.querySelector(`[data-shrine-detail-tab="${TAB_VALUE_BY_LABEL[label]}"]`);
+  if (!(panel instanceof HTMLElement)) throw new Error(`tab panel not found: ${label}`);
+  return panel;
+}
 
 function SaveActionStub({ onToggleSuccess }: { onToggleSuccess?: (nextFav: boolean) => void }) {
   return (
@@ -88,6 +112,109 @@ describe("ShrineDetailArticle", () => {
     visitsMocks.getVisits.mockReset();
     visitsMocks.getVisits.mockResolvedValue([]);
   });
+
+  it("hasPersonalContext=false では個人向け表示と card_view を出さない", async () => {
+    render(
+      <ShrineDetailArticle
+        cardProps={{ shrineId: 17, title: "乃木神社", href: "/shrines/17", imageUrl: null, badges: [], metaChips: [], address: null } as any}
+        heroImageUrl={null}
+        heroMeaningCopy="個人向けの意味"
+        benefitLabels={[]}
+        tags={[]}
+        publicGoshuinsPreview={[]}
+        publicGoshuinsViewAllHref=""
+        sections={[{ kind: "reason" }, { kind: "meaning", items: [] }] as any}
+        premiumDisplaySections={[{ tier: "premium", layer: "context", section: { kind: "meaning", items: [] } }] as any}
+        recommendationMeta={{ rankTitle: "1位との違い", rankBody: "本文" }}
+        stateDelta={{ changedNeedTags: [], continuedNeedTags: [] } as any}
+        isPremiumActive
+        hasPersonalContext={false}
+        saveActionNode={null}
+      />,
+    );
+
+    expect(screen.queryByText("この神社の意味")).not.toBeInTheDocument();
+    expect(screen.queryByText("個人向けの意味")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("shrine-detail-recommendation-meta")).not.toBeInTheDocument();
+    await waitFor(() => {
+      const personalCardIds = new Set(["context_reason", "personal_meaning", "recommendation_meta", "previous_comparison"]);
+      expect(
+        analyticsMocks.trackCardEvent.mock.calls.some(([payload]) => personalCardIds.has(payload?.cardId)),
+      ).toBe(false);
+    });
+  });
+  describe("個人の文脈とご利益の表示（B5）", () => {
+    const baseProps = {
+      cardProps: { shrineId: 17, title: "乃木神社", href: "/shrines/17", imageUrl: null, badges: [], metaChips: [], address: null } as any,
+      heroImageUrl: null,
+      heroMeaningCopy: null,
+      benefitLabels: ["縁結び", "厄除け"],
+      tags: [],
+      publicGoshuinsPreview: [],
+      publicGoshuinsViewAllHref: "",
+      freeDisplaySections: [
+        {
+          tier: "free",
+          layer: "context",
+          section: {
+            kind: "meaning",
+            heading: "神社との意味の接続",
+            items: [{ key: "shrine_meaning", title: "この場所が合う理由", body: "理由の本文" }],
+          },
+        },
+      ] as any,
+      recommendationMeta: null,
+      saveActionNode: null,
+    };
+
+    it("文脈が無いときは、ご利益を概要に出し、ご縁タブには相談への案内だけを出す（D5・D6）", () => {
+      render(<ShrineDetailArticle {...baseProps} hasPersonalContext={false} />);
+
+      const overview = screen.getByRole("tabpanel", { name: "概要" });
+      expect(within(overview).getByText("縁結び")).toBeInTheDocument();
+      expect(within(overview).getByText("厄除け")).toBeInTheDocument();
+      expect(screen.queryByTestId("shrine-judge-section")).not.toBeInTheDocument();
+
+      openTab("ご縁");
+      const goen = screen.getByRole("tabpanel", { name: "ご縁" });
+      expect(within(goen).getByRole("heading", { name: "神社とのご縁" })).toBeInTheDocument();
+      expect(within(goen).getByText("相談を通じて、この神社との接点を探すことができます。")).toBeInTheDocument();
+      expect(within(goen).getByRole("link", { name: "相談する" })).toHaveAttribute("href", "/concierge");
+      expect(screen.queryByTestId("shrine-detail-premium-teaser")).not.toBeInTheDocument();
+    });
+
+    it("文脈があるときも、ご利益は概要に出し、意味のセクションはご縁タブに出す（D6：フェーズAの条件を置き換え）", () => {
+      render(<ShrineDetailArticle {...baseProps} hasPersonalContext />);
+
+      const overview = screen.getByRole("tabpanel", { name: "概要" });
+      expect(within(overview).getByText("縁結び")).toBeInTheDocument();
+      expect(within(overview).queryByTestId("shrine-judge-section")).not.toBeInTheDocument();
+
+      openTab("ご縁");
+      const goen = screen.getByRole("tabpanel", { name: "ご縁" });
+      expect(within(goen).getByTestId("shrine-judge-section")).toBeInTheDocument();
+      expect(screen.queryByTestId("shrine-detail-goen-empty")).not.toBeInTheDocument();
+    });
+
+    it("ご利益は件数で切らず、「など」で省略しない", () => {
+      const many = ["縁結び", "厄除け", "商売繁盛", "学業成就", "家内安全"];
+      render(<ShrineDetailArticle {...baseProps} benefitLabels={many} hasPersonalContext={false} />);
+
+      const overview = screen.getByRole("tabpanel", { name: "概要" });
+      for (const label of many) expect(within(overview).getByText(label)).toBeInTheDocument();
+      expect(within(overview).queryByText(/など/)).not.toBeInTheDocument();
+    });
+
+    it("ご利益のチップは、お気に入りや成功の状態の色を使わない", () => {
+      render(<ShrineDetailArticle {...baseProps} hasPersonalContext={false} />);
+
+      const chip = screen.getByText("縁結び");
+      expect(chip.className).toContain("bg-[var(--kt-color-background-subtle)]");
+      expect(chip.className).toContain("text-[var(--kt-color-text-secondary)]");
+      expect(chip.className).not.toMatch(/saved-|status-success|emerald/);
+    });
+  });
+
   it("保存成功時の notice と保存先導線を表示する", () => {
     render(
       <ShrineDetailArticle
@@ -114,7 +241,7 @@ describe("ShrineDetailArticle", () => {
     fireEvent.click(screen.getByRole("button", { name: "emit-save" }));
 
     expect(screen.getByText("保存しました")).toBeInTheDocument();
-    expect(screen.getByText("あとで記録から見返せます")).toBeInTheDocument();
+    expect(screen.getByText("お気に入りから見返せます")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "保存した神社を見る" })).toHaveAttribute(
       "href",
       "/favorites",
@@ -405,6 +532,8 @@ describe("ShrineDetailArticle", () => {
       />,
     );
 
+    openTab("ご縁");
+
     await waitFor(() => {
       expect(analyticsMocks.trackCardEvent).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -429,6 +558,103 @@ describe("ShrineDetailArticle", () => {
     });
   });
 
+  it("個人向けの card_view は、ご縁タブを開いて実際に見えたときに初めて送る（保存の card_view はすぐ送る）", async () => {
+    render(
+      <ShrineDetailArticle
+        cardProps={{ shrineId: 17, title: "乃木神社", href: "/shrines/17", imageUrl: null, badges: [], metaChips: [], address: null } as any}
+        heroImageUrl={null}
+        heroMeaningCopy={null}
+        benefitLabels={[]}
+        tags={[]}
+        publicGoshuinsPreview={[]}
+        publicGoshuinsViewAllHref=""
+        sections={[{ kind: "meaning", items: [{ key: "shrine_meaning" }] }] as any}
+        isPremiumActive
+        recommendationMeta={{ rankTitle: "1位の理由", rankBody: "本文" }}
+        saveActionNode={<SaveActionStub />}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(analyticsMocks.trackCardEvent).toHaveBeenCalledWith(expect.objectContaining({ cardId: "saved_record" }));
+    });
+    const personalCardIds = new Set(["context_reason", "shrine_meaning", "recommendation_meta"]);
+    const personalCalls = () =>
+      analyticsMocks.trackCardEvent.mock.calls.filter(([payload]) => personalCardIds.has(payload?.cardId));
+    expect(personalCalls()).toHaveLength(0);
+
+    openTab("ご縁");
+
+    await waitFor(() => {
+      expect(analyticsMocks.trackCardEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ event: "card_view", cardId: "shrine_meaning", shrineId: 17 }),
+      );
+      expect(analyticsMocks.trackCardEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ event: "card_view", cardId: "recommendation_meta", shrineId: 17 }),
+      );
+    });
+
+    // 別のタブへ移って戻っても、同じ表示は二度送らない
+    openTab("概要");
+    openTab("ご縁");
+    const shrineMeaningViews = analyticsMocks.trackCardEvent.mock.calls.filter(
+      ([payload]) => payload?.cardId === "shrine_meaning",
+    );
+    expect(shrineMeaningViews).toHaveLength(1);
+  });
+
+  it("質問と参拝の操作はタブの外に置き、質問は押したときに開く（§12 D7）", () => {
+    render(
+      <ShrineDetailArticle
+        cardProps={{ shrineId: 17, title: "乃木神社", href: "/shrines/17", imageUrl: null, badges: [], metaChips: [], address: null } as any}
+        heroImageUrl={null}
+        heroMeaningCopy={null}
+        benefitLabels={[]}
+        tags={[]}
+        publicGoshuinsPreview={[]}
+        publicGoshuinsViewAllHref=""
+        sections={[]}
+        recommendationMeta={null}
+        saveActionNode={null}
+      />,
+    );
+
+    const question = screen.getByRole("button", { name: "この神社について質問する" });
+    const visit = screen.getByRole("button", { name: "参拝しました" });
+    for (const panel of screen.getAllByRole("tabpanel", { hidden: true })) {
+      expect(panel).not.toContainElement(question);
+      expect(panel).not.toContainElement(visit);
+    }
+
+    expect(question).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByPlaceholderText(/誰を祀っていますか/)).not.toBeInTheDocument();
+    fireEvent.click(question);
+    expect(question).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByPlaceholderText(/誰を祀っていますか/)).toBeInTheDocument();
+  });
+
+  it("経路とお気に入りは見出しの面の中に並べる（§12 D2）", () => {
+    render(
+      <ShrineDetailArticle
+        cardProps={{ shrineId: 17, title: "乃木神社", href: "/shrines/17", imageUrl: null, badges: [], metaChips: [], address: null } as any}
+        heroImageUrl={null}
+        heroMeaningCopy={null}
+        benefitLabels={[]}
+        tags={[]}
+        publicGoshuinsPreview={[]}
+        publicGoshuinsViewAllHref=""
+        sections={[]}
+        recommendationMeta={null}
+        routeActionNode={<a href="https://www.google.com/maps/dir/">経路を見る</a>}
+        saveActionNode={<SaveActionStub />}
+      />,
+    );
+
+    const hero = screen.getByTestId("shrine-detail-hero-card");
+    expect(hero).toContainElement(screen.getByRole("link", { name: "経路を見る" }));
+    expect(hero).toContainElement(screen.getByRole("button", { name: "emit-save" }));
+  });
+
   describe("Result <-> Detail duplicate-exposure join (docs/audit/recommendation-result-detail-instrumentation-contract.md §7)", () => {
     const meaningSection = {
       kind: "meaning",
@@ -436,7 +662,7 @@ describe("ShrineDetailArticle", () => {
     } as any;
 
     function renderWithMeaningSection(recommendationInstanceId?: string | null) {
-      return render(
+      const result = render(
         <ShrineDetailArticle
           cardProps={{
             shrineId: 17,
@@ -460,6 +686,8 @@ describe("ShrineDetailArticle", () => {
           recommendationInstanceId={recommendationInstanceId}
         />,
       );
+      openTab("ご縁");
+      return result;
     }
 
     it("shrine_meaning / action_meaning / consultation_summaryのcard_viewがrecommendationInstanceId + shrineIdを送る", async () => {
@@ -549,6 +777,7 @@ describe("ShrineDetailArticle", () => {
 
     it("同一 page view で再レンダーしても card_view は cardId ごとに1回だけ発火する", async () => {
       const { rerender } = render(<ShrineDetailArticle {...(dedupeProps as any)} />);
+      openTab("ご縁");
 
       await waitFor(() => {
         expect(cardViewCountFor("shrine_meaning")).toBe(1);
@@ -576,6 +805,7 @@ describe("ShrineDetailArticle", () => {
       );
 
       render(<ShrineDetailArticle {...(dedupeProps as any)} />);
+      openTab("ご縁");
       await waitFor(() => {
         expect(cardViewCountFor("shrine_meaning")).toBe(1);
       });
@@ -594,12 +824,14 @@ describe("ShrineDetailArticle", () => {
 
     it("別 page view（unmount → 再 mount）では card_view が再度発火する", async () => {
       const first = render(<ShrineDetailArticle {...(dedupeProps as any)} />);
+      openTab("ご縁");
       await waitFor(() => {
         expect(cardViewCountFor("shrine_meaning")).toBe(1);
       });
       first.unmount();
 
       render(<ShrineDetailArticle {...(dedupeProps as any)} />);
+      openTab("ご縁");
       await waitFor(() => {
         expect(cardViewCountFor("shrine_meaning")).toBe(2);
       });
@@ -677,6 +909,15 @@ describe("ShrineDetailArticle", () => {
 
       expect(screen.getByText("参拝後に記録できます")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "参拝しました" })).toBeInTheDocument();
+    });
+
+    it("「参拝しました」は記録前の操作なので、成功やお気に入りの状態の色を使わない", () => {
+      renderWithVisitCta();
+
+      const button = screen.getByRole("button", { name: "参拝しました" });
+      expect(button.className).toContain("border-[var(--kt-color-border-strong)]");
+      expect(button.className).toContain("text-[var(--kt-color-text-primary)]");
+      expect(button.className).not.toMatch(/saved-|status-success|emerald/);
     });
 
     it("送信中はボタンが「記録中...」でdisabledになる", async () => {
@@ -828,7 +1069,7 @@ describe("ShrineDetailArticle", () => {
   });
 
   describe("Design Token参照 (Semantic Token契約、CSS文字列全体の比較はしない)", () => {
-    it("Hero Headerがradius-card / surface-default / shadow-medium / text-primary / text-mutedを参照する", () => {
+    it("題名は h1 の1つだけで、この神社の意味はご縁タブに text-muted / text-primary で出す", () => {
       render(
         <ShrineDetailArticle
           cardProps={{
@@ -840,24 +1081,24 @@ describe("ShrineDetailArticle", () => {
             address: "東京都港区赤坂",
           } as any}
           heroImageUrl={null}
-          heroMeaningCopy={null}
           benefitLabels={[]}
           tags={[]}
           publicGoshuinsPreview={[]}
           publicGoshuinsViewAllHref=""
           sections={[]}
+          isPremiumActive
+          heroMeaningCopy="神社と今の相談が重なる意味"
           recommendationMeta={null}
           saveActionNode={null}
         />,
       );
 
-      const heading = screen.getByRole("heading", { name: "乃木神社" });
-      const heroSection = heading.closest("section");
-      expect(heroSection?.className).toContain("rounded-[var(--kt-radius-card)]");
-      expect(heroSection?.className).toContain("bg-[var(--kt-color-surface-default)]");
-      expect(heroSection?.className).toContain("shadow-[var(--kt-shadow-medium)]");
-      expect(heading.className).toContain("text-[var(--kt-color-text-primary)]");
-      expect(screen.getByText("この神社の意味").className).toContain("text-[var(--kt-color-text-muted)]");
+      // 題名は見出しの面の h1 だけ（§12 D2）。この神社の意味は、ご縁タブの最初に置く。
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(screen.getByRole("heading", { level: 1, name: "乃木神社" })).toBeInTheDocument();
+      const goen = getPanel("ご縁");
+      expect(within(goen).getByText("この神社の意味").className).toContain("text-[var(--kt-color-text-muted)]");
+      expect(within(goen).getByText("神社と今の相談が重なる意味").className).toContain("text-[var(--kt-color-text-primary)]");
     });
 
     it("directionSupportCopyがradius-card / border-default / background-subtle / text-mutedを参照する", () => {
@@ -914,7 +1155,7 @@ describe("ShrineDetailArticle", () => {
       saveActionNode: null,
     };
 
-    it("Highlights PR-5: 見どころは「神社について」の後・解釈レイヤーの前に表示する", () => {
+    it("4タブを 概要／歴史・由緒／見どころ／ご縁 の順に置き、最初は概要を開く（§12 D1）", () => {
       render(
         <ShrineDetailArticle
           {...baseProps}
@@ -947,11 +1188,51 @@ describe("ShrineDetailArticle", () => {
         />,
       );
 
-      const fact = screen.getByText("神社について");
-      const highlights = screen.getByText("ここで見られるもの");
-      const reason = screen.getByTestId("shrine-reason-section");
-      expect(fact.compareDocumentPosition(highlights) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(highlights.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const tabs = screen.getAllByRole("tab");
+      expect(tabs.map((tab) => tab.textContent)).toEqual(["概要", "歴史・由緒", "見どころ", "ご縁"]);
+      expect(screen.getByRole("tab", { name: "概要" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tabpanel", { name: "概要" })).toBeVisible();
+
+      // 見どころは見どころタブ、相談の文脈はご縁タブにある
+      const highlights = getPanel("見どころ");
+      expect(within(highlights).getByText("拝殿の彫刻")).toBeInTheDocument();
+      expect(highlights).not.toBeVisible();
+      const goen = getPanel("ご縁");
+      expect(within(goen).getByTestId("shrine-reason-section")).toBeInTheDocument();
+
+      openTab("見どころ");
+      expect(screen.getByRole("tab", { name: "見どころ" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tabpanel", { name: "見どころ" })).toBeVisible();
+      expect(getPanel("概要")).not.toBeVisible();
+    });
+
+    it("選択中のタブは金の文字と金の下線、それ以外は3段目の文字の色（§10.2）", () => {
+      render(<ShrineDetailArticle {...baseProps} />);
+      const active = screen.getByRole("tab", { name: "概要" });
+      expect(active.className).toContain("data-[state=active]:text-[var(--kt-color-action-primary)]");
+      expect(active.className).toContain("data-[state=active]:border-[var(--kt-color-action-primary)]");
+      expect(screen.getByRole("tab", { name: "ご縁" }).className).toContain("text-[var(--kt-color-text-muted)]");
+    });
+
+    it("矢印キーで隣のタブへ移って開ける", async () => {
+      render(<ShrineDetailArticle {...baseProps} />);
+      const overview = screen.getByRole("tab", { name: "概要" });
+      overview.focus();
+      fireEvent.keyDown(overview, { key: "ArrowRight" });
+      const history = screen.getByRole("tab", { name: "歴史・由緒" });
+      await waitFor(() => expect(history).toHaveFocus());
+      expect(history).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tabpanel", { name: "歴史・由緒" })).toBeVisible();
+    });
+
+    it("由緒・歴史と見どころが無いときは、そのタブに準備中と出す", () => {
+      render(<ShrineDetailArticle {...baseProps} factSection={null} highlightSection={null} />);
+      expect(
+        within(getPanel("歴史・由緒")).getByText("由緒・歴史の情報は準備中です。"),
+      ).toBeInTheDocument();
+      expect(
+        within(getPanel("見どころ")).getByText("見どころの情報は準備中です。"),
+      ).toBeInTheDocument();
     });
 
     it("Highlights PR-5: highlightSectionがnullなら「ここで見られるもの」を表示しない", () => {
@@ -959,13 +1240,13 @@ describe("ShrineDetailArticle", () => {
       expect(screen.queryByText("ここで見られるもの")).not.toBeInTheDocument();
     });
 
-    it("factSectionがnullの場合「神社について」を表示しない", () => {
+    it("factSectionがnullの場合、御祭神の行を出さない", () => {
       render(<ShrineDetailArticle {...baseProps} factSection={null} />);
 
-      expect(screen.queryByText("神社について")).not.toBeInTheDocument();
+      expect(screen.queryByText("御祭神")).not.toBeInTheDocument();
     });
 
-    it("PR-G3: 公開Fact(神社について)を解釈レイヤー(context_reason)より前に表示する", () => {
+    it("PR-G3: 公開Fact（概要の御祭神）を解釈レイヤー(context_reason)より前に置く", () => {
       render(
         <ShrineDetailArticle
           {...baseProps}
@@ -981,9 +1262,9 @@ describe("ShrineDetailArticle", () => {
         />,
       );
 
-      const fact = screen.getByText("神社について");
+      const deity = screen.getByText("明治天皇");
       const reason = screen.getByTestId("shrine-reason-section");
-      expect(fact.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(deity.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it("御祭神とHistoryを表示する", () => {
@@ -1012,15 +1293,20 @@ describe("ShrineDetailArticle", () => {
         />,
       );
 
-      expect(screen.getByText("神社について")).toBeInTheDocument();
-      expect(screen.getByText("御祭神")).toBeInTheDocument();
-      expect(screen.getByText("明治天皇")).toBeInTheDocument();
-      expect(screen.getByText("昭憲皇太后")).toBeInTheDocument();
-      expect(screen.getByText("由緒・歴史")).toBeInTheDocument();
-      expect(screen.getByText("明治神宮の創建")).toBeInTheDocument();
+      // 御祭神は概要、由緒・歴史は歴史・由緒タブ（§12 D1）
+      const overview = screen.getByRole("tabpanel", { name: "概要" });
+      expect(within(overview).getByText("御祭神")).toBeInTheDocument();
+      expect(within(overview).getByText("明治天皇")).toBeInTheDocument();
+      expect(within(overview).getByText("昭憲皇太后")).toBeInTheDocument();
+      expect(within(overview).queryByText("明治神宮の創建")).not.toBeInTheDocument();
+
+      const history = getPanel("歴史・由緒");
+      expect(within(history).getByText("明治神宮の創建")).toBeInTheDocument();
       expect(
-        screen.getByText("明治神宮は、東京都渋谷区代々木に大正9年（1920）に創建された。"),
+        within(history).getByText("明治神宮は、東京都渋谷区代々木に大正9年（1920）に創建された。"),
       ).toBeInTheDocument();
+      // 創建は歴史・由緒にまとめ、概要には重ねて出さない（補足判断）
+      expect(within(overview).queryByText(/大正9年/)).not.toBeInTheDocument();
     });
 
     it("複数Historyをすべて表示する（品川神社相当）", () => {
@@ -1067,7 +1353,7 @@ describe("ShrineDetailArticle", () => {
       expect(screen.getByText("文治3年（1187年）の創始")).toBeInTheDocument();
       expect(screen.getByText("元応元年（1319年）の宇賀之売命奉祀")).toBeInTheDocument();
       expect(screen.getByText("文明10年（1478年）の素盞嗚尊奉祀")).toBeInTheDocument();
-      // 御祭神が無い場合は見出しを出さない
+      // 御祭神が無い場合は行を出さない
       expect(screen.queryByText("御祭神")).not.toBeInTheDocument();
       // Presentation Grouping（PR-B）: 同じhistory_type="historical_event"の2件は
       // 「歴史」という1つの共通見出しの下にまとまり、「創始」1件は別見出しの下に残る。
@@ -1127,6 +1413,7 @@ describe("ShrineDetailArticle", () => {
           isPremiumActive={false}
         />,
       );
+      openTab("ご縁");
 
       const surfaces = screen.getAllByTestId("shrine-detail-premium-teaser");
       expect(surfaces).toHaveLength(1);
@@ -1152,6 +1439,7 @@ describe("ShrineDetailArticle", () => {
           isPremiumActive={false}
         />,
       );
+      openTab("ご縁");
       const surface = screen.getByTestId("shrine-detail-premium-teaser");
       expect(surface.className).not.toMatch(/amber-\d/);
       expect(surface.className).not.toMatch(/\bborder\b/);
@@ -1168,6 +1456,8 @@ describe("ShrineDetailArticle", () => {
           recommendationInstanceId="ri-123"
         />,
       );
+
+      openTab("ご縁");
 
       await waitFor(() => {
         // umbrella
@@ -1215,6 +1505,7 @@ describe("ShrineDetailArticle", () => {
           isPremiumActive={false}
         />,
       );
+      openTab("ご縁");
       const surface = screen.getByTestId("shrine-detail-premium-teaser");
       expect(within(surface).getByText("参拝で意識することの意味づけは、Premiumで読めます。")).toBeInTheDocument();
       expect(within(surface).queryByText("この神社が選ばれた深い理由は、Premiumで読めます。")).not.toBeInTheDocument();
@@ -1230,6 +1521,7 @@ describe("ShrineDetailArticle", () => {
           isPremiumActive
         />,
       );
+      openTab("ご縁");
       expect(screen.queryByTestId("shrine-detail-premium-teaser")).not.toBeInTheDocument();
       expect(screen.getByTestId("shrine-judge-section")).toBeInTheDocument();
     });
@@ -1242,6 +1534,7 @@ describe("ShrineDetailArticle", () => {
           isPremiumActive={false}
         />,
       );
+      openTab("ご縁");
       const cta = screen.getByRole("link", { name: "この神社を選ぶ意味を深掘りする" });
       fireEvent.click(cta);
       expect(analyticsMocks.trackCardEvent).toHaveBeenCalledWith(
@@ -1300,6 +1593,7 @@ describe("ShrineDetailArticle", () => {
       authMock.useAuth.mockReturnValue({ isLoggedIn: true, loading: false });
 
       render(<ShrineDetailArticle {...(ctaBaseProps as any)} guestMode={true} />);
+      openTab("ご縁");
 
       const surface = screen.getByTestId("shrine-detail-premium-teaser");
       const cta = within(surface).getByRole("link", { name: "ログインして意味を深掘りする" });
@@ -1318,6 +1612,7 @@ describe("ShrineDetailArticle", () => {
       authMock.useAuth.mockReturnValue({ isLoggedIn: false, loading: false });
 
       render(<ShrineDetailArticle {...(ctaBaseProps as any)} guestMode={false} />);
+      openTab("ご縁");
 
       const surface = screen.getByTestId("shrine-detail-premium-teaser");
       const cta = within(surface).getByRole("link", { name: "この神社を選ぶ意味を深掘りする" });
@@ -1332,6 +1627,7 @@ describe("ShrineDetailArticle", () => {
       authMock.useAuth.mockReturnValue({ isLoggedIn: true, loading: false });
 
       render(<ShrineDetailArticle {...(ctaBaseProps as any)} guestMode={false} isPremiumActive />);
+      openTab("ご縁");
 
       expect(screen.queryByTestId("shrine-detail-premium-teaser")).not.toBeInTheDocument();
       expect(
@@ -1347,6 +1643,7 @@ describe("ShrineDetailArticle", () => {
       authMock.useAuth.mockReturnValue({ isLoggedIn: false, loading: false });
 
       render(<ShrineDetailArticle {...(ctaBaseProps as any)} guestMode={false} />);
+      openTab("ご縁");
 
       expect(screen.getByTestId("shrine-detail-premium-teaser")).toBeInTheDocument();
       expect(screen.queryByTestId("shrine-judge-section")).not.toBeInTheDocument();
@@ -1356,6 +1653,7 @@ describe("ShrineDetailArticle", () => {
       authMock.useAuth.mockReturnValue({ isLoggedIn: false, loading: false });
 
       render(<ShrineDetailArticle {...(ctaBaseProps as any)} guestMode={false} />);
+      openTab("ご縁");
 
       const cta = screen.getByRole("link", { name: "この神社を選ぶ意味を深掘りする" });
       fireEvent.click(cta);
@@ -1377,6 +1675,7 @@ describe("ShrineDetailArticle", () => {
       authMock.useAuth.mockReturnValue({ isLoggedIn: true, loading: false });
 
       render(<ShrineDetailArticle {...(ctaBaseProps as any)} />);
+      openTab("ご縁");
 
       const surface = screen.getByTestId("shrine-detail-premium-teaser");
       expect(
@@ -1452,6 +1751,7 @@ describe("ShrineDetailArticle", () => {
 
     it("既存の recommendation_meta card_view event が payload 不変で発火し続ける（新規eventなし）", async () => {
       render(<ShrineDetailArticle {...rmBaseProps} recommendationMeta={rm} isPremiumActive={false} />);
+      openTab("ご縁");
 
       await waitFor(() => {
         expect(analyticsMocks.trackCardEvent).toHaveBeenCalledWith(

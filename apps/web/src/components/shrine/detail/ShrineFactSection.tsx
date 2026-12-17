@@ -26,21 +26,30 @@ function DisputedBadge() {
   );
 }
 
+// 御祭神の名前の並び。概要タブ（承認記録 §12 D1）と、この節の両方で使う。
+export function ShrineDeityNames({ deities }: { deities: DetailFactDeity[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {deities.map((deity, index) => (
+        <li
+          key={`${deity.display_name}:${index}`}
+          className="inline-flex items-center gap-1.5 rounded-[var(--kt-radius-pill)] bg-[var(--kt-color-background-subtle)] px-3 py-1 text-sm text-[var(--kt-color-text-secondary)]"
+        >
+          {deity.display_name}
+          {deity.displayState === "disputed" ? <DisputedBadge /> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DeityList({ deities }: { deities: DetailFactDeity[] }) {
   return (
     <div>
       <h3 className="text-sm font-semibold text-[var(--kt-color-text-primary)]">御祭神</h3>
-      <ul className="mt-2 flex flex-wrap gap-2">
-        {deities.map((deity, index) => (
-          <li
-            key={`${deity.display_name}:${index}`}
-            className="inline-flex items-center gap-1.5 rounded-[var(--kt-radius-pill)] bg-[var(--kt-color-background-subtle)] px-3 py-1 text-sm text-[var(--kt-color-text-secondary)]"
-          >
-            {deity.display_name}
-            {deity.displayState === "disputed" ? <DisputedBadge /> : null}
-          </li>
-        ))}
-      </ul>
+      <div className="mt-2">
+        <ShrineDeityNames deities={deities} />
+      </div>
     </div>
   );
 }
@@ -79,7 +88,8 @@ function HistoryCard({
   return (
     <div
       id={history.id != null ? shrineHistoryAnchorId(history.id) : undefined}
-      className="scroll-mt-24 rounded-[var(--kt-radius-card)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] p-3"
+      data-testid="shrine-history-item"
+      className="scroll-mt-24 border-t border-[var(--kt-color-border-default)] pt-3 first:border-t-0 first:pt-0"
     >
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {showTypeLabel ? (
@@ -130,40 +140,61 @@ function historyCardKey(history: DetailFactHistoryItem, index: number): string {
 // Presentation Grouping（docs/knowledge/shrine-knowledge-contract.md「Presentation Groupingの契約」）:
 // 既存canonical history_typeが完全一致するFact群を、Fact本文・identity・sourcesを一切変えずに
 // 共通見出しの下へ表示する。disputedなFactはグルーピングせず、既存の個別表示のまま残す。
-function HistoryList({ histories, shrineId }: { histories: DetailFactHistoryItem[]; shrineId: number | null }) {
+function HistoryGroups({ histories, shrineId }: { histories: DetailFactHistoryItem[]; shrineId: number | null }) {
   const { groups, disputed } = groupShrineHistoryFacts(histories);
 
   return (
-    <div>
-      <h3 className="text-sm font-semibold text-[var(--kt-color-text-primary)]">由緒・歴史</h3>
-      <div className="mt-3 space-y-4">
-        {groups.map((group) => (
-          <div key={group.historyType}>
-            <h4 className="text-[11px] font-semibold tracking-[0.04em] text-[var(--kt-color-text-muted)]">
-              {group.label}
-            </h4>
-            <div className="mt-2 space-y-3">
-              {group.items.map((history, index) => (
-                <HistoryCard
-                  key={historyCardKey(history, index)}
-                  history={history}
-                  showTypeLabel={false}
-                  shrineId={shrineId}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-        {disputed.length > 0 ? (
-          <div className="space-y-3">
-            {disputed.map((history, index) => (
-              <HistoryCard key={historyCardKey(history, index)} history={history} showTypeLabel shrineId={shrineId} />
+    <div className="space-y-6">
+      {groups.map((group) => (
+        <div key={group.historyType}>
+          <h4 className="text-[11px] font-semibold tracking-[0.08em] text-[var(--kt-color-action-primary)]">
+            {group.label}
+          </h4>
+          <div className="mt-3 space-y-3">
+            {group.items.map((history, index) => (
+              <HistoryCard
+                key={historyCardKey(history, index)}
+                history={history}
+                showTypeLabel={false}
+                shrineId={shrineId}
+              />
             ))}
           </div>
-        ) : null}
+        </div>
+      ))}
+      {disputed.length > 0 ? (
+        <div className="space-y-3">
+          {disputed.map((history, index) => (
+            <HistoryCard key={historyCardKey(history, index)} history={history} showTypeLabel shrineId={shrineId} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function HistoryList({ histories, shrineId }: { histories: DetailFactHistoryItem[]; shrineId: number | null }) {
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-[var(--kt-color-text-primary)]">由緒・歴史</h3>
+      <div className="mt-3">
+        <HistoryGroups histories={histories} shrineId={shrineId} />
       </div>
     </div>
   );
+}
+
+// 「歴史・由緒」タブの中身（承認記録 §12 D1・D4）。カードで囲まず、種類（創始・由緒・伝承など）の
+// 見出しの下に並べる。伝承は「伝承」の見出しで史実と分けて出す。出典は事実ごとに開く（6章⑤）。
+export function ShrineHistoryPanel({
+  histories,
+  shrineId = null,
+}: {
+  histories: DetailFactHistoryItem[];
+  shrineId?: number | null;
+}) {
+  if (histories.length === 0) return null;
+  return <HistoryGroups histories={histories} shrineId={shrineId} />;
 }
 
 export default function ShrineFactSection({ section, shrineId = null }: Props) {

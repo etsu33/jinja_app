@@ -16,6 +16,7 @@ export default function PublicGoshuinSection({
   limit,
   seeAllHref,
   seeAllLabel = "すべて見る",
+  variant = "card",
 }: {
   items: PublicGoshuinItem[];
   addGoshuinHref?: string | null;
@@ -23,6 +24,8 @@ export default function PublicGoshuinSection({
   limit?: number;
   seeAllHref?: string | null;
   seeAllLabel?: string;
+  // "plain"：神社詳細の概要タブの1行として置くとき。外側のカードと見出しを付けない（承認記録 §12 D4）。
+  variant?: "card" | "plain";
 }) {
   const list = Array.isArray(items) ? items : [];
   const n = typeof limit === "number" && Number.isFinite(limit) && limit > 0 ? Math.trunc(limit) : list.length;
@@ -33,10 +36,7 @@ export default function PublicGoshuinSection({
 
   const isEmpty = shown.length === 0;
 
-  return (
-    <DetailSection
-      title="この神社の御朱印"
-      right={
+  const right = (
         !isEmpty ? (
           <div className="relative z-50 flex flex-wrap items-center justify-end gap-2">
             {hasMore && seeAllHref ? (
@@ -56,14 +56,16 @@ export default function PublicGoshuinSection({
             ) : null}
           </div>
         ) : null
-      }
-    >
+  );
+
+  const body = (
+    <>
       <p className="text-xs text-[var(--kt-color-text-muted)]">お気に入りの御朱印を、この神社に残せます。</p>
 
       {sendingLabel ? <p className="mt-2 text-xs text-[var(--kt-color-text-muted)]">{sendingLabel}</p> : null}
 
       {isEmpty ? (
-        <div className="mt-3 rounded-[var(--kt-radius-panel)] border bg-emerald-50 p-5 text-center">
+        <div className="mt-3 rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] p-5 text-center">
           <p className="text-sm font-semibold text-[var(--kt-color-text-secondary)]">この神社、まだ誰も御朱印を残していません</p>
           <p className="mt-1 text-xs text-[var(--kt-color-text-muted)]">あなたが最初の御朱印を残せます。</p>
 
@@ -136,6 +138,21 @@ export default function PublicGoshuinSection({
           })}
         </div>
       )}
+    </>
+  );
+
+  if (variant === "plain") {
+    return (
+      <div data-testid="public-goshuin-plain" className="space-y-1">
+        {body}
+        {!isEmpty ? <div className="pt-2">{right}</div> : null}
+      </div>
+    );
+  }
+
+  return (
+    <DetailSection title="この神社の御朱印" right={right}>
+      {body}
     </DetailSection>
   );
 }

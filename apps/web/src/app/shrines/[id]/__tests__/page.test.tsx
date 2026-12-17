@@ -10,6 +10,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // that propagation -- these tests exercise the real ShrineDetailShell and
 // GoogleMapRouteLink (not mocked) so the actual route_open event is
 // asserted end-to-end, not just the intermediate prop.
+// Shrine Detail Phase B (Visual Direction v1 承認記録 §12 D2) moved the link
+// out of the Shell into the Article's routeActionNode; the page still builds it
+// with the same props, and the stubbed Article renders that node as-is.
 
 const { trackSearchEvent, trackShrineInteraction } = vi.hoisted(() => ({
   trackSearchEvent: vi.fn(),
@@ -54,7 +57,10 @@ vi.mock("@/lib/shrine/buildShrineDetailModel", () => ({
 }));
 
 vi.mock("@/components/shrine/detail/ShrineDetailArticle", () => ({
-  default: () => <div data-testid="shrine-detail-article-stub" />,
+  // 経路リンクは page が作って ShrineDetailArticle の routeActionNode に渡す（承認記録 §12 D2）。
+  default: ({ routeActionNode }: { routeActionNode?: import("react").ReactNode }) => (
+    <div data-testid="shrine-detail-article-stub">{routeActionNode}</div>
+  ),
 }));
 
 const baseShrine = {
@@ -97,7 +103,7 @@ describe("/shrines/[id] page -- route_open Compass attribution (PR5)", () => {
       recommendation_rank: "2",
     });
 
-    fireEvent.click(screen.getByRole("link", { name: "Googleマップで経路案内" }));
+    fireEvent.click(screen.getByRole("link", { name: "経路を見る" }));
 
     expect(routeOpenPayload()).toMatchObject({
       source: "shrine_detail",
@@ -110,7 +116,7 @@ describe("/shrines/[id] page -- route_open Compass attribution (PR5)", () => {
   it("直接アクセス(ctx無し): route_openはctx/recommendationInstanceIdを捏造しない", async () => {
     await renderPage({});
 
-    fireEvent.click(screen.getByRole("link", { name: "Googleマップで経路案内" }));
+    fireEvent.click(screen.getByRole("link", { name: "経路を見る" }));
 
     expect(routeOpenPayload()).toMatchObject({
       ctx: null,
@@ -128,7 +134,7 @@ describe("/shrines/[id] page -- route_open Compass attribution (PR5)", () => {
 
     await renderPage({ ctx: "concierge", tid: "768" });
 
-    fireEvent.click(screen.getByRole("link", { name: "Googleマップで経路案内" }));
+    fireEvent.click(screen.getByRole("link", { name: "経路を見る" }));
 
     expect(routeOpenPayload()).toMatchObject({
       ctx: "concierge",

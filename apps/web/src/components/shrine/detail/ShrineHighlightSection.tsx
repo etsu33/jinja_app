@@ -11,6 +11,9 @@ import { shrineHighlightAnchorId, shrineHistoryAnchorId } from "@/lib/shrine/bui
 type Props = {
   section: DetailHighlightSection;
   shrineId?: number | null;
+  // "plain"：「見どころ」タブの中に置くとき。外側のカードを付けず、見出しは読み上げ用にだけ残す
+  // （承認記録 §12 D4：入れ子のカードを減らす）。
+  variant?: "card" | "plain";
 };
 
 // 節が半分以上画面に入ったときに1回だけ計測する。IntersectionObserver が無い環境では表示時に計測する。
@@ -54,7 +57,7 @@ function HighlightCard({ item, shrineId }: { item: DetailHighlightItem; shrineId
   return (
     <li
       id={shrineHighlightAnchorId(item.id)}
-      className="scroll-mt-24 rounded-[var(--kt-radius-card)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] p-3"
+      className="scroll-mt-24 border-t border-[var(--kt-color-border-default)] pt-4 first:border-t-0 first:pt-0"
     >
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {item.categoryLabel ? (
@@ -116,21 +119,30 @@ function HighlightCard({ item, shrineId }: { item: DetailHighlightItem; shrineId
 
 // 「ここで見られるもの」（Highlights PR-5）。由緒・歴史（ShrineFactSection）のすぐ下に置き、
 // 読んだ話を境内のどこで確かめられるかを示す。Fact と同じく Premium で隠さない。
-export default function ShrineHighlightSection({ section, shrineId = null }: Props) {
+export default function ShrineHighlightSection({ section, shrineId = null, variant = "card" }: Props) {
   const ref = useHighlightsViewTracking(shrineId, section.items.length);
 
   if (section.items.length === 0) return null;
+
+  const isPlain = variant === "plain";
 
   return (
     <section
       ref={ref}
       aria-labelledby="shrine-highlights-heading"
-      className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] p-4"
+      className={
+        isPlain
+          ? undefined
+          : "rounded-[var(--kt-radius-card)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] p-4"
+      }
     >
-      <h2 id="shrine-highlights-heading" className="text-base font-semibold text-[var(--kt-color-text-primary)]">
+      <h2
+        id="shrine-highlights-heading"
+        className={isPlain ? "sr-only" : "text-base font-semibold text-[var(--kt-color-text-primary)]"}
+      >
         {section.heading}
       </h2>
-      <p className="mt-1 text-xs text-[var(--kt-color-text-muted)]">
+      <p className={isPlain ? "text-xs text-[var(--kt-color-text-muted)]" : "mt-1 text-xs text-[var(--kt-color-text-muted)]"}>
         境内で実際に見られるものです。参道の順に並べています。
       </p>
       <ul className="mt-4 space-y-3">

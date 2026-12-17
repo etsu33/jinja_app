@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { findShrineDetailTabFor, useShrineDetailTabs } from "@/components/shrine/detail/shrineDetailTabsContext";
 import { trackSearchEvent } from "@/lib/analytics/searchEvents";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ type Props = {
 
 // 由緒・歴史と見どころを行き来する画面内リンク（Highlights PR-5）。
 // 移動はふつうのページ内リンク（#id）に任せ、押したことだけを計測する。本文は送らない。
+// 行き先が別のタブ（歴史・由緒 ⇄ 見どころ）にあるときは、先にそのタブを開いてから移る（承認記録 §12 D1）。
 export default function ShrineHighlightAnchorLink({
   targetId,
   shrineId = null,
@@ -29,16 +31,30 @@ export default function ShrineHighlightAnchorLink({
   className,
   children,
 }: Props) {
+  const tabs = useShrineDetailTabs();
+
   return (
     <a
       href={`#${targetId}`}
       className={cn(SHRINE_HIGHLIGHT_ANCHOR_WRAP_CLASS, className)}
-      onClick={() => {
+      onClick={(event) => {
         trackSearchEvent("shrine_highlight_link_click", {
           source: "shrine_detail",
           shrineId,
           highlightId,
           linkDirection: direction,
+        });
+
+        if (!tabs || typeof document === "undefined") return;
+        const targetTab = findShrineDetailTabFor(document.getElementById(targetId));
+        if (!targetTab || targetTab === tabs.activeTab) return;
+
+        // 行き先のタブを開いてから、描き直されたあとに移る。
+        event.preventDefault();
+        tabs.selectTab(targetTab);
+        window.requestAnimationFrame(() => {
+          document.getElementById(targetId)?.scrollIntoView({ block: "start" });
+          window.history.pushState(null, "", `#${targetId}`);
         });
       }}
     >

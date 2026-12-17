@@ -35,6 +35,8 @@ import { pickModeFromThread } from "@/lib/concierge/pickModeFromThread";
 import { ShrineDetailToast } from "@/components/shrine/ShrineDetailToast";
 import { ShrineDetailViewTracker } from "@/components/shrine/ShrineDetailViewTracker";
 import ShrineSaveButton from "@/components/shrine/ShrineSaveButton";
+import GoogleMapRouteLink from "@/components/shrine/GoogleMapRouteLink";
+import { MapPin } from "lucide-react";
 import ShrineDetailShell from "@/components/shrine/ShrineDetailShell";
 import ShrineDetailArticle from "@/components/shrine/detail/ShrineDetailArticle";
 import ScrollToTopOnMount from "@/components/navigation/ScrollToTopOnMount";
@@ -424,35 +426,12 @@ async function ShrineDetailContent({ params, searchParams }: Props) {
 
   // Set actionState after determining selectedRecommendation
   const actionState = selectedRecommendation?.action_state ?? null;
-
-  if (ctx === "concierge" && !tid) {
-    conciergeMode = "compat";
-    conciergeExplanationPayload = {
-      primary_need_tag: null,
-      primary_need_label_ja: null,
-      primary_reason: {
-        type: "element",
-        label: "element",
-        label_ja: "生年月日との相性",
-        evidence: [],
-        score: 1,
-        is_primary: true,
-      },
-      secondary_reasons: [],
-      original_reason: "生年月日との相性を主軸に候補を整理しています。",
-      score: {
-        element: 3,
-        need: 1,
-        total: 0.9,
-        total_ranked: 2.4,
-      },
-    };
-  }
+  const hasPersonalContext = ctx === "concierge" && selectedRecommendation != null;
 
   let conciergeDeepReason: NarrativeFallback | null = null;
   let recommendationReasonDetail: Parameters<typeof buildShrineDetailModel>[0]["recommendationReasonDetail"] = null;
 
-  if (ctx === "concierge") {
+  if (hasPersonalContext) {
     // detail を主、NarrativeFallback を従にするため、詳細表示用の輸送元をここに集約する。
     const shrineName = (s.name_jp ?? "").trim() || pageTitle;
     serverLog("info", "SHRINE_LABEL_INPUT", {
@@ -479,7 +458,7 @@ async function ShrineDetailContent({ params, searchParams }: Props) {
   // Backend は、神社が持っているご利益に入る最初の1つで「この場所が合う理由」などの文を作る。
   // 直接開いたとき・一致したご利益が無いときは渡さない(今までどおりの文)。
   const matchedBenefitNamesForMeaning =
-    ctx === "concierge" ? collectMatchedBenefitNames(selectedRecommendation?.reason_facts) : [];
+    hasPersonalContext ? collectMatchedBenefitNames(selectedRecommendation?.reason_facts) : [];
   const shrineMeaningPayloadV2 = await fetchShrineMeaningPayloadV2Server(numericId, {
     matchedBenefitNames: matchedBenefitNamesForMeaning,
   });
@@ -548,25 +527,13 @@ async function ShrineDetailContent({ params, searchParams }: Props) {
         subtitle={null}
         close={close}
         shrineId={numericId}
-        // PR5 (docs/audit/compass-route-attribution-contract.md): route_open
-        // is fired from inside this shell's GoogleMapRouteLink child. It must
-        // see the same Compass-aware ctx/recommendationInstanceId that the
-        // sibling Favorite/Visit/Reflection boundary already receives below
-        // (PR-C) -- downstreamCtx/conciergeRecommendationInstanceId were
-        // never valid for this specific child, since ctx/recommendationInstanceId
-        // here are used only to build the route_open analytics payload, not
-        // to gate rendering or navigation. For any non-Compass ctx this is a
-        // no-op: downstreamCtx === ctx and detailRecommendationInstanceId ===
-        // conciergeRecommendationInstanceId whenever ctx !== "compass".
+        // 承認記録 §12 D2：題名は見出しの面の h1 だけに出し、経路とお気に入りは見出しの面の
+        // すぐ下に置く。Shell の「操作」カードと題名は使わない（経路リンクは routeActionNode で渡す）。
+        showHeaderTitle={false}
         ctx={ctx}
         tid={tid}
-        historyTheme={historyThemeForAnalytics}
-        analyticsProvenance={analyticsProvenance}
-        recommendationInstanceId={detailRecommendationInstanceId}
-        directionRouteContext={directionRouteContext}
         addGoshuinHref={null}
-        googleDirHref={googleDirHref}
-        googleDirLabel="Googleマップで経路案内"
+        googleDirHref={null}
         saveAction={null}
         hideActions={hideActions}
       >
@@ -579,15 +546,39 @@ async function ShrineDetailContent({ params, searchParams }: Props) {
           // uses downstreamCtx, unaffected by this override.
           ctx={ctx}
           stateDelta={stateDelta}
+          hasPersonalContext={hasPersonalContext}
           isPremiumActive={isPremiumActive}
           historyTheme={historyThemeForAnalytics}
           analyticsProvenance={analyticsProvenance}
           recommendationInstanceId={detailRecommendationInstanceId}
           addGoshuinHref={addGoshuinHref}
           guestMode={guestMode}
+          routeActionNode={
+            googleDirHref && !hideActions ? (
+              // PR5 (docs/audit/compass-route-attribution-contract.md): route_open
+              // must see the same Compass-aware ctx/recommendationInstanceId that
+              // the Favorite/Visit/Reflection boundary receives (PR-C). Moved here
+              // from ShrineDetailShell unchanged -- same props, same payload.
+              <GoogleMapRouteLink
+                href={googleDirHref}
+                label="経路を見る"
+                shrineId={numericId}
+                ctx={ctx}
+                tid={tid}
+                historyTheme={historyThemeForAnalytics}
+                directionRouteContext={directionRouteContext}
+                analyticsProvenance={analyticsProvenance}
+                recommendationInstanceId={detailRecommendationInstanceId}
+                leadingIcon={<MapPin className="size-4" />}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[var(--kt-radius-panel)] bg-[var(--kt-color-action-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--kt-color-text-inverse)] hover:bg-[var(--kt-color-action-primary-hover)]"
+              />
+            ) : null
+          }
           saveActionNode={
             <ShrineSaveButton
               key={`shrine-save-${numericId}`}
+              variant="hero"
+              idleLabel="お気に入り"
               shrineId={numericId}
               ctx={ctx}
               tid={tid}

@@ -36,7 +36,10 @@ vi.mock("@/lib/shrine/buildShrineDetailModel", () => ({
   buildShrineDetailModel: vi.fn().mockReturnValue({}),
 }));
 vi.mock("@/components/shrine/detail/ShrineDetailArticle", () => ({
-  default: () => <div data-testid="shrine-detail-article-stub" />,
+  // 経路リンクは page が作って ShrineDetailArticle の routeActionNode に渡す（承認記録 §12 D2）。
+  default: ({ routeActionNode }: { routeActionNode?: import("react").ReactNode }) => (
+    <div data-testid="shrine-detail-article-stub">{routeActionNode}</div>
+  ),
 }));
 
 type BoundaryProps = { fallback: ReactElement; children: ReactElement<Record<string, unknown>> };
@@ -116,6 +119,6 @@ describe("/shrines/[id] Suspense boundary", () => {
     await renderContent(boundary);
 
     expect(screen.getByTestId("shrine-detail-article-stub")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Googleマップで経路案内" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "経路を見る" })).toBeInTheDocument();
   });
 });

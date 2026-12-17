@@ -387,8 +387,8 @@ describe("ShrineFactSection", () => {
         expect(details).not.toHaveAttribute("open");
       }
       // 史料Aは説Aのカードに、史料Bは説Bのカードにある（節の下へのまとめはしない）
-      const cardA = screen.getByText("説A").closest("div[class*='rounded']") as HTMLElement;
-      const cardB = screen.getByText("説B").closest("div[class*='rounded']") as HTMLElement;
+      const cardA = screen.getByText("説A").closest("[data-testid='shrine-history-item']") as HTMLElement;
+      const cardB = screen.getByText("説B").closest("[data-testid='shrine-history-item']") as HTMLElement;
       expect(within(cardA).getByRole("link", { name: "史料A" })).toHaveAttribute("href", "https://example.com/a");
       expect(within(cardA).queryByText("史料B")).not.toBeInTheDocument();
       expect(within(cardB).getByText("史料B")).toBeInTheDocument();

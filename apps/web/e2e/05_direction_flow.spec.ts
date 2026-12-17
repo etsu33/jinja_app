@@ -286,7 +286,7 @@ test.describe("方位条件のWeb E2E", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/shrines\/508.*direction_position=hero/);
 
-    const routeLink = page.getByRole("link", { name: "Googleマップで経路案内" });
+    const routeLink = page.getByRole("link", { name: "経路を見る", exact: true });
     await expect(routeLink).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/dir\//);
     await routeLink.focus();
     const popupPromise = page.waitForEvent("popup");
@@ -319,7 +319,7 @@ test.describe("方位条件のWeb E2E", () => {
     await expect(page).toHaveURL(/\/shrines\/509.*direction_position=other/);
 
     const popupPromise = page.waitForEvent("popup");
-    await page.getByRole("link", { name: "Googleマップで経路案内" }).click();
+    await page.getByRole("link", { name: "経路を見る", exact: true }).click();
     const popup = await popupPromise;
     await popup.close();
     expect(captured.analyticsEvents.filter((event) => event.eventName === "direction_match_route_clicked")).toEqual([
@@ -339,7 +339,7 @@ test.describe("方位条件のWeb E2E", () => {
     expect(href).not.toContain("direction_position");
     await detailLink.click();
     const popupPromise = page.waitForEvent("popup");
-    await page.getByRole("link", { name: "Googleマップで経路案内" }).click();
+    await page.getByRole("link", { name: "経路を見る", exact: true }).click();
     const popup = await popupPromise;
     await popup.close();
     expect(captured.analyticsEvents.filter((event) => event.eventName === "direction_match_route_clicked")).toHaveLength(0);
