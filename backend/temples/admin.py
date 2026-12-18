@@ -4,7 +4,10 @@ from __future__ import annotations
 from django.apps import apps
 from django.contrib import admin, messages
 from django import forms
-from django.db import models
+from django.db import models, transaction
+from django.core.exceptions import ValidationError
+from common.storage_cleanup import schedule_stored_file_delete
+from temples.services.shrine_photo_processing import process_shrine_photo
 from django.utils.html import format_html
 from django.urls import reverse
 
@@ -13,6 +16,7 @@ from .models import (
     GoshuinImage,
     HistoryThemeAssignment,
     Shrine,
+    ShrinePhoto,
     ShrineDeity,
     ShrineGoriyakuAssignment,
     ShrineHistory,
@@ -493,3 +497,70 @@ _maybe_register("Shrine", ShrineAdmin)
 
 # Highlights have a separate admin module; existing registrations stay unchanged.
 from . import admin_highlights  # noqa: E402, F401, I001
+
+
+
+
+class ShrinePhotoForm(forms.ModelForm):
+    class Meta:
+        model = ShrinePhoto
+        fields = "__all__"
+        widgets = {"original": forms.FileInput}
+
+    def clean_original(self):
+        from rest_framework.exceptions import ValidationError as DRFValidationError
+        from temples.api.serializers.validators import validate_image_file
+        original = self.cleaned_data.get("original")
+        if original and "original" in self.changed_data:
+            try:
+                validate_image_file(original, allowed_ct={"image/jpeg", "image/png", "image/webp"}, allowed_formats={"JPEG", "PNG", "WEBP"}, max_bytes=20 * 1024 * 1024)
+            except DRFValidationError as exc:
+                raise forms.ValidationError(str(exc)) from exc
+        return original
+
+
+@admin.register(ShrinePhoto)
+class ShrinePhotoAdmin(admin.ModelAdmin):
+    form = ShrinePhotoForm
+    list_display = ("shrine", "subject", "rights_status", "publication_status", "is_representative")
+    list_filter = ("rights_status", "publication_status", "is_representative")
+    search_fields = ("shrine__name_jp", "subject", "creator")
+    readonly_fields = ("display_image", "width", "height")
+    actions = ("publish_photos", "unpublish_photos", "revoke_photos")
+
+    def save_model(self, request, obj, form, change):
+        if not change or "original" in form.changed_data:
+            old = ShrinePhoto.objects.get(pk=obj.pk) if change else None
+            process_shrine_photo(obj, old.display_image if old else None)
+            if old:
+                schedule_stored_file_delete(old.original)
+        if obj.rights_status == "revoked":
+            obj.publication_status = "unpublished"
+            schedule_stored_file_delete(obj.original)
+            schedule_stored_file_delete(obj.display_image)
+        super().save_model(request, obj, form, change)
+
+    @admin.action(description="公開する")
+    def publish_photos(self, request, queryset):
+        for photo in queryset:
+            photo.publication_status = "published"
+            try:
+                with transaction.atomic():
+                    photo.full_clean()
+                    photo.save(update_fields=["publication_status", "updated_at"])
+            except ValidationError as exc:
+                self.message_user(request, str(exc), messages.ERROR)
+
+    @admin.action(description="非公開にする")
+    def unpublish_photos(self, request, queryset):
+        queryset.update(publication_status="unpublished")
+
+    @admin.action(description="権利を取り消す")
+    def revoke_photos(self, request, queryset):
+        with transaction.atomic():
+            for photo in queryset.select_for_update():
+                photo.rights_status = "revoked"
+                photo.publication_status = "unpublished"
+                photo.save(update_fields=["rights_status", "publication_status", "updated_at"])
+                schedule_stored_file_delete(photo.original)
+                schedule_stored_file_delete(photo.display_image)

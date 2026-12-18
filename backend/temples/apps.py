@@ -61,6 +61,10 @@ class TemplesConfig(AppConfig):
             weak=False,
         )
 
+        from .signals import cleanup_deleted_shrine_photo_files
+
+        _post_delete.connect(cleanup_deleted_shrine_photo_files, sender=_apps.get_model("temples", "ShrinePhoto"), dispatch_uid="temples.cleanup_deleted_shrine_photo_files", weak=False)
+
         # CI/テストでシグナルを読みたくない場合は環境変数で無効化
         if os.getenv("TEMPLES_LOAD_SIGNALS", "1") != "1":
             return

@@ -492,6 +492,8 @@ RELEASE = os.getenv("RENDER_GIT_COMMIT", "local")
 
 # --- Storage ---
 STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "local")  # local / r2
+SHRINE_PHOTO_BUCKET = os.getenv("SHRINE_PHOTO_BUCKET", "")
+SHRINE_PHOTO_URL_TTL_SECONDS = int(os.getenv("SHRINE_PHOTO_URL_TTL_SECONDS", "600"))
 
 # 静的ファイルは STORAGE_BACKEND に関係なく WhiteNoise で配信する（start.sh の collectstatic が STATIC_ROOT に集める）。
 # Manifest 版は manifest が無いと {% static %} が例外になるので使わない。

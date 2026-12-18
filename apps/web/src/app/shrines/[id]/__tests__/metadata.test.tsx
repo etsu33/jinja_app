@@ -39,6 +39,11 @@ describe("/shrines/[id] generateMetadata", () => {
     vi.clearAllMocks();
   });
 
+  it("署名付き写真 URL を metadata に含めない", async () => {
+    getShrineDetailServerMock.mockResolvedValue({ id: 42, name_jp: "神社", address: "東京", histories: [], representative_photo: { url: "https://example.com/a?X-Amz-Signature=secret" } });
+    expect(JSON.stringify(await callGenerateMetadata("42"))).not.toContain("X-Amz");
+  });
+
   it("Shrine取得成功時、titleは {name_jp} | KAMI MUSUBI になる", async () => {
     getShrineDetailServerMock.mockResolvedValue({
       id: 42,

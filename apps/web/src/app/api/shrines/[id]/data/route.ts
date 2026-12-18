@@ -78,7 +78,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   if (!contentType.includes("application/json")) {
     return new NextResponse(bodyText, {
       status: upstream.status,
-      headers: { "Content-Type": contentType || "text/plain" },
+      headers: { "Content-Type": contentType || "text/plain", "Cache-Control": "private, no-store" },
     });
   }
 
@@ -95,5 +95,5 @@ export async function GET(req: NextRequest, ctx: Ctx) {
     return NextResponse.json(ERROR_INVALID_JSON, { status: 502 });
   }
 
-  return NextResponse.json(raw, { status: upstream.status });
+  return NextResponse.json(raw, { status: upstream.status, headers: { "Cache-Control": "private, no-store" } });
 }

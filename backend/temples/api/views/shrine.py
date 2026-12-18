@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from temples.models_photos import ShrinePhoto
 import math
 
 from drf_spectacular.utils import extend_schema, extend_schema_view
@@ -340,6 +341,7 @@ class ShrineViewSet(viewsets.ModelViewSet):
                 )
 
             qs = qs.prefetch_related(
+                Prefetch("photos", queryset=ShrinePhoto.objects.eligible_representative(), to_attr="eligible_photos"),
                 Prefetch(
                     "deities",
                     queryset=ShrineDeity.objects.filter(
@@ -381,7 +383,9 @@ class ShrineViewSet(viewsets.ModelViewSet):
             [instance.pk]
         )
         serializer = self.get_serializer(instance, context=context)
-        return Response(serializer.data)
+        response = Response(serializer.data)
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 
