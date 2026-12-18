@@ -8,14 +8,14 @@
 // origin (reused OriginSelector), birthdate, then calls the
 // Compass BFF and renders one of the backend's 5 fail-safe states plus
 // this component's own pre-submit states (birthdate/origin missing).
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import DetailSection from "@/components/shrine/DetailSection";
 import { trackSearchEvent } from "@/lib/analytics/searchEvents";
 import { requestCurrentPosition } from "@/lib/geo/currentPosition";
 import type { UserOrigin } from "../../../../../packages/shared/userOrigin";
 import { toOriginPayload } from "../../../../../packages/shared/userOrigin";
+import CompassEntryTracker from "./CompassEntryTracker";
 import CompassDirectionVisual from "./components/CompassDirectionVisual";
 import CompassOriginSummary from "./components/CompassOriginSummary";
 import CompassPurposeSelector from "./components/CompassPurposeSelector";
@@ -81,6 +81,10 @@ function formatBirthdate({ year, month, day }: BirthdateParts): string {
   return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
 }
 
+function subscribeNoop(): () => void {
+  return () => {};
+}
+
 function formatTargetMonth(date: Date): string {
   return `${date.getFullYear()}年${date.getMonth() + 1}月`;
 }
@@ -127,7 +131,8 @@ export default function CompassClient({
   isLoggedIn = false,
   onPersistBirthday,
 }: CompassClientProps = {}) {
-  const [now] = useState(() => new Date());
+  const targetMonthLabel = useSyncExternalStore(subscribeNoop, () => formatTargetMonth(new Date()), () => null);
+  const isHydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const [purpose, setPurpose] = useState<CompassPurpose | null>(null);
   const [birthdateParts, setBirthdateParts] = useState<BirthdateParts>(() => parseBirthdate(savedBirthday));
   const [origin, setOrigin] = useState<UserOrigin | null>(null);
@@ -142,8 +147,6 @@ export default function CompassClient({
   // Weekly側の失敗が既存Monthly Compassの表示を壊さないようにする。
   const [weeklyResult, setWeeklyResult] = useState<CompassWeeklyResponse | null>(null);
 
-  const searchParams = useSearchParams();
-  const entryTrackedRef = useRef(false);
   const birthdateEditedRef = useRef(false);
   // 連続送信時に、古いWeekly responseが新しいMonthly結果の下へ描画されるのを
   // 防ぐ世代カウンタ（purposeを変えて再送信した場合など）。
@@ -157,18 +160,6 @@ export default function CompassClient({
     setBirthdateParts(parseBirthdate(savedBirthday));
   }, [savedBirthday]);
 
-  useEffect(() => {
-    if (entryTrackedRef.current) return;
-    entryTrackedRef.current = true;
-
-    trackSearchEvent("compass_entry", {
-      referrer_source: searchParams.get("ref") === "home" ? "home" : "direct",
-    });
-    // Fires once for the actual Compass entry only -- entryTrackedRef guards
-    // against React re-render/StrictMode double-invocation the same way
-    // ShrineDetailViewTracker.tsx does for shrine_detail_view.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const trackCompassResult = (
     resultState: CompassResultState,
@@ -329,14 +320,17 @@ export default function CompassClient({
   const directionContext = result?.direction_context ?? null;
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-8">
+    <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-8" inert={!isHydrated} aria-busy={!isHydrated}>
       {/* DetailSection titles render as h2 (shared component, matches
           Concierge/Shrine Detail's existing outline); this page-level h1
           is sr-only so the visual heading stays exactly as designed while
           giving the document a correct heading hierarchy for screen readers
           (Phase 6 QA finding, docs/audit/compass-full-experience-qa.md). */}
+      <Suspense fallback={null}>
+        <CompassEntryTracker />
+      </Suspense>
       <h1 className="sr-only">今月の参拝コンパス</h1>
-      <DetailSection title="今月の参拝コンパス" variant="primary" right={formatTargetMonth(now)}>
+      <DetailSection title="今月の参拝コンパス" variant="primary" right={targetMonthLabel}>
         <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
           今月の流れと目的から、向かう方向と参拝候補を見つけます。
         </p>
