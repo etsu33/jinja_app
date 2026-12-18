@@ -4,9 +4,9 @@
 - SourceAdapter：本文（bytes）を RawFeature の一覧に変える最小のインターフェース。
 - GeoJsonAnnoAdapter：GeoJSON の FeatureCollection を解析する実装。
 
-国土地理院の配信属性（属性名・分類コード・地物ID・点の意味の判別方法）は
-公式仕様で確認できていない（UNVERIFIED）。このため GSI_ANNO_PROFILE_UNVERIFIED は
+GSI_ANNO_PROFILE_UNVERIFIED 作成時には配信属性は公式仕様で確認できていなかった。このため GSI_ANNO_PROFILE_UNVERIFIED は
 中身を空にしてあり、使おうとすると ProfileNotVerified になる。
+公式仕様で確かめた値は GSI_EXPERIMENTAL_ANNO_PROFILE_V1 に置く（座標参照系は未確認）。
 
 このモジュールは外部通信をしない。HTTP クライアントも持たない。
 """
@@ -51,6 +51,8 @@ class FieldProfile:
             （"FEATURE_LOCATION" または "TEXT_ANCHOR"）。
             ここにない値は、点の意味が確定できない（UNDETERMINED）として扱う。
         comparison_attrs: 重複をまとめるときに一致を確かめる属性名。
+        semantics_accept_int: 整数の意味属性を受け付けるか。
+        coordinate_reference_verified: 座標参照系が確認済みか。
     """
 
     profile_id: str
@@ -63,6 +65,8 @@ class FieldProfile:
     semantics_attr: Optional[str]
     semantics_map: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     comparison_attrs: tuple[str, ...] = ()
+    semantics_accept_int: bool = False
+    coordinate_reference_verified: bool = True
 
     def __post_init__(self) -> None:
         for name in self.semantics_map.values():
@@ -111,6 +115,27 @@ GSI_ANNO_PROFILE_UNVERIFIED = FieldProfile(
     semantics_attr=None,
     semantics_map=MappingProxyType({}),
     comparison_attrs=(),
+)
+
+
+# experimental_anno の公式仕様に基づく。charG と rID は未確認のため使わない。
+# 座標参照系は未確認で、全地物を HOLD 候補とする（判断台帳 76〜78 行）。
+GSI_EXPERIMENTAL_ANNO_PROFILE_V1 = FieldProfile(
+    profile_id="gsi-experimental-anno-dkgd-spec-v1.1",
+    verified=True,
+    is_synthetic=False,
+    class_attr="annoCtg",
+    shrine_class_values=frozenset({"建物（神社）"}),
+    text_attr="knj",
+    feature_id_attr=None,
+    semantics_attr="arrng",
+    semantics_map=MappingProxyType({
+        "3": SEMANTICS_FEATURE_LOCATION, "4": SEMANTICS_FEATURE_LOCATION,
+        "1": SEMANTICS_TEXT_ANCHOR, "2": SEMANTICS_TEXT_ANCHOR,
+    }),
+    comparison_attrs=("annoCtg", "knj", "arrng"),
+    semantics_accept_int=True,
+    coordinate_reference_verified=False,
 )
 
 
