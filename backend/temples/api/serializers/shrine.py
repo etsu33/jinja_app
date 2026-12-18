@@ -301,6 +301,20 @@ def build_highlight_detail_items(
     return items
 
 
+class RepresentativePhotoSerializer(serializers.Serializer):
+    url = serializers.URLField()
+    width = serializers.IntegerField(allow_null=True)
+    height = serializers.IntegerField(allow_null=True)
+    alt = serializers.CharField()
+    creator = serializers.CharField()
+    license_name = serializers.CharField()
+    license_url = serializers.URLField()
+    source_url = serializers.URLField()
+    attribution_text = serializers.CharField()
+    modification_note = serializers.CharField(allow_blank=True)
+    url_expires_in = serializers.IntegerField()
+
+
 class ShrineDetailSerializer(ShrineBaseSerializer):
     """Shrine Detail API専用。deities/historiesはtemples.services.evidence_gateの
     decide_detail_display_state()判定（"full"または"disputed"）を満たすものだけを
@@ -325,6 +339,7 @@ class ShrineDetailSerializer(ShrineBaseSerializer):
     histories = serializers.SerializerMethodField(read_only=True)
     highlights = serializers.SerializerMethodField(read_only=True)
     deity_collectives = serializers.SerializerMethodField(read_only=True)
+    representative_photo = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = Shrine
@@ -347,7 +362,36 @@ class ShrineDetailSerializer(ShrineBaseSerializer):
             "histories",
             "highlights",
             "deity_collectives",
+            "representative_photo",
         ]
+
+    @extend_schema_field(RepresentativePhotoSerializer(allow_null=True))
+    def get_representative_photo(self, obj):
+        from django.core.exceptions import ImproperlyConfigured
+        from temples.storage_photos import photo_url_ttl
+        photos = getattr(obj, "eligible_photos", None)
+        if photos is None:
+            photos = obj.photos.eligible_representative()[:1]
+        photo = next(iter(photos), None)
+        if photo is None:
+            return None
+        try:
+            url = photo.display_image.url
+        except (ImproperlyConfigured, ValueError):
+            return None
+        return {
+            "url": url,
+            "width": photo.width,
+            "height": photo.height,
+            "alt": photo.subject,
+            "creator": photo.creator,
+            "license_name": photo.license_name,
+            "license_url": photo.license_url,
+            "source_url": photo.source_url,
+            "attribution_text": photo.attribution_text,
+            "modification_note": photo.modification_note,
+            "url_expires_in": photo_url_ttl(),
+        }
 
     @extend_schema_field(ShrineDeitySerializer(many=True))
     def get_deities(self, obj):

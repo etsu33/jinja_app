@@ -1805,3 +1805,5 @@ from .models_highlights import (  # noqa: E402, F401, I001
     ShrineHighlightSource,
     ShrineHighlightTranslation,
 )
+
+from .models_photos import ShrinePhoto  # noqa: E402, F401

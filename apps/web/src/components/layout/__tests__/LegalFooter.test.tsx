@@ -48,8 +48,10 @@ describe("LegalFooter", () => {
     expect(footer).not.toBeNull();
     expect(footer?.className ?? "").not.toContain("sticky");
     expect(footer?.className ?? "").not.toContain("fixed");
-    // 面を持たせない（背景色を敷かない）
-    expect(footer?.className ?? "").not.toContain("bg-");
+    // Visual Direction v1 §10.2（2026-12-15）: フッターは奥に沈む暗い背景（濃紺）にする。
+    // 浮いた面・金などCTAより目立つ面は敷かない。
+    const bgClasses = (footer?.className ?? "").split(/\s+/).filter((c) => c.startsWith("bg-"));
+    expect(bgClasses).toEqual(["bg-[var(--kt-world-ground-deep)]"]);
   });
 
   it("375px幅でも横スクロールを生む固定幅を持たない", () => {

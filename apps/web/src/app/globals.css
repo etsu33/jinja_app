@@ -103,8 +103,8 @@
 
   /* Primary は restrained shrine-gold。明色塗りのため文字は暗色を反転色に使う。
      tokens.css の --kt-color-action-primary / -text と同値。 */
-  --primary: oklch(0.749 0.090 83.5); /* #c9a96a */
-  --primary-foreground: oklch(0.162 0.010 158.7); /* #0a0f0c */
+  --primary: oklch(0.743 0.087 79.9); /* #c9a66b Visual Direction v1 */
+  --primary-foreground: oklch(0.216 0.042 247.9); /* 金の上の深藍（--kt-world-ground と同じ色） */
 
   /* Secondary / muted / accent は「わずかに持ち上げた面」。金は使わない。 */
   --secondary: var(--kt-world-surface-elevated);
@@ -123,10 +123,10 @@
 
   /* フォーカスリングは「重要な操作に差す光」= gold。
      tokens.css の --kt-color-border-focus と同値。 */
-  --ring: oklch(0.749 0.090 83.5); /* #c9a96a */
+  --ring: oklch(0.743 0.087 79.9); /* #c9a66b Visual Direction v1 */
 
   /* chart-* は2026-09時点でComponentからの参照が無い（未使用）。値は据え置く。 */
-  --chart-1: oklch(0.749 0.090 83.5); /* gold   hue 84 */
+  --chart-1: oklch(0.743 0.087 79.9); /* gold   hue 80（#c9a66b） */
   --chart-2: oklch(0.716 0.069 137.6); /* cedar  hue 138 */
   --chart-3: oklch(0.735 0.097 25.2); /* clay   hue 25 */
   --chart-4: oklch(0.700 0.045 195.0); /* mist   hue 195 */
@@ -135,12 +135,12 @@
   /* Sidebar は card 面に揃える。 */
   --sidebar: var(--kt-world-surface);
   --sidebar-foreground: var(--kt-world-text-primary);
-  --sidebar-primary: oklch(0.749 0.090 83.5); /* #c9a96a */
-  --sidebar-primary-foreground: oklch(0.162 0.010 158.7); /* #0a0f0c */
+  --sidebar-primary: oklch(0.743 0.087 79.9); /* #c9a66b Visual Direction v1 */
+  --sidebar-primary-foreground: oklch(0.216 0.042 247.9); /* 金の上の深藍（--kt-world-ground と同じ色） */
   --sidebar-accent: var(--kt-color-surface-emphasis);
   --sidebar-accent-foreground: var(--kt-world-text-primary);
   --sidebar-border: var(--kt-world-border);
-  --sidebar-ring: oklch(0.749 0.090 83.5); /* #c9a96a */
+  --sidebar-ring: oklch(0.743 0.087 79.9); /* #c9a66b Visual Direction v1 */
 }
 
 /*
@@ -165,14 +165,13 @@ html.dark {
 /*
  * Home フレーム限定のヘッダー調整
  *
- * Home は本文が電話幅(27rem)の単一カラム構成であり、アプリバーだけが
- * 広い/明るいままだと構図が切れる。ただしヘッダーは Root Layout 側の
- * 共有要素であり、Page からは祖先にあたるため Page 側の値では制御できない。
+ * ヘッダーは Root Layout 側の共有要素であり、Page からは祖先にあたるため
+ * Page 側の値では制御できない。そこで「Homeの frame が存在するとき」だけに
+ * 限定して、ここで調整する。
  *
- * そこで「Homeの frame が存在するとき」だけに限定して、ここで調整する。
- * app/layout.tsx と HeaderAuthButtons.tsx は変更しないため、
- * Home 以外のページのヘッダーは一切変わらない（既定の
- * max-w-5xl / surface-default 背景 / gold のログインボタンのまま）。
+ * 2026-12-15（Visual Direction v1・MD-01）: ヘッダーに常設ナビを置いたため、
+ * Home でヘッダーを本文と同じ 27rem に狭める指定はやめた。ヘッダーの幅は
+ * 全画面で同じ（max-w-5xl）。本文の 27rem の単一カラムはそのまま。
  *
  * :has() 非対応の環境では既定の見た目で描画され、崩れではなく従来表示に留まる。
  * Tailwind の utility は @layer 内にあるため、非レイヤーの本ルールが優先される。
@@ -181,12 +180,12 @@ html.dark {
 /*
  * Home限定 Art Direction Layer — "Japanese Modern Classic / Luminous Path"
  *
- * ■ スコープの決定 (HOME_SCOPED_NAVY)
- * Stitchで確定したBase色 (Deep Ink Navy / Blue Black) は、Top画面だけに与える。
- * Global の --kt-color-background-base および shadcn --background は変更しない。
- * Web全体の正本は上記 Dark Forest (森影) のまま維持し、
- * apps/mobile/design/theme.ts の kamimusubiDark との実値一致も保つ。
- * これは Global Base Color の巻き戻しではなく、Home専用のArt Direction Layerである。
+ * ■ スコープ（経緯）
+ * 当初 (HOME_SCOPED_NAVY) は Navy の地を Top 画面だけに与え、Web 全体は
+ * Dark Forest のままとしていた。その後 App-wide Worldview Rollout で Navy が
+ * Web 全体の地になり、2026-12-15 からは Visual Direction v1 §10（ドライブの
+ * 母艦承認記録）の深藍（--kt-world-ground）が Web 全体の地である（styles/tokens.css）。
+ * --home-* は Home 配下の既存参照のための別名として残る。
  *
  * ■ 既存Tokenを上書きしない
  * ここで宣言するのは既存Semantic Tokenの再定義ではなく、Home専用の
@@ -248,15 +247,7 @@ body:has([data-app-frame="home"]) {
   --home-font-display: var(--kt-world-font-display);
 }
 
-/* 1) 幅と左右余白を本文カラムへ揃え、ブランドの左端を本文と一致させる。
-      上下余白は既定(p-3 = 0.75rem)のまま。 */
-body:has([data-app-frame="home"]) header nav {
-  max-width: 27rem;
-  padding-left: 1.25rem;
-  padding-right: 1.25rem;
-}
-
-/* 2) 全幅の明るい帯をやめ、地面と同色 + ヘアラインにしてカラム構図を切らない。
+/* 1) 全幅の明るい帯をやめ、地面と同色 + ヘアラインにしてカラム構図を切らない。
       地がNavyになったため、Headerも同じ地色に揃える。ここを既存の
       background-base のままにすると、stickyなHeaderと本文の間に
       Forest / Navy の境目が横一本に出てしまう。
@@ -266,7 +257,7 @@ body:has([data-app-frame="home"]) header {
   border-bottom: 1px solid var(--home-border);
 }
 
-/* 3) 未ログイン時のログインボタンはHomeでのみ静かな青い枠線にする。
+/* 2) 未ログイン時のログインボタンはHomeでのみ静かな青い枠線にする。
       Homeにはページ側の主CTA(相談をはじめる)があり、goldが二重になると
       「重要な操作にだけ光を差す」原則が崩れるため。
       href は buildLoginHref() が常に /auth/login 始まりを返す契約

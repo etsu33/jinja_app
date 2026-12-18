@@ -34,6 +34,9 @@ type Props = {
   // ✅ concierge 等で「操作」を消すためのスイッチ
   hideActions?: boolean;
 
+  // 本文側（見出しの面）に神社の題名を出すときは false にして、題名を1つにする（承認記録 §12 D2）。
+  showHeaderTitle?: boolean;
+
   ctx?: string | null;
   tid?: string | number | null;
   historyTheme?: string | null;
@@ -53,6 +56,7 @@ export default function ShrineDetailShell({
   saveAction = null,
   children,
   hideActions = false,
+  showHeaderTitle = true,
 
   shrineId = null,
   ctx = null,
@@ -73,8 +77,12 @@ export default function ShrineDetailShell({
         </div>
 
         <div className="min-w-0 flex-1 px-2 text-center">
-          <div className="truncate text-sm font-semibold text-[var(--kt-color-text-primary)]">{title}</div>
-          {subtitle ? <div className="truncate text-[11px] text-[var(--kt-color-text-muted)]">{subtitle}</div> : null}
+          {showHeaderTitle ? (
+            <>
+              <div className="truncate text-sm font-semibold text-[var(--kt-color-text-primary)]">{title}</div>
+              {subtitle ? <div className="truncate text-[11px] text-[var(--kt-color-text-muted)]">{subtitle}</div> : null}
+            </>
+          ) : null}
         </div>
 
         {/* 右側はレイアウト固定のため空 */}

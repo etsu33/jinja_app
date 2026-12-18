@@ -47,11 +47,22 @@ import ShrineJudgeSection from "@/components/shrine/detail/ShrineJudgeSection";
 import ShrineProposalSection from "@/components/shrine/detail/ShrineProposalSection";
 import ShrineReasonSection from "@/components/shrine/detail/ShrineReasonSection";
 import ShrineSupplementSection from "@/components/shrine/detail/ShrineSupplementSection";
-import ShrineFactSection from "@/components/shrine/detail/ShrineFactSection";
+import { ShrineDeityNames, ShrineHistoryPanel } from "@/components/shrine/detail/ShrineFactSection";
 import ShrineHighlightSection from "@/components/shrine/detail/ShrineHighlightSection";
 import { RecommendationMetaSection } from "@/components/shrine/detail/RecommendationMetaSection";
 import ShrineDetailHeroCard from "@/components/shrine/detail/ShrineDetailHeroCard";
 import DetailDisclosureBlock from "@/components/shrine/DetailDisclosureBlock";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  SHRINE_DETAIL_DEFAULT_TAB,
+  SHRINE_DETAIL_TAB_PANEL_ATTR,
+  SHRINE_DETAIL_TABS,
+  ShrineDetailTabsContext,
+  findShrineDetailTabFor,
+  isShrineDetailTabValue,
+  type ShrineDetailTabValue,
+} from "@/components/shrine/detail/shrineDetailTabsContext";
+import { MessageCircle } from "lucide-react";
 import { FAVORITE_LABELS } from "@/lib/ui/labels";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { buildLoginHref } from "@/lib/nav/login";
@@ -331,24 +342,56 @@ function PremiumUpgradePrompt({
   );
 }
 
-function ShrineDetailHeroHeader(props: { title: string; heroMeaningCopy?: string | null; address?: string | null }) {
-  const resolvedHeroMeaningCopy = props.heroMeaningCopy?.trim() || "今のあなたと静かに重なる神社です。";
+// 「ご縁」タブの最初に置く、この神社の意味（有効な個人の文脈があり、Premium のときだけ）。
+function ShrineDetailPersonalMeaningLead(props: {
+  heroMeaningCopy?: string | null;
+  hasPersonalContext: boolean;
+  isPremiumActive: boolean;
+}) {
+  const resolvedHeroMeaningCopy = props.heroMeaningCopy?.trim() || null;
+  if (!props.hasPersonalContext || !props.isPremiumActive || !resolvedHeroMeaningCopy) return null;
 
   return (
-    <section className="rounded-[var(--kt-radius-card)] border bg-[var(--kt-color-surface-default)] p-5 shadow-[var(--kt-shadow-medium)]">
-      <div className="space-y-2">
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--kt-color-text-primary)]">{props.title}</h1>
-
-        <p className="text-[11px] font-semibold tracking-[0.08em] text-[var(--kt-color-text-muted)]">この神社の意味</p>
-
-        <p className="text-[15px] leading-7 text-[var(--kt-color-text-primary)]">{resolvedHeroMeaningCopy}</p>
-
-        {props.address ? <p className="text-[11px] leading-5 text-[var(--kt-color-text-muted)]">{props.address}</p> : null}
-      </div>
-    </section>
+    <div className="space-y-2">
+      <p className="text-[11px] font-semibold tracking-[0.08em] text-[var(--kt-color-text-muted)]">この神社の意味</p>
+      <p className="text-[15px] leading-7 text-[var(--kt-color-text-primary)]">{resolvedHeroMeaningCopy}</p>
+    </div>
   );
 }
 
+// 有効な個人の文脈が無いときの「ご縁」タブ（承認記録 §12 D5。文言は承認済みのもの）。
+function ShrineDetailGoenEmptyState() {
+  return (
+    <div data-testid="shrine-detail-goen-empty" className="space-y-3 py-2">
+      <h2 className="font-[family-name:var(--kt-world-font-display)] text-xl font-semibold text-[var(--kt-color-text-primary)]">
+        神社とのご縁
+      </h2>
+      <p className="text-sm leading-7 text-[var(--kt-color-text-secondary)]">
+        相談を通じて、この神社との接点を探すことができます。
+      </p>
+      <Link
+        href="/concierge"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--kt-radius-panel)] bg-[var(--kt-color-action-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--kt-color-text-inverse)] hover:bg-[var(--kt-color-action-primary-hover)]"
+      >
+        相談する
+      </Link>
+    </div>
+  );
+}
+
+// 概要タブの1行（左に項目名、右に中身）。カードで囲まず、区切り線で並べる（承認記録 §12 D4）。
+function OverviewRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 border-t border-[var(--kt-color-border-default)] py-4 first:border-t-0 first:pt-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
+      <dt className="pt-1 text-sm font-semibold text-[var(--kt-color-action-primary)]">{label}</dt>
+      <dd className="min-w-0 text-sm leading-6 text-[var(--kt-color-text-secondary)]">{children}</dd>
+    </div>
+  );
+}
+
+function TabEmptyNote({ children }: { children: React.ReactNode }) {
+  return <p className="py-2 text-sm leading-6 text-[var(--kt-color-text-muted)]">{children}</p>;
+}
 
 function renderStateDeltaTagSentence(tags: string[] | undefined | null, emptyText: string) {
   if (!Array.isArray(tags) || tags.length === 0) {
@@ -411,12 +454,12 @@ function ShrineDetailStateDeltaSection({
 
   if (!isPremiumActive) {
     return (
-      <section className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-premium-border)] bg-amber-50/80 p-4">
+      <section className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-premium-border)] bg-[var(--kt-color-premium-surface)] p-4">
         <div className="space-y-2">
           <p className="text-xs font-semibold tracking-[0.08em] text-[var(--kt-color-premium-accent)]">前回との違い</p>
-          <p className="text-sm font-semibold leading-6 text-amber-950">Premiumでは、前回からの変化をこの神社選びとあわせて確認できます。</p>
+          <p className="text-sm font-semibold leading-6 text-[var(--kt-color-premium-accent)]">Premiumでは、前回からの変化をこの神社選びとあわせて確認できます。</p>
           <p className="text-xs leading-6 text-[var(--kt-color-text-secondary)]">今回強く出たテーマや、変わらず残っているテーマを見返せます。</p>
-          <Link href="/billing/upgrade?source=shrine_detail_state_delta&funnelStep=comparison_preview" className="inline-flex rounded-[var(--kt-radius-card)] bg-[var(--kt-color-premium-accent)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-inverse)] hover:bg-amber-800">
+          <Link href="/billing/upgrade?source=shrine_detail_state_delta&funnelStep=comparison_preview" className="inline-flex rounded-[var(--kt-radius-card)] bg-[var(--kt-color-premium-accent)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-inverse)] hover:opacity-90">
             前回との違いを見る
           </Link>
         </div>
@@ -436,8 +479,8 @@ function ShrineDetailStateDeltaSection({
         </div>
 
         {stateDelta.transitionNarrative?.summary ? (
-          <div className="rounded-[var(--kt-radius-card)] bg-emerald-50/60 p-3">
-            <p className="text-xs font-semibold text-emerald-700">前回から変わったこと</p>
+          <div className="rounded-[var(--kt-radius-card)] bg-[var(--kt-color-surface-elevated)] p-3">
+            <p className="text-xs font-semibold text-[var(--kt-color-text-muted)]">前回から変わったこと</p>
             <p className="mt-1 text-sm font-semibold leading-6 text-[var(--kt-color-text-primary)]">
               {stateDelta.transitionNarrative.title}
             </p>
@@ -446,7 +489,7 @@ function ShrineDetailStateDeltaSection({
         ) : null}
 
         {stateDelta.actionReflection ? (
-          <div className="rounded-[var(--kt-radius-card)] bg-amber-50/70 p-3">
+          <div className="rounded-[var(--kt-radius-card)] bg-[var(--kt-color-premium-surface)] p-3">
             <p className="text-xs font-semibold text-[var(--kt-color-premium-accent)]">前回の行動</p>
             <p className="mt-1 text-sm font-semibold leading-6 text-[var(--kt-color-text-primary)]">{stateDelta.actionReflection.title}</p>
             <p className="mt-2 text-sm leading-6 text-[var(--kt-color-text-secondary)]">{stateDelta.actionReflection.summary}</p>
@@ -491,6 +534,7 @@ function ShrineDetailStateDeltaSection({
 export default function ShrineDetailArticle({
   cardProps,
   heroImageUrl,
+  representativePhoto = null,
   heroMeaningCopy,
   benefitLabels,
   tags: _tags = [],
@@ -511,14 +555,17 @@ export default function ShrineDetailArticle({
   recommendationInstanceId = null,
   meaningPayloadSource = "fallback",
   saveActionNode,
+  routeActionNode = null,
   actionState,
   directionSupportCopy = null,
   factSection = null,
   highlightSection = null,
   guestMode,
+  hasPersonalContext,
 }: {
   cardProps: ShrineCardAdapterProps;
   heroImageUrl?: string | null;
+  representativePhoto?: import("@/lib/api/types").RepresentativePhoto | null;
   heroMeaningCopy?: string | null;
   benefitLabels: string[];
   tags?: ShrineTag[];
@@ -546,6 +593,8 @@ export default function ShrineDetailArticle({
   recommendationInstanceId?: string | null;
   meaningPayloadSource?: "v2" | "fallback";
   saveActionNode?: React.ReactNode;
+  // 経路を開くリンク（page 側で GoogleMapRouteLink を作って渡す）。見出しの面のすぐ下に置く（§12 D2）。
+  routeActionNode?: React.ReactNode;
   actionState?: "none" | "detail_viewed" | "saved" | "route_opened" | "visited" | "reflected" | null;
   directionSupportCopy?: string | null;
   factSection?: DetailFactSection | null;
@@ -553,15 +602,17 @@ export default function ShrineDetailArticle({
   // SSR-resolved auth context (true = anonymous / no valid session). Passed to
   // the Premium CTA so an authenticated Free user is not shown the login CTA.
   guestMode?: boolean;
+  hasPersonalContext?: boolean;
 }) {
+
+  // Keep direct component consumers backward-compatible; the shrine page passes
+  // the authoritative false value for ordinary/compass detail views.
+  const personalContextEnabled = hasPersonalContext !== false;
 
   const hasLayeredSections = freeDisplaySections.length > 0 || premiumDisplaySections.length > 0;
   const freeSections = hasLayeredSections ? freeDisplaySections.map((item) => item.section) : sections;
   const premiumSections = premiumDisplaySections.map((item) => item.section);
-  const hasFreeSections = freeSections.length > 0;
   const hasPremiumSections = premiumSections.length > 0;
-  const hasSections = hasFreeSections || (isPremiumActive && hasPremiumSections);
-
   const accessLevel = resolveAccessLevel(
     {
       plan: isPremiumActive ? "premium" : "free",
@@ -592,16 +643,38 @@ export default function ShrineDetailArticle({
     (t) => t.type === "benefit" && (t.confidence === "high" || t.confidence === "mid"),
   );
 
-  const benefitSummary =
+  // 承認記録 §12 D6・補足判断：登録済みで公開対象のご利益は、推薦の文脈に関係なく概要タブにすべて出す
+  // （件数の上限や「など」での省略はしない）。どのご利益を出すかの選び方は今までどおり。
+  const benefitChipLabels =
     benefitTagObjs.length > 0
-      ? benefitTagObjs
-          .map((t) => t.label)
-          .filter(Boolean)
-          .slice(0, 2)
-          .join(" / ")
-      : benefitLabels.length > 0
-        ? benefitLabels.slice(0, 2).join(" / ")
-        : "準備中";
+      ? benefitTagObjs.map((t) => ({ key: String(t.id), label: t.label })).filter((t) => Boolean(t.label))
+      : benefitLabels.map((label) => ({ key: label, label }));
+
+  // 4タブ（§12 D1）。最初は概要。個人向けの表示の計測（card_view）は、ご縁タブを開いて
+  // 実際に見えたときだけ送る（計測される表示と見えている DOM を一致させる）。
+  const [activeTab, setActiveTab] = useState<ShrineDetailTabValue>(SHRINE_DETAIL_DEFAULT_TAB);
+  const [goenTabOpened, setGoenTabOpened] = useState(false);
+  const selectTab = React.useCallback((value: ShrineDetailTabValue) => {
+    setActiveTab(value);
+    if (value === "goen") setGoenTabOpened(true);
+  }, []);
+  const tabsContextValue = useMemo(() => ({ activeTab, selectTab }), [activeTab, selectTab]);
+  const [questionOpen, setQuestionOpen] = useState(false);
+
+  // #id 付きで開いたとき（由緒・歴史や見どころへの直リンク）は、その行き先のタブを開く。
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.hash) return;
+    let targetId = "";
+    try {
+      targetId = decodeURIComponent(window.location.hash.slice(1));
+    } catch {
+      return;
+    }
+    const targetTab = findShrineDetailTabFor(document.getElementById(targetId));
+    if (!targetTab || targetTab === SHRINE_DETAIL_DEFAULT_TAB) return;
+    selectTab(targetTab);
+    window.requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView({ block: "start" }));
+  }, [selectTab]);
 
   const [favoriteNoticeState, setFavoriteNoticeState] = useState<"saved" | "removed" | null>(null);
   const [visitSubmitting, setVisitSubmitting] = useState(false);
@@ -644,8 +717,10 @@ export default function ShrineDetailArticle({
     };
   }, [cardProps.shrineId]);
 
+  const personalCardsVisible = personalContextEnabled && goenTabOpened;
+
   useEffect(() => {
-    if (hasContextReasonSections) {
+    if (personalCardsVisible && hasContextReasonSections) {
       trackShrineDetailCardView({
         cardId: "context_reason",
         accessLevel,
@@ -658,7 +733,7 @@ export default function ShrineDetailArticle({
       });
     }
 
-    freeMeaningBlockCardIds.forEach((cardId) => {
+    if (personalCardsVisible) freeMeaningBlockCardIds.forEach((cardId) => {
       trackShrineDetailCardView({
         cardId,
         accessLevel,
@@ -671,7 +746,7 @@ export default function ShrineDetailArticle({
       });
     });
 
-    if (hasPremiumSections) {
+    if (personalCardsVisible && hasPremiumSections) {
       trackShrineDetailCardView({
         cardId: "personal_meaning",
         accessLevel,
@@ -684,7 +759,7 @@ export default function ShrineDetailArticle({
       });
     }
 
-    premiumMeaningBlockCardIds.forEach((cardId) => {
+    if (personalCardsVisible) premiumMeaningBlockCardIds.forEach((cardId) => {
       trackShrineDetailCardView({
         cardId,
         accessLevel,
@@ -710,7 +785,7 @@ export default function ShrineDetailArticle({
       });
     }
 
-    if (recommendationMeta?.rankTitle && recommendationMeta?.rankBody) {
+    if (personalCardsVisible && recommendationMeta?.rankTitle && recommendationMeta?.rankBody) {
       const recommendationMetaEvent = shrineDetailCardViewEvent(recommendationMetaVisibility);
       const recommendationMetaKey = shrineDetailCardViewKey({
         event: recommendationMetaEvent,
@@ -737,7 +812,7 @@ export default function ShrineDetailArticle({
       }
     }
 
-    if (stateDelta && previousComparisonVisibility !== "hidden") {
+    if (personalCardsVisible && stateDelta && previousComparisonVisibility !== "hidden") {
       const previousComparisonEvent = shrineDetailCardViewEvent(previousComparisonVisibility);
       const previousComparisonKey = shrineDetailCardViewKey({
         event: previousComparisonEvent,
@@ -783,6 +858,7 @@ export default function ShrineDetailArticle({
     resolvedSaveActionNode,
     savedRecordVisibility,
     stateDelta,
+    personalCardsVisible,
     historyTheme,
   ]);
 
@@ -796,220 +872,313 @@ export default function ShrineDetailArticle({
   // ShrineDetailStateDeltaSection only if actionState is "visited" or "reflected"
   const showStateDeltaSection = showAfterVisitCopy;
 
-  return (
-    <article className="space-y-4">
-      <section className="space-y-5">
-        <ShrineDetailHeroHeader
-          title={cardProps.title}
-          heroMeaningCopy={isPremiumActive ? heroMeaningCopy : "今のあなたと静かに重なる神社です。"}
-          address={cardProps.address ?? null}
+  const deities = factSection?.deities ?? [];
+  const histories = factSection?.histories ?? [];
+  const hasHighlights = (highlightSection?.items.length ?? 0) > 0;
+  const address = cardProps.address?.trim() || null;
+
+  const visitBlock = (
+    <div className="space-y-2">
+      {hasVisitHistory ? (
+        <div className="rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-status-success-border)] bg-[var(--kt-color-status-success-surface)] p-3">
+          <p className="text-sm font-semibold text-[var(--kt-color-status-success)]">参拝を記録しました</p>
+          <p className="mt-1 text-xs text-[var(--kt-color-text-secondary)]">次回の相談で、前回の行動として振り返れます。</p>
+        </div>
+      ) : (
+        <p className="text-xs leading-5 text-[var(--kt-color-text-muted)]">参拝後に記録できます</p>
+      )}
+
+      {hasVisitHistory ? (
+        <ShrineReflectionPrompt
+          shrineId={cardProps.shrineId}
+          historyTheme={historyTheme}
+          threadId={tid != null ? String(tid) : null}
+          ctx={ctx}
+          accessLevel={accessLevel}
+          analyticsProvenance={analyticsProvenance}
+          recommendationInstanceId={recommendationInstanceId}
         />
-        <ShrineDetailHeroCard title={cardProps.title} imageUrl={heroImageUrl} />
-        {directionSupportCopy ? (
-          <div className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] px-4 py-3">
-            <p className="text-xs leading-5 text-[var(--kt-color-text-muted)]">{directionSupportCopy}</p>
-          </div>
+      ) : null}
+
+      {visitError ? (
+        <div className="rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-status-error)] bg-[var(--kt-color-surface-default)] p-3">
+          <p className="text-sm font-semibold text-[var(--kt-color-status-error)]">参拝記録に失敗しました</p>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  const visitButton = !hasVisitHistory ? (
+    <button
+      type="button"
+      disabled={visitSubmitting}
+      onClick={async () => {
+        if (visitSubmittingRef.current) return;
+        visitSubmittingRef.current = true;
+        setVisitSubmitting(true);
+        setVisitError(false);
+        try {
+          await addVisit(cardProps.shrineId, tid);
+          // PR-C (docs/analytics/compass-analytics-contract.md):
+          // only "compass" is distinguished; concierge/map/direct
+          // keep the existing "shrine_detail" value unchanged.
+          trackSearchEvent("visit_done", {
+            source: ctx === "compass" ? "compass" : "shrine_detail",
+            shrineId: cardProps.shrineId,
+            threadId: tid != null ? String(tid) : undefined,
+            historyTheme: historyTheme ?? undefined,
+            accessLevel,
+            mode: ctx === "concierge" ? "need" : undefined,
+            recommendationInstanceId,
+            ...(analyticsProvenance ? recommendationAnalyticsProperties(analyticsProvenance) : {}),
+          });
+          const now = new Date().toISOString();
+          setVisitSummary((current) => ({
+            visitCount: current.visitCount + 1,
+            latestVisitedAt: now,
+          }));
+        } catch {
+          setVisitError(true);
+        } finally {
+          visitSubmittingRef.current = false;
+          setVisitSubmitting(false);
+        }
+      }}
+      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-border-strong)] bg-transparent px-4 py-2.5 text-sm font-semibold text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-background-subtle)] disabled:opacity-60"
+    >
+      {visitSubmitting ? "記録中..." : "参拝しました"}
+    </button>
+  ) : null;
+
+  const heroActions =
+    routeActionNode || resolvedSaveActionNode ? (
+      <div className="space-y-2">
+        <div className="flex items-stretch gap-2">
+          {routeActionNode ? <div className="min-w-0 flex-[2]">{routeActionNode}</div> : null}
+          {resolvedSaveActionNode ? (
+            <div className={routeActionNode ? "w-11 shrink-0 sm:w-auto sm:flex-1" : "w-full"}>{resolvedSaveActionNode}</div>
+          ) : null}
+        </div>
+
+        {resolvedSaveActionNode ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-[var(--kt-color-text-muted)]">
+            <span>お気に入りから見返せます</span>
+            <Link href="/favorites" className="font-semibold text-[var(--kt-color-saved-text)] hover:underline">
+              保存した神社を見る
+            </Link>
+          </p>
         ) : null}
-        {showStateDeltaSection ? (
-          <ShrineDetailStateDeltaSection stateDelta={stateDelta} isPremiumActive={isPremiumActive} />
+
+        {favoriteNoticeState === "saved" ? (
+          <p className="text-xs font-semibold text-[var(--kt-color-saved-text)]">{FAVORITE_LABELS.saved}</p>
         ) : null}
-        {/* 参拝後文言 (after-visit copy) */}
+
+        {favoriteNoticeState === "removed" ? (
+          <p className="text-xs font-semibold text-[var(--kt-color-text-secondary)]">{FAVORITE_LABELS.removed}</p>
+        ) : null}
+      </div>
+    ) : null;
+
+  return (
+    <article className="space-y-5">
+      {/* 見出しの面：題名はここだけ。経路とお気に入りはすぐ下（承認記録 §12 D2・D3）。 */}
+      <ShrineDetailHeroCard title={cardProps.title} address={address} imageUrl={heroImageUrl} photo={representativePhoto} actions={heroActions} />
+
+      {directionSupportCopy ? (
+        <div className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] px-4 py-3">
+          <p className="text-xs leading-5 text-[var(--kt-color-text-muted)]">{directionSupportCopy}</p>
+        </div>
+      ) : null}
+
+      <ShrineDetailTabsContext.Provider value={tabsContextValue}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => {
+            if (isShrineDetailTabValue(value)) selectTab(value);
+          }}
+          className="gap-0"
+        >
+          <TabsList className="h-auto w-full justify-between rounded-none border-b border-[var(--kt-color-border-default)] bg-transparent p-0 text-[var(--kt-color-text-muted)]">
+            {SHRINE_DETAIL_TABS.map((tab) => (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                className="relative h-auto min-h-[44px] flex-1 rounded-none border-0 border-b-2 border-transparent bg-transparent px-1 py-2.5 text-sm font-semibold text-[var(--kt-color-text-muted)] shadow-none hover:text-[var(--kt-color-text-secondary)] focus-visible:ring-2 focus-visible:ring-[var(--kt-color-action-primary)] data-[state=active]:border-[var(--kt-color-action-primary)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--kt-color-action-primary)] data-[state=active]:shadow-none dark:text-[var(--kt-color-text-muted)] dark:data-[state=active]:border-[var(--kt-color-action-primary)] dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-[var(--kt-color-action-primary)] sm:text-base"
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          {/* 開いていないタブも DOM に残し（forceMount）、hidden 属性で隠す。由緒・歴史と見どころの
+              間の #id リンクの行き先を失わないため。隠れている間は IntersectionObserver も反応しない。 */}
+          <TabsContent
+            value="overview"
+            forceMount
+            {...{ [SHRINE_DETAIL_TAB_PANEL_ATTR]: "overview" }}
+            hidden={activeTab !== "overview"}
+            className="pt-4"
+          >
+            <dl>
+              {deities.length > 0 ? (
+                <OverviewRow label="御祭神">
+                  <ShrineDeityNames deities={deities} />
+                </OverviewRow>
+              ) : null}
+
+              {address ? (
+                <OverviewRow label="所在地">
+                  <p className="text-[var(--kt-color-text-primary)]">{address}</p>
+                </OverviewRow>
+              ) : null}
+
+              <OverviewRow label="ご利益">
+                {benefitChipLabels.length > 0 ? (
+                  <ul className="flex flex-wrap gap-2">
+                    {benefitChipLabels.map((benefit) => (
+                      <li
+                        key={benefit.key}
+                        className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-[var(--kt-color-background-subtle)] px-3 py-1 text-sm text-[var(--kt-color-text-secondary)]"
+                      >
+                        {benefit.label}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[var(--kt-color-text-muted)]">ご利益情報は準備中です。</p>
+                )}
+              </OverviewRow>
+
+              {showGoshuinSection ? (
+                <div id="goshuins" className="scroll-mt-24">
+                  <OverviewRow label="公開御朱印">
+                    <PublicGoshuinSection
+                      variant="plain"
+                      items={publicGoshuinsPreview}
+                      addGoshuinHref={addGoshuinHref}
+                      sendingLabel={undefined}
+                      limit={3}
+                      seeAllHref={publicGoshuinsViewAllHref ? publicGoshuinsViewAllHref : null}
+                      seeAllLabel="すべて見る"
+                    />
+                  </OverviewRow>
+                </div>
+              ) : null}
+            </dl>
+          </TabsContent>
+
+          <TabsContent
+            value="history"
+            forceMount
+            {...{ [SHRINE_DETAIL_TAB_PANEL_ATTR]: "history" }}
+            hidden={activeTab !== "history"}
+            className="pt-5"
+          >
+            {histories.length > 0 ? (
+              <ShrineHistoryPanel histories={histories} shrineId={highlightShrineId} />
+            ) : (
+              <TabEmptyNote>由緒・歴史の情報は準備中です。</TabEmptyNote>
+            )}
+          </TabsContent>
+
+          <TabsContent
+            value="highlights"
+            forceMount
+            {...{ [SHRINE_DETAIL_TAB_PANEL_ATTR]: "highlights" }}
+            hidden={activeTab !== "highlights"}
+            className="pt-5"
+          >
+            {highlightSection && hasHighlights ? (
+              <ShrineHighlightSection section={highlightSection} shrineId={highlightShrineId} variant="plain" />
+            ) : (
+              <TabEmptyNote>見どころの情報は準備中です。</TabEmptyNote>
+            )}
+          </TabsContent>
+
+          <TabsContent
+            value="goen"
+            forceMount
+            {...{ [SHRINE_DETAIL_TAB_PANEL_ATTR]: "goen" }}
+            hidden={activeTab !== "goen"}
+            className="space-y-6 pt-5"
+          >
+            {personalContextEnabled ? (
+              <>
+                <ShrineDetailPersonalMeaningLead
+                  heroMeaningCopy={heroMeaningCopy}
+                  hasPersonalContext={personalContextEnabled}
+                  isPremiumActive={isPremiumActive}
+                />
+
+                {showStateDeltaSection ? (
+                  <ShrineDetailStateDeltaSection stateDelta={stateDelta} isPremiumActive={isPremiumActive} />
+                ) : null}
+
+                {hasContextReasonSections ? <ShrineDetailSections sections={contextReasonSections} /> : null}
+
+                {personalMeaningVisibility === "visible" && hasPremiumSections ? (
+                  <ShrineDetailSections sections={premiumSections} />
+                ) : null}
+
+                {personalMeaningVisibility === "teaser" && hasPremiumSections ? (
+                  <PremiumUpgradePrompt
+                    shrineId={cardProps.shrineId}
+                    ctx={ctx}
+                    tid={tid}
+                    historyTheme={historyTheme}
+                    gatedSemanticCardIds={premiumMeaningBlockCardIds}
+                    guestMode={guestMode}
+                  />
+                ) : null}
+
+                {/* recommendation_meta（PR-N3b）: Meaning のあとに弱い階層で置く。描画条件は
+                    recommendation_meta の card_view と同じ（rankTitle && rankBody）。 */}
+                {recommendationMeta?.rankTitle && recommendationMeta?.rankBody ? (
+                  <RecommendationMetaSection recommendationMeta={recommendationMeta} />
+                ) : null}
+
+                {!hasContextReasonSections && !hasPremiumSections ? <ShrineDetailGoenEmptyState /> : null}
+              </>
+            ) : (
+              <ShrineDetailGoenEmptyState />
+            )}
+          </TabsContent>
+        </Tabs>
+      </ShrineDetailTabsContext.Provider>
+
+      {/* タブの外の共通の操作：神社への質問と参拝の記録（承認記録 §12 D7）。 */}
+      <section aria-label="この神社への操作" className="space-y-3 border-t border-[var(--kt-color-border-default)] pt-5">
         {showAfterVisitCopy ? (
-          <div className="rounded-[var(--kt-radius-card)] border border-emerald-200 bg-[var(--kt-color-surface-default)] p-3 mt-2">
-            <p className="text-sm font-semibold text-emerald-700">参拝お疲れさまでした</p>
+          <div className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-status-success-border)] bg-[var(--kt-color-surface-default)] p-3">
+            <p className="text-sm font-semibold text-[var(--kt-color-status-success)]">参拝お疲れさまでした</p>
             <p className="mt-1 text-xs text-[var(--kt-color-text-secondary)]">
               あなたの参拝が記録されました。次回の相談で前回の行動として振り返ることができます。
             </p>
           </div>
         ) : null}
-      </section>
 
-      {/* 神社Fact（祭神・由緒・歴史）。PR-G3: Fact -> Interpretation の順で読ませるため
-          Hero直後・解釈レイヤーの前に置く。Interpretation/Recommendation/Actionとは
-          独立した表示責務で、Fact は spine としてカード表示を維持する（Fact/Meaning境界）。
-          Premium gatingの対象にせず、Knowledge未登録（deities/historiesとも空）ならnullで非表示。 */}
-      {factSection ? <ShrineFactSection section={factSection} shrineId={highlightShrineId} /> : null}
-
-      {/* 見どころ（Highlights PR-5）。Fact（由緒・歴史）のすぐ下・解釈レイヤーの前に置き、
-          読んだ話を境内のどこで確かめられるかを示す。Fact と同じく Premium で隠さない。
-          由緒・歴史が無い神社でも、見どころがあれば単独で表示する。 */}
-      {highlightSection ? <ShrineHighlightSection section={highlightSection} shrineId={highlightShrineId} /> : null}
-
-      {hasContextReasonSections ? <ShrineDetailSections sections={contextReasonSections} /> : null}
-
-      {personalMeaningVisibility === "visible" && hasPremiumSections ? (
-        <ShrineDetailSections sections={premiumSections} />
-      ) : null}
-
-      {personalMeaningVisibility === "teaser" && hasPremiumSections ? (
-        <PremiumUpgradePrompt
-          shrineId={cardProps.shrineId}
-          ctx={ctx}
-          tid={tid}
-          historyTheme={historyTheme}
-          gatedSemanticCardIds={premiumMeaningBlockCardIds}
-          guestMode={guestMode}
-        />
-      ) : null}
-
-      {/* recommendation_meta（PR-N3b）: なぜこの順位/推薦位置なのかの補足。
-          Meaning のあと・Evidence / supporting-detail 領域に、弱い階層で表示する
-          （Meaning body でも Fact でも Premium seam でもない）。描画条件は既存の
-          recommendation_meta analytics event と同じ（rankTitle && rankBody）にして、
-          計測される exposure が常に visible DOM と一致するようにする。event/CardId/
-          payload は不変。 */}
-      {recommendationMeta?.rankTitle && recommendationMeta?.rankBody ? (
-        <RecommendationMetaSection recommendationMeta={recommendationMeta} />
-      ) : null}
-
-      {/* Deep Dive Q&A。readiness/Fact選択/Source選択はすべてBackend Authority
-          (POST /api/deep-dive/ask/)。Frontend側でreadinessを先読みして表示可否を
-          判断しない(質問してみるまでnot_readyかどうかは分からない扱いにする)ため、
-          factSectionの有無に関わらず常に表示する。 */}
-      <ShrineDeepDivePrompt shrineId={cardProps.shrineId} />
-
-      {resolvedSaveActionNode ? (
-        <section className="pt-4">
-          <div className="overflow-hidden rounded-[var(--kt-radius-card)] border border-emerald-200 bg-[var(--kt-color-surface-default)]">
-            <div className="space-y-2 p-4">
-              {resolvedSaveActionNode}
-              <p className="text-xs leading-5 text-[var(--kt-color-text-secondary)]">あとで記録から見返せます</p>
-              <Link
-                href="/favorites"
-                className="inline-flex items-center text-sm font-semibold text-emerald-700 hover:underline"
-              >
-                保存した神社を見る
-              </Link>
-
-              {favoriteNoticeState === "saved" ? (
-                <p className="text-xs font-semibold text-[var(--kt-color-saved-text)]">{FAVORITE_LABELS.saved}</p>
-              ) : null}
-
-              {favoriteNoticeState === "removed" ? (
-                <p className="text-xs font-semibold text-[var(--kt-color-text-secondary)]">{FAVORITE_LABELS.removed}</p>
-              ) : null}
-            </div>
-
-            <div className="border-t border-[var(--kt-color-border-default)] p-4">
-              <div className="space-y-2">
-                {hasVisitHistory ? (
-                  <div className="rounded-[var(--kt-radius-panel)] border border-emerald-200 bg-emerald-50/70 p-3">
-                    <p className="text-sm font-semibold text-emerald-700">参拝を記録しました</p>
-                    <p className="mt-1 text-xs text-[var(--kt-color-text-secondary)]">次回の相談で、前回の行動として振り返れます。</p>
-                  </div>
-                ) : (
-                  <p className="text-xs leading-5 text-[var(--kt-color-text-muted)]">参拝後に記録できます</p>
-                )}
-
-                {hasVisitHistory ? (
-                  <ShrineReflectionPrompt
-                    shrineId={cardProps.shrineId}
-                    historyTheme={historyTheme}
-                    threadId={tid != null ? String(tid) : null}
-                    ctx={ctx}
-                    accessLevel={accessLevel}
-                    analyticsProvenance={analyticsProvenance}
-                    recommendationInstanceId={recommendationInstanceId}
-                  />
-                ) : null}
-
-                {visitError ? (
-                  <div className="rounded-[var(--kt-radius-panel)] border border-rose-200 bg-[var(--kt-color-surface-default)] p-3">
-                    <p className="text-sm font-semibold text-rose-700">参拝記録に失敗しました</p>
-                  </div>
-                ) : null}
-
-                {!hasVisitHistory ? (
-                  <button
-                    type="button"
-                    disabled={visitSubmitting}
-                    onClick={async () => {
-                      if (visitSubmittingRef.current) return;
-                      visitSubmittingRef.current = true;
-                      setVisitSubmitting(true);
-                      setVisitError(false);
-                      try {
-                        await addVisit(cardProps.shrineId, tid);
-                        // PR-C (docs/analytics/compass-analytics-contract.md):
-                        // only "compass" is distinguished; concierge/map/direct
-                        // keep the existing "shrine_detail" value unchanged.
-                        trackSearchEvent("visit_done", {
-                          source: ctx === "compass" ? "compass" : "shrine_detail",
-                          shrineId: cardProps.shrineId,
-                          threadId: tid != null ? String(tid) : undefined,
-                          historyTheme: historyTheme ?? undefined,
-                          accessLevel,
-                          mode: ctx === "concierge" ? "need" : undefined,
-                          recommendationInstanceId,
-                          ...(analyticsProvenance ? recommendationAnalyticsProperties(analyticsProvenance) : {}),
-                        });
-                        const now = new Date().toISOString();
-                        setVisitSummary((current) => ({
-                          visitCount: current.visitCount + 1,
-                          latestVisitedAt: now,
-                        }));
-                      } catch {
-                        setVisitError(true);
-                      } finally {
-                        visitSubmittingRef.current = false;
-                        setVisitSubmitting(false);
-                      }
-                    }}
-                    className="w-full rounded-[var(--kt-radius-card)] border border-emerald-200 bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
-                  >
-                    {visitSubmitting ? "記録中..." : "参拝しました"}
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {showGoshuinSection ? (
-        <section id="goshuins">
-          <PublicGoshuinSection
-            items={publicGoshuinsPreview}
-            addGoshuinHref={addGoshuinHref}
-            sendingLabel={undefined}
-            limit={3}
-            seeAllHref={publicGoshuinsViewAllHref ? publicGoshuinsViewAllHref : null}
-            seeAllLabel="すべて見る"
-          />
-        </section>
-      ) : null}
-
-      {!hasSections ? (
-        <div className="space-y-2">
-          <DetailDisclosureBlock title="ご利益" summary={benefitSummary} defaultOpen={false}>
-            {benefitTagObjs.length ? (
-              <div className="flex flex-wrap gap-1">
-                {benefitTagObjs.map((t) => (
-                  <span
-                    key={t.id}
-                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700"
-                  >
-                    {t.label}
-                  </span>
-                ))}
-              </div>
-            ) : benefitLabels.length ? (
-              <div className="flex flex-wrap gap-1">
-                {benefitLabels.map((label) => (
-                  <span
-                    key={label}
-                    className="inline-flex items-center rounded-[var(--kt-radius-pill)] bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700"
-                  >
-                    {label}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-[var(--kt-color-text-muted)]">ご利益情報は準備中です。</p>
-            )}
-          </DetailDisclosureBlock>
+        <div className={visitButton ? "grid gap-2 sm:grid-cols-2" : "grid gap-2"}>
+          <button
+            type="button"
+            aria-expanded={questionOpen}
+            aria-controls="shrine-detail-question"
+            onClick={() => setQuestionOpen((open) => !open)}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-border-strong)] bg-transparent px-4 py-2.5 text-sm font-semibold text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-background-subtle)]"
+          >
+            <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
+            この神社について質問する
+          </button>
+          {visitButton}
         </div>
-      ) : null}
+
+        {/* Deep Dive Q&A。readiness/Fact選択/Source選択はすべてBackend Authority
+            (POST /api/deep-dive/ask/)。表示可否を先読みしない。 */}
+        <div id="shrine-detail-question" hidden={!questionOpen}>
+          {questionOpen ? <ShrineDeepDivePrompt shrineId={cardProps.shrineId} /> : null}
+        </div>
+
+        {visitBlock}
+      </section>
     </article>
   );
 }

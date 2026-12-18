@@ -28,12 +28,12 @@ export function HeaderAuthButtons() {
   }, [pathname, sp, locale]);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5 md:gap-2">
       <Link
         href={copy.accountHref}
         // ナビゲーションは静かに保つ。goldは各ページの主アクションのために温存し、
         // 全ページ常設のヘッダーリンクがCTA階層の最上位を占めないようにする。
-        className="rounded-md border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-3 py-2 text-xs font-medium text-[var(--kt-color-text-secondary)]"
+        className="rounded-md border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-2 py-2 text-xs md:px-3 font-medium text-[var(--kt-color-text-secondary)]"
       >
         {copy.accountLabel}
       </Link>
@@ -46,14 +46,14 @@ export function HeaderAuthButtons() {
             // 英語のページからは英語の My Pass へ戻す（日本語のトップへ飛ばさない）
             window.location.href = locale === "en" ? "/en/billing" : "/";
           }}
-          className="rounded-md border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-3 py-2 text-xs font-medium text-[var(--kt-color-text-secondary)]"
+          className="rounded-md border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-2 py-2 text-xs md:px-3 font-medium text-[var(--kt-color-text-secondary)]"
         >
           {copy.logout}
         </button>
       )}
 
       {!loading && !isLoggedIn && (
-        <Link href={loginHref} className="rounded-md bg-[var(--kt-color-action-primary)] px-3 py-2 text-xs font-medium text-[var(--kt-color-action-primary-text)]">
+        <Link href={loginHref} className="rounded-md bg-[var(--kt-color-action-primary)] px-2 py-2 text-xs md:px-3 font-medium text-[var(--kt-color-action-primary-text)]">
           {copy.login}
         </Link>
       )}

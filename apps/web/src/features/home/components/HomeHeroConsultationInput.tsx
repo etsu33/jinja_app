@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUp } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import HomeOriginRow from "@/features/home/components/HomeOriginRow";
 import { saveHomeOriginHandoff } from "@/lib/concierge/homeOriginHandoff";
@@ -105,23 +105,23 @@ export function HomeHeroConsultationInput() {
             あなたの言葉から、ご縁のある神社へ
           </p>
 
-          {/* 主CTA。円形の金は画面内で一箇所のみに置き、
-              有効時だけ微光(--kt-shadow-brand)を纏わせる。 */}
+          {/* 主CTA「相談する」。金の塗りは画面内で一箇所のみに置き、
+              有効時だけ微光(--kt-shadow-brand)を纏わせる。
+              Visual Direction v1 §10.2: 主なボタンは金の塗りに紺の文字、押した時は淡い金、
+              無効は浮いた面の色に3段目の文字。 */}
           <button
             type="button"
-            aria-label="この相談ではじめる"
-            title="この相談ではじめる"
             className={[
-              "inline-flex size-12 shrink-0 items-center justify-center rounded-full transition",
+              "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-5 text-[14px] font-medium tracking-[0.04em] transition",
               canSubmit
                 ? "bg-[var(--kt-color-action-primary)] text-[var(--kt-color-action-primary-text)] shadow-[var(--kt-shadow-brand)] hover:bg-[var(--kt-color-action-primary-hover)] active:scale-[0.97]"
-                : // 無効時も金を保つ。中立色にすると焦点そのものが消えるため、減光で表す。
-                  "cursor-not-allowed border border-[var(--kt-color-action-primary)] bg-transparent text-[var(--kt-color-action-primary)] opacity-40",
+                : "cursor-not-allowed bg-[var(--kt-color-action-disabled)] text-[var(--kt-color-text-muted)]",
             ].join(" ")}
             disabled={!canSubmit}
             onClick={() => submitTheme(theme)}
           >
-            <ArrowUp className="size-5" aria-hidden />
+            相談する
+            <ArrowRight className="size-4" aria-hidden />
           </button>
         </div>
       </div>

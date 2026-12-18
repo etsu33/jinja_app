@@ -169,3 +169,9 @@ def cleanup_deleted_goshuin_image_file(sender, instance, **kwargs):
     from common.storage_cleanup import schedule_stored_file_delete
 
     schedule_stored_file_delete(instance.image)
+
+
+def cleanup_deleted_shrine_photo_files(sender, instance, **kwargs):
+    from common.storage_cleanup import schedule_stored_file_delete
+    schedule_stored_file_delete(instance.original)
+    schedule_stored_file_delete(instance.display_image)

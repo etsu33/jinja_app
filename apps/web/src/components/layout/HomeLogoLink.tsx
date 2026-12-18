@@ -12,7 +12,8 @@ const HOME_HREF: Record<Locale, string> = {
 
 export default function HomeLogoLink() {
   return (
-    <Link href={HOME_HREF[useLocale()]} className="text-base font-bold">
+    // 狭い画面でも1行に保つ（縮ませず、折り返さない）。
+    <Link href={HOME_HREF[useLocale()]} className="shrink-0 whitespace-nowrap text-base font-bold">
       KAMI MUSUBI
     </Link>
   );

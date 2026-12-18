@@ -80,6 +80,7 @@ describe("GET /api/shrines/[id]/data — BFF error contract", () => {
     const res = await GET(makeReq(), ctxFor("49"));
 
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     await expect(res.json()).resolves.toEqual(payload);
   });
 

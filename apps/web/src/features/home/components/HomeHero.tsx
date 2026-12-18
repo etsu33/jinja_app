@@ -27,6 +27,8 @@ export function HomeHero() {
           <br />
           向かう神社を見つける
         </h1>
+        {/* 見出しの下の短い金の線（Visual Direction v1: 金の線は控えめに）。装飾のため読み上げない。 */}
+        <span aria-hidden className="block h-px w-10 bg-[var(--kt-color-action-primary)] opacity-80" />
         <p className="text-[13px] font-medium leading-7 text-[var(--home-text-secondary)]" style={{ fontFamily: "var(--home-font-display)" }}>
           迷っていることを一言にすると、今の気持ちに合わせて神社との出会いを整えます。
         </p>

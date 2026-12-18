@@ -166,6 +166,18 @@
 /*
  * Dark UI Token Foundation — Visual Direction: Dark Forest (森影)
  *                             → Worldview改訂: Deep Ink Navy + restrained shrine-gold
+ *                             → Visual Direction v1「Japanese Modern Luxury」（2026-12-15）
+ *
+ * ■ Visual Direction v1（2026-12-15 母艦承認、この節が最新）
+ * 正本: ドライブ「KAMI MUSUBI — Visual Direction v1 母艦承認記録（2026-12-15）」§10。
+ * 深藍 #081B2C と濃紺 #041525 を基調にし、カードと入力欄は一段明るい紺にする。
+ * 金 #C9A66B は主なボタンと大事な操作の光、淡い金は押した時と保存済み、
+ * 朱 #B84032 は小さな印だけ（文字・ボタン・面の塗りには使わない）。
+ * 緑がかった色（選択・保存・無効・自分のメッセージ・有料の面・暗幕）は紺と金へ移した。
+ * 状態を示す色（success / warning / error / info）は値を変えていない。
+ * 以下の Dark Forest / Worldview改訂の記述は、それぞれの時点の経緯として残している。
+ * 特に「黒×金のラグジュアリー表現は対象外」は Dark Forest 時点の方針で、
+ * Visual Direction v1 で置き換えた。Mobile は HOLD のため kamimusubiDark は変えていない。
  *
  * ■ Worldview改訂（App-wide Web Worldview Rollout）
  * Web の中立の構造色 (background / surface / text / border / notice /
@@ -263,15 +275,23 @@
      focus は「重要な操作に差す光」= gold の責務のまま据え置く。 */
   --kt-color-border-default: var(--kt-world-border);
   --kt-color-border-strong: var(--kt-world-border-strong);
-  --kt-color-border-focus: #c9a96a;
+  --kt-color-border-focus: #c9a66b;
 
   /* ---- Primary Action: restrained shrine-gold ---- */
   /* Primitive: kamimusubiDark.gold / .goldSoft / .background / .mutedDark
      「重要な操作にだけ差す光」。面や装飾には広げない。 */
-  --kt-color-action-primary: #c9a96a;
+  /* Visual Direction v1 §10: 金 #C9A66B（承認色）。ボタン上の文字は深藍（比 7.6）。
+     無効は浮いた面の色（#1b304a）にする（文字は text-muted を使う）。
+     状態・意味を持つ Token は中立の --kt-world-* を参照しない決まりのため、値を直接書く。 */
+  --kt-color-action-primary: #c9a66b;
   --kt-color-action-primary-hover: #dcc28a;
-  --kt-color-action-primary-text: #0a0f0c;
-  --kt-color-action-disabled: #2a332a;
+  --kt-color-action-primary-text: #081b2c;
+  --kt-color-action-disabled: #1b304a;
+
+  /* ---- 朱（印） ---- */
+  /* Visual Direction v1 §10・B2-2: 小さな印だけに使う（アイコンの一部・見出しの縦線など）。
+     地の上で 3.17、暗い背景の上で 3.35。文字・ボタン・面の塗りには使わない。 */
+  --kt-color-vermilion: #b84032;
 
   /* ---- Success: soft cedar-green ---- */
   /* Primitive: kamimusubiDark.cedar / .cedarDim / .cedarDeep
@@ -311,7 +331,8 @@
      「同じ森の、より深く静かで、わずかに発光する層」。
      action-primary(gold) と同値にせず、明度を上げて責務を分離する。 */
   --kt-color-premium-accent: #e4c88f;
-  --kt-color-premium-surface: #1a231c;
+  /* Visual Direction v1: 緑がかった面をやめ、浮いた面の紺にする。 */
+  --kt-color-premium-surface: #1b304a;
   --kt-color-premium-border: #7a6438;
 
   /* ================================================================
@@ -321,13 +342,15 @@
 
   /* ---- Overlay ---- */
   /* 背景(#0a0f0c)に合わせた森影。旧値はNavy由来 rgb(0 0 0 / .5)。 */
-  --kt-color-overlay-default: rgb(6 10 8 / 0.82);
+  /* Visual Direction v1 §10.2: 暗幕は暗い背景 #041525 の色。黒や緑がかった暗幕は使わない。 */
+  --kt-color-overlay-default: rgb(4 21 37 / 0.8);
 
   /* ---- Selection（選択中のリスト項目） ---- */
   /* 旧: blue-50 / blue-500。Forest基調では青が世界観から浮くため、
      選択は「苔が湿って色が濃くなる」方向の杉色で示す。 */
-  --kt-color-selection-background: #1c2a22;
-  --kt-color-selection-border: #8fae84;
+  /* Visual Direction v1 §10.2: 選択中は金の枠に浮いた面の色（杉色の選択はやめる）。 */
+  --kt-color-selection-background: #1b304a;
+  --kt-color-selection-border: #c9a66b;
 
   /* ---- Surface Emphasis（強調CTA/リンクの濃色背景） ---- */
   /* 旧: slate-800/900。暗背景では「濃い面」で強調できないため、
@@ -339,22 +362,24 @@
 
   /* ---- Message Own（自分側メッセージ） ---- */
   /* 旧: gray-900 + 白文字。暗背景では沈むため、杉寄りに持ち上げる。 */
-  --kt-color-message-own-background: #2c3a2e;
-  --kt-color-message-own-text: #f3eee3;
+  /* Visual Direction v1: 杉色をやめ、浮いた面の紺と生成りの文字にする。 */
+  --kt-color-message-own-background: #1b304a;
+  --kt-color-message-own-text: #f5f1e8;
 
   /* ---- Saved / Favorite ---- */
   /* 旧: emerald-50 背景（darkでも明色のまま解決されていた）。
      Successと同じ杉系だが、面ではなく状態表示として一段落ち着かせる。 */
-  --kt-color-saved-background: #222e25;
-  --kt-color-saved-text: #a9c39e;
-  --kt-color-saved-border: #3e5142;
+  /* Visual Direction v1 §10.2: 保存済みは淡い金。面は浮いた面の紺、枠は金の飾り枠。 */
+  --kt-color-saved-background: #1b304a;
+  --kt-color-saved-text: #dcc28a;
+  --kt-color-saved-border: #7a6438;
 
   /* ---- Shadow ---- */
   /* 旧brandはEmerald由来の落ち影。Forest基調では発光ではなく
      「重要なアクションの周囲にだけ滲む微光」として金を極薄で使う。 */
   --kt-shadow-brand:
-    0 0 0 1px color-mix(in oklab, #c9a96a 14%, transparent),
-    0 10px 24px -12px color-mix(in oklab, #c9a96a 22%, transparent);
+    0 0 0 1px color-mix(in oklab, #c9a66b 14%, transparent),
+    0 10px 24px -12px color-mix(in oklab, #c9a66b 22%, transparent);
 }
 
 /*
@@ -376,30 +401,39 @@
  *   - 背景の構図は components/worldview/WorldviewBackdrop が持つ。
  *
  * ■ 値の根拠
- * すべて旧 --home-* と同一値（Home の見た目を変えないため）。
+ * 2026-12-15 から Visual Direction v1 §10（ドライブの母艦承認記録）の値。
+ * 紺の色相は 208〜213 度にそろえ、面の彩度は地より低くする（緑寄り・鮮やかな青を避ける）。
+ * 明るさは ground-deep < ground < surface < surface-elevated の順。
+ * 文字3段階はどの面の上でも AA（4.5）以上（最低 5.65、muted on surface-elevated）。
+ * それより前は旧 --home-* と同一値だった。
  * コントラスト実測 (WCAG, 対 --kt-world-ground) の経緯は globals.css の
  * Home Art Direction Layer のコメントを参照。
  */
 :root {
   /* ---- 地 ---- */
-  /* Deep Ink Navy / Blue Black */
-  --kt-world-ground: #0b111c;
+  /* 深藍（主な背景）。Visual Direction v1 承認色 */
+  --kt-world-ground: #081b2c;
+  /* 濃紺（2つ目の背景）。奥に沈む層だけに使う（フッター・画面の下端・写真が溶ける先）。B2-1 */
+  --kt-world-ground-deep: #041525;
   /* 上方から差す光。地と同色相をひと段持ち上げた藍 */
-  --kt-world-ground-lit: #16203a;
+  --kt-world-ground-lit: #0e2740;
 
   /* ---- 面 ---- */
   /* ground < surface < surface-elevated の明度順を保つ */
-  --kt-world-surface: #192231;
-  --kt-world-surface-elevated: #222d3e;
+  /* カード・入力欄は地より一段明るい紺（比 1.12）。浮いた面・選択中の面はさらに一段 */
+  --kt-world-surface: #0f2538;
+  --kt-world-surface-elevated: #1b304a;
 
   /* ---- 境界線 ---- */
-  --kt-world-border: #455063;
-  --kt-world-border-strong: #718096;
+  /* border は飾りの区切り。入力欄など状態を示す枠は border-strong（カード上 4.82） */
+  --kt-world-border: #2a4560;
+  --kt-world-border-strong: #8290a3;
 
   /* ---- 文字 ---- */
-  --kt-world-text-primary: #fffdf8;
-  --kt-world-text-secondary: #e7eaf0;
-  --kt-world-text-muted: #c5cbd6;
+  /* 生成り（承認色）と、生成りに寄せた暖かい2段目・3段目 */
+  --kt-world-text-primary: #f5f1e8;
+  --kt-world-text-secondary: #d8d2c5;
+  --kt-world-text-muted: #ada89c;
 
   /* ---- 参道の光 ---- */
   /* 新しい金は作らない。既存の Warm Brass / Champagne Gold を指す */
