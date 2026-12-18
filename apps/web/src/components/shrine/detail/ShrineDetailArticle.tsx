@@ -534,6 +534,7 @@ function ShrineDetailStateDeltaSection({
 export default function ShrineDetailArticle({
   cardProps,
   heroImageUrl,
+  representativePhoto = null,
   heroMeaningCopy,
   benefitLabels,
   tags: _tags = [],
@@ -564,6 +565,7 @@ export default function ShrineDetailArticle({
 }: {
   cardProps: ShrineCardAdapterProps;
   heroImageUrl?: string | null;
+  representativePhoto?: import("@/lib/api/types").RepresentativePhoto | null;
   heroMeaningCopy?: string | null;
   benefitLabels: string[];
   tags?: ShrineTag[];
@@ -980,7 +982,7 @@ export default function ShrineDetailArticle({
   return (
     <article className="space-y-5">
       {/* 見出しの面：題名はここだけ。経路とお気に入りはすぐ下（承認記録 §12 D2・D3）。 */}
-      <ShrineDetailHeroCard title={cardProps.title} address={address} imageUrl={heroImageUrl} actions={heroActions} />
+      <ShrineDetailHeroCard title={cardProps.title} address={address} imageUrl={heroImageUrl} photo={representativePhoto} actions={heroActions} />
 
       {directionSupportCopy ? (
         <div className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] px-4 py-3">

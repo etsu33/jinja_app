@@ -312,6 +312,15 @@ describe("buildShrineDetailModel", () => {
     expect(result.explanation.rankReason).toBe(result.rankReason);
   });
 
+  it("代表写真があれば御朱印より優先する", () => {
+    const photo = { url: "https://example.com/signed", creator: "作者" };
+    const result = buildShrineDetailModel({ shrine: { ...shrineStub, representative_photo: photo }, publicGoshuins: publicGoshuinsStub });
+    expect(result.heroImageUrl).toBe(photo.url);
+    expect(result.heroImageSource).toBe("representative_photo");
+    expect(result.representativePhoto).toEqual(photo);
+    expect(result.publicGoshuinsPreview.length).toBeGreaterThan(0);
+  });
+
   it("heroImageUrl は最新の public goshuin を優先する", () => {
     const result = buildShrineDetailModel({
       shrine: shrineStub,

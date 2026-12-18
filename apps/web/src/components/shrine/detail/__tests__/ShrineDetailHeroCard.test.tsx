@@ -42,6 +42,16 @@ describe("ShrineDetailHeroCard", () => {
     expect(screen.queryByTestId("shrine-detail-hero-fallback")).not.toBeInTheDocument();
   });
 
+  it("代表写真に作者と権利表示を添える", () => {
+    const photo = { url: "https://example.com/signed", width: 100, height: 100, alt: "拝殿", creator: "作者", license_name: "CC BY 2.0", license_url: "https://example.com/license", source_url: "https://example.com/source", attribution_text: "credit", modification_note: "縮小", url_expires_in: 600 };
+    const {container} = render(<ShrineDetailHeroCard title="神社" imageUrl={photo.url} photo={photo} />);
+    expect(screen.getByAltText("拝殿")).toHaveAttribute("src", photo.url);
+    expect(container).toHaveTextContent("作者");
+    expect(screen.getByRole("link", { name: "CC BY 2.0" })).toHaveAttribute("rel", "noreferrer noopener");
+    expect(screen.getByRole("link", { name: "出典" })).toHaveAttribute("href", photo.source_url);
+    expect(container).toHaveTextContent("縮小");
+  });
+
   it("操作（経路・お気に入り）を見出しの面のすぐ下に置く", () => {
     render(<ShrineDetailHeroCard title="乃木神社" actions={<button type="button">経路を見る</button>} />);
     const hero = screen.getByTestId("shrine-detail-hero");

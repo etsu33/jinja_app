@@ -5,6 +5,7 @@ type Props = {
   title: string;
   address?: string | null;
   imageUrl?: string | null;
+  photo?: import("@/lib/api/types").RepresentativePhoto | null;
   // 見出しの面のすぐ下に置く操作（経路・お気に入り）。承認記録 §12 D2。
   actions?: ReactNode;
 };
@@ -19,7 +20,7 @@ const ADDRESS_CLASS = "mt-1 text-sm leading-6 text-[var(--kt-color-text-secondar
  * - 画像があるときは 16:9 の領域に置き、下側を主な背景（--kt-world-ground）へ溶かす（§10.2 のグラデーションと暗幕）。
  * - 画像が無いときは紺の面に名前と所在地を出す。写真を作り出したり、空の枠を置いたりしない。
  */
-export default function ShrineDetailHeroCard({ title, address = null, imageUrl = null, actions = null }: Props) {
+export default function ShrineDetailHeroCard({ title, address = null, imageUrl = null, photo = null, actions = null }: Props) {
   const resolvedImageUrl = typeof imageUrl === "string" && imageUrl.trim().length > 0 ? imageUrl : null;
   const resolvedAddress = typeof address === "string" && address.trim().length > 0 ? address.trim() : null;
 
@@ -32,7 +33,8 @@ export default function ShrineDetailHeroCard({ title, address = null, imageUrl =
         <div className="relative aspect-video w-full bg-[var(--kt-world-ground-deep)]">
           <Image
             src={resolvedImageUrl}
-            alt={title}
+            alt={photo?.alt ?? title}
+            unoptimized={Boolean(photo)}
             fill
             className="object-cover"
             sizes="(max-width: 1024px) 100vw, 672px"
@@ -57,6 +59,9 @@ export default function ShrineDetailHeroCard({ title, address = null, imageUrl =
         </div>
       )}
 
+      {photo && resolvedImageUrl ? <p className="px-5 py-2 text-xs leading-5 text-[var(--kt-color-text-secondary)] sm:px-6">
+        {photo.attribution_text} · {photo.creator} · <a href={photo.license_url} target="_blank" rel="noreferrer noopener">{photo.license_name}</a> · <a href={photo.source_url} target="_blank" rel="noreferrer noopener">出典</a>{photo.modification_note ? ` · ${photo.modification_note}` : ""}
+      </p> : null}
       {actions ? <div className="px-5 pb-5 pt-1 sm:px-6">{actions}</div> : null}
     </section>
   );

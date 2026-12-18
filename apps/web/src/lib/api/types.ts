@@ -83,6 +83,8 @@ export type ShrineHighlight = {
   observed_on: string | null;
 };
 
+export type RepresentativePhoto = { url: string; width: number | null; height: number | null; alt: string; creator: string; license_name: string; license_url: string; source_url: string; attribution_text: string; modification_note: string; url_expires_in: number };
+
 export type ShrineBase = {
   id: number;
   name_jp: string;
@@ -113,6 +115,7 @@ export type ShrineBase = {
   deities?: ShrineDeity[];
   histories?: ShrineHistory[];
   highlights?: ShrineHighlight[];
+  representative_photo?: RepresentativePhoto | null;
 };
 
 export type Shrine = ShrineBase;
