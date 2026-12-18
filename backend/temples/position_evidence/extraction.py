@@ -35,6 +35,7 @@ FEATURE_ID_CONFLICT = "FEATURE_ID_CONFLICT"
 FEATURE_ATTRIBUTE_CONFLICT = "FEATURE_ATTRIBUTE_CONFLICT"
 DUPLICATE_SUSPECT = "DUPLICATE_SUSPECT"
 TEXT_MISSING = "TEXT_MISSING"
+COORDINATE_REFERENCE_UNVERIFIED = "COORDINATE_REFERENCE_UNVERIFIED"
 POINT_SEMANTICS_UNDETERMINED = "POINT_SEMANTICS_UNDETERMINED"
 TEXT_ANCHOR_NOT_POSITION_EVIDENCE = "TEXT_ANCHOR_NOT_POSITION_EVIDENCE"
 
@@ -143,6 +144,8 @@ def _semantics(properties: Mapping[str, Any], profile: FieldProfile) -> PointSem
     if profile.semantics_attr is None:
         return PointSemantics.UNDETERMINED
     value = properties.get(profile.semantics_attr)
+    if profile.semantics_accept_int and type(value) is int:
+        value = str(value)
     if not isinstance(value, str):
         return PointSemantics.UNDETERMINED
     name = profile.semantics_map.get(value)
@@ -200,6 +203,8 @@ def extract_shrine_features(
             rejected.append(RejectedFeature(raw.source_id, raw.index, raw.tile_key, str(reason)))
             continue
         warnings: set[str] = set()
+        if not profile.coordinate_reference_verified:
+            warnings.add(COORDINATE_REFERENCE_UNVERIFIED)
         feature_id = (
             _string_or_none(props.get(profile.feature_id_attr)) if profile.feature_id_attr else None
         )
@@ -298,7 +303,7 @@ def _flag_missing_id_duplicates(drafts: list[_Draft]) -> None:
                 draft.warnings.add(DUPLICATE_SUSPECT)
 
 
-_HOLD_CODES = frozenset({FEATURE_ID_CONFLICT, FEATURE_ATTRIBUTE_CONFLICT, DUPLICATE_SUSPECT})
+_HOLD_CODES = frozenset({FEATURE_ID_CONFLICT, FEATURE_ATTRIBUTE_CONFLICT, DUPLICATE_SUSPECT, COORDINATE_REFERENCE_UNVERIFIED})
 
 
 def _to_feature(draft: _Draft) -> ShrineFeature:
