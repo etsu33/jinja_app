@@ -148,14 +148,16 @@ else
   echo "Skipping migrations. Set RUN_MIGRATIONS_ON_START=1 to run them on startup."
 fi
 
-# --- Unapplied migration check (read-only, always on, never blocks startup) --
-# Logs `[migration-check] ...` lines only: no migration execution (that stays
-# behind RUN_MIGRATIONS_ON_START). Unapplied migrations are listed by name so a
-# forgotten `python manage.py migrate` after a merge shows up in the Render
-# logs. Grouped as the left side of `||` so a failure cannot trigger `set -e`.
-{
-  python manage.py check_unapplied_migrations
-} || echo "[migration-check] CHECK FAILED (command error); startup continues"
+# --- Strict migration gate (read-only, always on, blocks startup) ----------
+# 必要な migration がすべて適用済みと確かめられたときだけ、先へ進む。
+# 一時的な DB の失敗は、確認全体で最大 60 秒まで再試行し、それでも確かめられなければ止める。
+# migration の実行はしない（実行は RUN_MIGRATIONS_ON_START=1 のときだけ）。抜け道は無い。
+migration_gate_exit=0
+python manage.py check_unapplied_migrations --strict --max-wait-seconds 60 || migration_gate_exit=$?
+if [ "${migration_gate_exit}" -ne 0 ]; then
+  echo "[migration-check] STARTUP BLOCKED exit=${migration_gate_exit}; gunicorn will not start"
+  exit 1
+fi
 
 if [ "${RUN_SHRINE_REFLECTION_REPAIR:-0}" = "1" ]; then
   echo "Ensuring ShrineReflection table exists because RUN_SHRINE_REFLECTION_REPAIR=1..."
