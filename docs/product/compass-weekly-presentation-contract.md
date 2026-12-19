@@ -9,6 +9,12 @@
 > Compass全体のMaster Principle・Authority境界・Signal-to-Explanation Ruleは`docs/product/compass-product-contract.md`を上位正本とする。Direction-only Ranking / Weekly Themeの決定は`docs/product/compass-direction-only-ranking-weekly-theme-decision.md`を参照する。Direction Runtimeの永続化境界は`docs/product/compass-mvp-runtime-contract.md`、Analytics attributionのPersistence境界は`docs/analytics/compass-analytics-contract.md`を参照する。
 >
 > **Direction-only override:** 本書中の`purpose`を含むv1 Snapshot / API / seedの記述は、現行実装の事実としてのみ有効であり、Direction-only Product Targetを定義しない。Runtime整合後はpurpose依存を解消し、旧v1 Snapshotはhistorical dataとして扱う。
+>
+> **Web停止 override（2026-11-26決定、2026-12-19 Mother Ship承認）:** Web Compassは、Weekly requestを実行せず、今週の神社（Featured Shrine）、Weekly Theme、neutral action promptを表示しない。本書のうち、Webでのrequestと表示を求める記述（Section 2の接続順序、Section 6のUser-facing表示、Section 14のFrontend implementationの表示責務、「責務境界」のFrontendの表示順と非同期接続）だけをsupersedeする。
+>
+> Backend、API契約、Model、保存済みSnapshot、再利用可能な資産と、上記以外の契約・安全規則（再ranking・補充の禁止、0件時の非表示、Stale responseの非表示を含む）は維持する。Weeklyの再開には、別のMother Ship Decisionを必要とする。Monthly Compassの責務は変更しない。Monthlyの順位の整合は別作業、Daily CompassはHOLDのままであり、どちらも本overrideに含めない。
+>
+> 承認記録: Googleドライブ「KAMI MUSUBI コンシェルジュとコンパスの役割の線引き」の「Weeklyの停止をWebへ適用する」節 `https://docs.google.com/document/d/1YNFhYzZmUtMa0EOsn4GvIa77Y4iN4P2evw0jFgg854Y/edit`、判断台帳 80行目。
 
 # 目的
 
@@ -51,7 +57,24 @@ Weekly Compassは、新しい占術計算、Recommendation score、Shrine Knowle
 
 Weekly CompassはMonthly Compassを置き換えない。
 
-Web上の現行責務は次の順序である。
+### Webの現行責務（Weekly停止中）
+
+Web Compassの現行責務はMonthly Compassだけである。
+
+```text
+Monthly Compass request
+    ↓
+Monthly結果を表示
+```
+
+- Monthlyの成功後もWeekly requestを実行しない
+- 今週の神社（Featured Shrine）を表示しない
+- Weekly Themeおよびneutral action promptを表示しない
+- Monthly Compassの既存責務を変更しない
+
+### 停止前のWeb接続順序（再開のMother Ship DecisionがあるまでWebへ適用しない）
+
+停止前のWebの責務は次の順序であった。
 
 ```text
 Monthly Compass request
@@ -603,7 +626,7 @@ Eligibility変化等によりhydrate可能なShrineが0件になっても、Snap
 
 ### Frontend
 
-実装とテストを正本とする。
+実装とテストを正本とする。Web停止 overrideの間、WebはWeeklyの表示と接続を行わない。次の項目は、Weeklyを再開する場合の責務として維持する。
 
 - Weekly Sectionの表示順
 - MonthlyとWeeklyの非同期接続
