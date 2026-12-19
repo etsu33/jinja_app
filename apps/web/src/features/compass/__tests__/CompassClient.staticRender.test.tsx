@@ -17,7 +17,7 @@ describe("Compass initial rendering", () => {
     const wrapper = document.createElement("div");
     wrapper.innerHTML = html;
     expect(wrapper.textContent).toContain("今月の参拝コンパス");
-    expect(wrapper.textContent).toContain("目的と出発地点");
+    expect(wrapper.textContent).toContain("出発地点と生年月日");
     expect(wrapper.textContent).not.toMatch(/\d{4}年\d{1,2}月/);
     expect(wrapper.textContent).not.toContain("ログイン中は");
     expect(wrapper.textContent).toContain("出発地点は設定されていません。");

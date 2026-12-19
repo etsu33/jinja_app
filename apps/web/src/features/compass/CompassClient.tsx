@@ -4,8 +4,7 @@
 // docs/product/compass-mvp-runtime-contract.md, Phase 5 brief).
 //
 // No free-text consultation input here (Phase 5 brief Section 4) -- that
-// belongs to Concierge. This screen collects only: purpose (chip select),
-// origin (reused OriginSelector), birthdate, then calls the
+// belongs to Concierge. This screen collects origin and birthdate, then calls the
 // Compass BFF and renders one of the backend's 5 fail-safe states plus
 // this component's own pre-submit states (birthdate/origin missing).
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -18,12 +17,10 @@ import { toOriginPayload } from "../../../../../packages/shared/userOrigin";
 import CompassEntryTracker from "./CompassEntryTracker";
 import CompassDirectionVisual from "./components/CompassDirectionVisual";
 import CompassOriginSummary from "./components/CompassOriginSummary";
-import CompassPurposeSelector from "./components/CompassPurposeSelector";
 import CompassRecommendationsSection from "./components/CompassRecommendationsSection";
 import { resolveCompassRouteOrigin } from "./resolveCompassCandidatePresentation";
 import type {
   CompassDirectionRuntime,
-  CompassPurpose,
   CompassRecommendationsResponse,
   CompassUiState,
 } from "./types";
@@ -130,7 +127,6 @@ export default function CompassClient({
 }: CompassClientProps = {}) {
   const targetMonthLabel = useSyncExternalStore(subscribeNoop, () => formatTargetMonth(new Date()), () => null);
   const isHydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
-  const [purpose, setPurpose] = useState<CompassPurpose | null>(null);
   const [birthdateParts, setBirthdateParts] = useState<BirthdateParts>(() => parseBirthdate(savedBirthday));
   const [origin, setOrigin] = useState<UserOrigin | null>(null);
   const [deviceError, setDeviceError] = useState<string | null>(null);
@@ -162,7 +158,6 @@ export default function CompassClient({
   ) => {
     trackSearchEvent("compass_result", {
       result_state: resultState,
-      purpose,
       origin_mode: origin?.source ?? null,
       has_birthdate: true,
       recommendation_count: recommendationCount,
@@ -206,11 +201,10 @@ export default function CompassClient({
   const missingBirthdate = attempted && !hasBirthdateInput;
   const invalidBirthdate = attempted && hasBirthdateInput && !validBirthdate;
   const missingOrigin = attempted && !origin;
-  const missingPurpose = attempted && !purpose;
 
   const handleSubmit = async () => {
     setAttempted(true);
-    if (!purpose || !validBirthdate || !origin) {
+    if (!validBirthdate || !origin) {
       return;
     }
 
@@ -225,7 +219,6 @@ export default function CompassClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          purpose,
           birthdate: submittedBirthdate,
           origin: toOriginPayload(origin),
         }),
@@ -280,21 +273,12 @@ export default function CompassClient({
       <h1 className="sr-only">今月の参拝コンパス</h1>
       <DetailSection title="今月の参拝コンパス" variant="primary" right={targetMonthLabel}>
         <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
-          今月の流れと目的から、向かう方向と参拝候補を見つけます。
+          生年月日と出発地点をもとに、今月の方位と参拝候補をご案内します。
         </p>
       </DetailSection>
 
-      <DetailSection title="目的と出発地点" variant="secondary">
+      <DetailSection title="出発地点と生年月日" variant="secondary">
         <div className="space-y-5">
-          <div className="space-y-1.5">
-            <CompassPurposeSelector value={purpose} onChange={setPurpose} />
-            {missingPurpose ? (
-              <p role="alert" className="text-sm text-[var(--kt-color-status-error)]">
-                目的を選択してください。
-              </p>
-            ) : null}
-          </div>
-
           <CompassOriginSummary
             origin={origin}
             onChange={setOrigin}
@@ -442,7 +426,7 @@ export default function CompassClient({
                 route (same plain Link pattern app/shrines/page.tsx already
                 uses to point elsewhere in the product toward Concierge) --
                 no new route, no query params, no Compass personal input
-                (birthdate/origin/purpose) forwarded. This is the one primary
+                (birthdate/origin) forwarded. This is the one primary
                 continuation; retrying identical inputs is never suggested. */}
             <Link
               href="/concierge"

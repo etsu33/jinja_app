@@ -249,15 +249,16 @@ def test_no_shrines_in_sector_returns_direction_zero_candidates(client, shrine_f
 
 
 @pytest.mark.django_db
-def test_missing_purpose_returns_400(client):
+def test_missing_purpose_returns_200(client):
     r = client.post(
         URL,
         data=json.dumps({"origin": ORIGIN, "birthdate": BIRTHDATE, "target_date": TARGET_DATE}),
         content_type="application/json",
     )
 
-    assert r.status_code == 400
-    assert r.json()["state"] == "invalid_purpose"
+    assert r.status_code == 200
+    assert r.json()["purpose"] is None
+    assert r.json()["state"] != "invalid_purpose"
 
 
 @pytest.mark.django_db
@@ -460,8 +461,8 @@ def _post_valid(client, **overrides):
 
 def _polluted_result(count: int = 2):
     """内部fieldを載せたShared Recommendationを返すorchestrator結果を組み立てる。"""
-    from temples.services.compass_recommendation_orchestrator import (
-        CompassRecommendationResult,
+    from temples.services.compass_direction_only_core import (
+        CompassDirectionOnlyResult,
     )
 
     recommendations = [
@@ -513,10 +514,9 @@ def _polluted_result(count: int = 2):
         }
         for index in range(count)
     ]
-    return CompassRecommendationResult(
+    return CompassDirectionOnlyResult(
         state="recommendation_success",
-        recommendations=recommendations,
-        purpose="career",
+        candidates=recommendations,
         direction_context=None,
         distance_stage_km=15,
         direction_candidate_count=count,
@@ -541,7 +541,7 @@ def test_recommendation_items_never_expose_keys_outside_public_allowlist(client,
 @pytest.mark.django_db
 def test_known_internal_and_unknown_future_fields_do_not_leak(client):
     with patch(
-        "temples.api_views_compass.get_compass_recommendations",
+        "temples.api_views_compass.get_compass_direction_only_candidates",
         return_value=_polluted_result(),
     ):
         body = _post_valid(client).json()
@@ -556,7 +556,7 @@ def test_known_internal_and_unknown_future_fields_do_not_leak(client):
 @pytest.mark.django_db
 def test_public_recommendation_values_survive_projection(client):
     with patch(
-        "temples.api_views_compass.get_compass_recommendations",
+        "temples.api_views_compass.get_compass_direction_only_candidates",
         return_value=_polluted_result(count=1),
     ):
         body = _post_valid(client).json()
@@ -581,7 +581,7 @@ def test_public_recommendation_values_survive_projection(client):
 @pytest.mark.django_db
 def test_breakdown_exposes_only_matched_need_tags_over_http(client):
     with patch(
-        "temples.api_views_compass.get_compass_recommendations",
+        "temples.api_views_compass.get_compass_direction_only_candidates",
         return_value=_polluted_result(count=1),
     ):
         body = _post_valid(client).json()
@@ -593,7 +593,7 @@ def test_breakdown_exposes_only_matched_need_tags_over_http(client):
 def test_reason_facts_expose_only_public_meaning_fields_over_http(client):
     """reason_facts は type / label / label_ja / is_primary のみ。evidence / score は出ない。"""
     with patch(
-        "temples.api_views_compass.get_compass_recommendations",
+        "temples.api_views_compass.get_compass_direction_only_candidates",
         return_value=_polluted_result(count=1),
     ):
         body = _post_valid(client).json()
@@ -608,7 +608,7 @@ def test_reason_facts_expose_only_public_meaning_fields_over_http(client):
 def test_shrine_facts_expose_only_public_fact_shape_over_http(client):
     """shrine_facts は deity.display_name / history.history_type / history.content のみ。"""
     with patch(
-        "temples.api_views_compass.get_compass_recommendations",
+        "temples.api_views_compass.get_compass_direction_only_candidates",
         return_value=_polluted_result(count=2),
     ):
         body = _post_valid(client).json()
@@ -626,13 +626,13 @@ def test_shrine_facts_expose_only_public_fact_shape_over_http(client):
 
 @pytest.mark.django_db
 def test_malformed_nested_payloads_fail_safe_without_leaking_raw_values(client):
-    from temples.services.compass_recommendation_orchestrator import (
-        CompassRecommendationResult,
+    from temples.services.compass_direction_only_core import (
+        CompassDirectionOnlyResult,
     )
 
-    result = CompassRecommendationResult(
+    result = CompassDirectionOnlyResult(
         state="recommendation_success",
-        recommendations=[
+        candidates=[
             {
                 "shrine_id": 1,
                 "name": "壊れたbreakdownの神社",
@@ -655,13 +655,12 @@ def test_malformed_nested_payloads_fail_safe_without_leaking_raw_values(client):
                 ],
             },
         ],
-        purpose="career",
         distance_stage_km=15,
         direction_candidate_count=3,
         distance_candidate_count=3,
     )
 
-    with patch("temples.api_views_compass.get_compass_recommendations", return_value=result):
+    with patch("temples.api_views_compass.get_compass_direction_only_candidates", return_value=result):
         body = _post_valid(client).json()
 
     first, second, third = body["recommendations"]
@@ -678,9 +677,9 @@ def test_malformed_nested_payloads_fail_safe_without_leaking_raw_values(client):
 @pytest.mark.django_db
 def test_projection_preserves_recommendation_order_and_count(client):
     result = _polluted_result(count=3)
-    source_ids = [rec["shrine_id"] for rec in result.recommendations]
+    source_ids = [rec["shrine_id"] for rec in result.candidates]
 
-    with patch("temples.api_views_compass.get_compass_recommendations", return_value=result):
+    with patch("temples.api_views_compass.get_compass_direction_only_candidates", return_value=result):
         body = _post_valid(client).json()
 
     assert [rec["shrine_id"] for rec in body["recommendations"]] == source_ids
@@ -691,10 +690,10 @@ def test_projection_preserves_recommendation_order_and_count(client):
 def test_item_instance_id_equals_top_level_even_when_source_carries_its_own(client):
     """source側のrecommendation_instance_idは採用せず、request単位のcanonicalで上書きする。"""
     result = _polluted_result(count=2)
-    for rec in result.recommendations:
+    for rec in result.candidates:
         rec["recommendation_instance_id"] = "stale999"
 
-    with patch("temples.api_views_compass.get_compass_recommendations", return_value=result):
+    with patch("temples.api_views_compass.get_compass_direction_only_candidates", return_value=result):
         body = _post_valid(client).json()
 
     canonical = body["recommendation_instance_id"]
@@ -705,18 +704,18 @@ def test_item_instance_id_equals_top_level_even_when_source_carries_its_own(clie
 @pytest.mark.django_db
 def test_projection_does_not_mutate_the_shared_recommendation_source(client):
     result = _polluted_result(count=1)
-    snapshot = copy.deepcopy(result.recommendations)
+    snapshot = copy.deepcopy(result.candidates)
 
-    with patch("temples.api_views_compass.get_compass_recommendations", return_value=result):
+    with patch("temples.api_views_compass.get_compass_direction_only_candidates", return_value=result):
         _post_valid(client)
 
-    assert result.recommendations == snapshot
+    assert result.candidates == snapshot
 
 
 @pytest.mark.django_db
 def test_unexpected_exception_returns_500_error_state(client):
     with patch(
-        "temples.api_views_compass.get_compass_recommendations",
+        "temples.api_views_compass.get_compass_direction_only_candidates",
         side_effect=RuntimeError("boom"),
     ):
         r = _post_valid(client)
@@ -852,15 +851,14 @@ def test_recommendation_success_items_carry_db_backed_shrine_facts(client, shrin
 
 def _success_result_with(recommendations):
     """recommendation_success かつ任意の recommendations[] を返す結果を作る。"""
-    from temples.services.compass_recommendation_orchestrator import (
+    from temples.services.compass_direction_only_core import (
         STATE_RECOMMENDATION_SUCCESS,
-        CompassRecommendationResult,
+        CompassDirectionOnlyResult,
     )
 
-    return CompassRecommendationResult(
+    return CompassDirectionOnlyResult(
         state=STATE_RECOMMENDATION_SUCCESS,
-        recommendations=recommendations,
-        purpose="career",
+        candidates=recommendations,
         direction_context={"referenceDirections": ["北西"]},
         distance_stage_km=15,
         direction_candidate_count=len(recommendations),
@@ -891,7 +889,7 @@ def test_recommendation_success_fails_closed_without_shrine_id(client, case, rec
     Case C は `id` を identity として代用しないことの HTTP 境界での証明。
     """
     with patch(
-        "temples.api_views_compass.get_compass_recommendations",
+        "temples.api_views_compass.get_compass_direction_only_candidates",
         return_value=_success_result_with(recommendations),
     ):
         r = _post_valid(client)
@@ -912,7 +910,7 @@ def test_one_invalid_item_fails_the_whole_response(client):
     ]
 
     with patch(
-        "temples.api_views_compass.get_compass_recommendations",
+        "temples.api_views_compass.get_compass_direction_only_candidates",
         return_value=_success_result_with(recommendations),
     ):
         r = _post_valid(client)
@@ -928,19 +926,18 @@ def test_identity_gate_does_not_apply_to_non_success_states(client):
 
     direction_zero_candidates 等では shrine_id を要求しない。
     """
-    from temples.services.compass_recommendation_orchestrator import (
-        CompassRecommendationResult,
+    from temples.services.compass_direction_only_core import (
+        CompassDirectionOnlyResult,
     )
 
-    result = CompassRecommendationResult(
+    result = CompassDirectionOnlyResult(
         state="direction_zero_candidates",
-        recommendations=[],
-        purpose="career",
+        candidates=[],
         direction_context={"referenceDirections": ["北西"]},
     )
 
     with patch(
-        "temples.api_views_compass.get_compass_recommendations",
+        "temples.api_views_compass.get_compass_direction_only_candidates",
         return_value=result,
     ):
         r = _post_valid(client)

@@ -34,7 +34,6 @@ function setOriginViaPrefecture() {
 }
 
 function fillMinimumValidInput() {
-  fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
   setOriginViaPrefecture();
   fireEvent.change(screen.getByLabelText("生年月日の年"), { target: { value: "1990" } });
   fireEvent.change(screen.getByLabelText("生年月日の月"), { target: { value: "01" } });
@@ -74,7 +73,6 @@ describe("CompassClient lifecycle analytics", () => {
 
     it("再レンダーではcompass_entryを重複送信しない", () => {
       const { rerender } = render(<CompassClient />);
-      fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
       rerender(<CompassClient />);
 
       const entryCalls = analyticsMocks.trackSearchEvent.mock.calls.filter(([name]) => name === "compass_entry");
@@ -134,7 +132,6 @@ describe("CompassClient lifecycle analytics", () => {
 
       expect(payload).toEqual({
         result_state: "recommendation_success",
-        purpose: "career",
         origin_mode: "prefecture",
         has_birthdate: true,
         recommendation_count: 2,
@@ -197,7 +194,6 @@ describe("CompassClient lifecycle analytics", () => {
 
       expect(payload).toEqual({
         result_state: "recommendation_success",
-        purpose: "career",
         origin_mode: "prefecture",
         has_birthdate: true,
         recommendation_count: 1,

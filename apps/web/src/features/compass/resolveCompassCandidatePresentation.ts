@@ -4,7 +4,6 @@
 // （#2967）から読み出すだけの pure function 群。推論・ranking・要約・
 // 補完は一切しない。
 //
-//   Meaning     -> reason_facts   （なぜ今回この神社が候補なのか）
 //   Shrine Fact -> shrine_facts   （相談とは独立した、その神社の確認済みFact）
 //
 // legacy `reason` は Meaning の fallback に使わない。Shrine Fact を Meaning へ
@@ -13,13 +12,6 @@ import { resolveCanonicalHistoryTypeLabel } from "@/lib/shrine/shrineHistoryType
 import { toOriginPayload, type UserOrigin } from "../../../../../packages/shared/userOrigin";
 import type { CompassRecommendation } from "./types";
 
-export type CompassCandidateMeaning = {
-  text: string;
-  // history_theme は KAMI MUSUBI 自身の解釈（Derived Meaning）であり、
-  // 公式Factとして提示しない。
-  isKamiMusubiInterpretation: boolean;
-};
-
 export type CompassCandidateShrineFacts = {
   deityName: string | null;
   history: { typeLabel: string | null; content: string } | null;
@@ -27,29 +19,6 @@ export type CompassCandidateShrineFacts = {
 
 function nonEmpty(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value : null;
-}
-
-/**
- * backend の順序を保ったまま、`is_primary === true` かつ `label_ja` が空でない
- * 最初の reason_fact だけを Meaning とする。無ければ null（ブロックを出さない）。
- *
- * `type === "fallback"`（backend が一致理由を持たない候補に付ける「近い候補」）は
- * Recommendation Meaning ではないため、primary であっても採用しない。
- * legacy `reason` や別の fallback 文言で置き換えない。
- */
-export function resolveCompassCandidateMeaning(rec: CompassRecommendation): CompassCandidateMeaning | null {
-  const facts = Array.isArray(rec.reason_facts) ? rec.reason_facts : [];
-  for (const fact of facts) {
-    if (!fact || typeof fact !== "object" || fact.is_primary !== true) continue;
-    if (fact.type === "fallback") continue;
-    const labelJa = nonEmpty(fact.label_ja);
-    if (!labelJa) continue;
-    if (fact.type === "history_theme") {
-      return { text: `${labelJa.trim()}という文脈`, isKamiMusubiInterpretation: true };
-    }
-    return { text: labelJa.trim(), isKamiMusubiInterpretation: false };
-  }
-  return null;
 }
 
 /**

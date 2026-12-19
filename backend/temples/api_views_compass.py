@@ -10,13 +10,14 @@ does not import from api_views_concierge.py and does not reuse its
 compat-mode heuristics, quota gate, or request-shape resolution. It is a
 thin HTTP wrapper around two already-tested pure services:
 compass_runtime.build_compass_direction_runtime() and
-compass_recommendation_orchestrator.get_compass_recommendations().
+compass_direction_only_core.get_compass_direction_only_candidates().
 """
 
 from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Mapping
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -35,18 +36,21 @@ from temples.api.serializers.compass import (
     CompassRecommendationsRequestSerializer,
     CompassRecommendationsResponseSerializer,
 )
-from temples.services.compass_recommendation_orchestrator import (
-    STATE_INVALID_PURPOSE,
+from temples.domain.need_tags import NEED_TAGS
+from temples.services.compass_direction_only_core import (
+    CompassDirectionOnlyResult,
     STATE_RECOMMENDATION_SUCCESS,
-    get_compass_recommendations,
+    get_compass_direction_only_candidates,
 )
+from temples.services.compass_recommendation_orchestrator import STATE_INVALID_PURPOSE
 from temples.services.compass_runtime import build_compass_direction_runtime
 
 log = logging.getLogger(__name__)
+COMPASS_MONTHLY_RECOMMENDATION_LIMIT = 3
 
 
 class CompassRecommendationsView(APIView):
-    """Compass の主API。month + direction + purpose + origin を受けて、
+    """Compass の主API。month + direction + origin を受け、互換用 purpose を検証して、
 
     Compass Runtime Authority（方向）と Recommendation Authority（神社）の
     両方を1リクエストで解決する。Free/Premium 判定・quota・thread は
@@ -86,11 +90,16 @@ class CompassRecommendationsView(APIView):
                 birthdate=birthdate,
                 target_date=target_date,
             )
-            result = get_compass_recommendations(
-                purpose=purpose,
-                origin=origin,
-                direction_context=direction_context,
-            )
+            if purpose and purpose not in NEED_TAGS:
+                result = CompassDirectionOnlyResult(
+                    state=STATE_INVALID_PURPOSE,
+                    direction_context=direction_context if isinstance(direction_context, Mapping) else None,
+                )
+            else:
+                result = get_compass_direction_only_candidates(
+                    origin=origin,
+                    direction_context=direction_context,
+                )
         except Exception:
             log.exception("[compass/recommendations] resolve_failed")
             return Response(
@@ -109,7 +118,7 @@ class CompassRecommendationsView(APIView):
         # 部分投影結果は返さない（fail-closed / partial success 禁止）。
         try:
             recommendations = project_compass_recommendations(
-                result.recommendations,
+                result.candidates[:COMPASS_MONTHLY_RECOMMENDATION_LIMIT],
                 recommendation_instance_id=recommendation_instance_id,
                 require_shrine_id=(result.state == STATE_RECOMMENDATION_SUCCESS),
             )
@@ -121,7 +130,7 @@ class CompassRecommendationsView(APIView):
                 "instance=%s state=%s item_count=%d",
                 recommendation_instance_id,
                 result.state,
-                len(result.recommendations or []),
+                len(result.candidates[:COMPASS_MONTHLY_RECOMMENDATION_LIMIT]),
             )
             return Response(
                 {"state": "error"},
@@ -129,7 +138,7 @@ class CompassRecommendationsView(APIView):
             )
         body = {
             "state": result.state,
-            "purpose": result.purpose,
+            "purpose": purpose or None,
             "direction_context": result.direction_context,
             "recommendation_instance_id": recommendation_instance_id,
             "recommendations": recommendations,

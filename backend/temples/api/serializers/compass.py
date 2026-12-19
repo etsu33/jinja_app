@@ -11,7 +11,7 @@ runtime semantics を変えない）。
 
 特に request 側:
   - purpose / birthdate / target_date はすべて optional string として表現する。
-    実際の View は欠落を 400 にせず、purpose="" は invalid_purpose（400）、
+    実際の View は purpose の欠落・空を正常として扱い、未知の値のみ invalid_purpose（400）、
     birthdate/target_date の欠落は direction 側の fail-safe state（200）へ
     落ちる。serializer を runtime validation に昇格させるとこの挙動が壊れる。
   - origin は「mapping のときだけ採用され、それ以外は None 扱い」という
@@ -51,7 +51,7 @@ class CompassRecommendationsRequestSerializer(serializers.Serializer):
     """POST /api/compass/recommendations/ のrequest body（ドキュメント用）。
 
     現行 View の正規化挙動をそのまま表現する:
-      purpose      -> str 化 + strip、欠落時は ""（その結果 invalid_purpose）
+      purpose      -> str 化 + strip、欠落・空は正常で response は null
       birthdate    -> str 化 + strip、空なら None
       target_date  -> str 化 + strip、空なら None
       origin       -> dict のときのみ採用、それ以外は None
@@ -61,7 +61,7 @@ class CompassRecommendationsRequestSerializer(serializers.Serializer):
         required=False,
         allow_blank=True,
         allow_null=True,
-        help_text="need tag（例: career）。未指定・空・未知の値は state=invalid_purpose（400）。",
+        help_text="need tag（例: career）。未指定・空は正常で response は null。未知の値は state=invalid_purpose（400）。",
     )
     birthdate = serializers.CharField(
         required=False,

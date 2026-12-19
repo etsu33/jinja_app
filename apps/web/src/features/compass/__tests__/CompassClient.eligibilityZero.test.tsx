@@ -28,7 +28,6 @@ function setOriginViaPrefecture() {
 }
 
 function fillMinimumValidInput() {
-  fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
   setOriginViaPrefecture();
   fireEvent.change(screen.getByLabelText("生年月日の年"), { target: { value: "1990" } });
   fireEvent.change(screen.getByLabelText("生年月日の月"), { target: { value: "01" } });

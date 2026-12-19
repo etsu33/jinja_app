@@ -45,7 +45,6 @@ function setOriginViaPrefecture() {
 }
 
 function fillMinimumValidInput() {
-  fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
   setOriginViaPrefecture();
   fireEvent.change(screen.getByLabelText("生年月日の年"), { target: { value: "1990" } });
   fireEvent.change(screen.getByLabelText("生年月日の月"), { target: { value: "01" } });
@@ -61,7 +60,7 @@ describe("CompassClient", () => {
     render(<CompassClient />);
     expect(screen.getByRole("heading", { level: 1, name: "今月の参拝コンパス" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "今月の参拝コンパス" })).toBeInTheDocument();
-    expect(screen.getByText("今月の流れと目的から、向かう方向と参拝候補を見つけます。")).toBeInTheDocument();
+    expect(screen.getByText("生年月日と出発地点をもとに、今月の方位と参拝候補をご案内します。")).toBeInTheDocument();
     expect(screen.queryByText("この方向の参拝候補")).not.toBeInTheDocument();
   });
 
@@ -118,7 +117,6 @@ describe("CompassClient", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<CompassClient />);
-    fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
     setOriginViaPrefecture();
     fireEvent.change(screen.getByLabelText("生年月日の年"), { target: { value: year } });
     fireEvent.change(screen.getByLabelText("生年月日の月"), { target: { value: month } });
@@ -148,7 +146,6 @@ describe("CompassClient", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<CompassClient />);
-    fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
     setOriginViaPrefecture();
     fireEvent.change(screen.getByLabelText("生年月日の年"), { target: { value: year } });
     fireEvent.change(screen.getByLabelText("生年月日の月"), { target: { value: month } });
@@ -166,7 +163,6 @@ describe("CompassClient", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     render(<CompassClient />);
-    fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
     setOriginViaPrefecture();
     fireEvent.change(screen.getByLabelText("生年月日の年"), { target: { value: "1984" } });
     fireEvent.change(screen.getByLabelText("生年月日の月"), { target: { value: "13" } });
@@ -182,7 +178,6 @@ describe("CompassClient", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     render(<CompassClient />);
-    fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
     setOriginViaPrefecture();
     fireEvent.change(screen.getByLabelText("生年月日の年"), { target: { value: "2026" } });
     fireEvent.change(screen.getByLabelText("生年月日の月"), { target: { value: "02" } });
@@ -194,7 +189,7 @@ describe("CompassClient", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("目的・出発地点・生年月日が未入力のまま送信すると、それぞれ個別のエラーを出しAPIを呼ばない", () => {
+  it("出発地点・生年月日が未入力のまま送信すると、それぞれ個別のエラーを出しAPIを呼ばない", () => {
     vi.stubGlobal("fetch", vi.fn());
     render(<CompassClient />);
 
@@ -202,11 +197,11 @@ describe("CompassClient", () => {
 
     expect(screen.getByText("出発地点を選択してください。")).toBeInTheDocument();
     expect(screen.getByText("生年月日を入力してください。")).toBeInTheDocument();
-    expect(screen.getByText("目的を選択してください。")).toBeInTheDocument();
+    expect(screen.queryByText("目的を選択してください。")).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("入力が揃うとAPIへpurpose/origin/birthdateを送信し、成功時に方向と推薦を表示する", async () => {
+  it("入力が揃うと目的なしでorigin/birthdateを送信し、成功時に方向と推薦を表示する", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -234,7 +229,7 @@ describe("CompassClient", () => {
 
     const [, init] = fetchMock.mock.calls[0];
     const sentBody = JSON.parse(init.body);
-    expect(sentBody.purpose).toBe("career");
+    expect(sentBody).not.toHaveProperty("purpose");
     expect(sentBody.birthdate).toBe("1990-01-01");
     expect(sentBody.origin).toEqual({ lat: 35.6762, lng: 139.6503 });
 
@@ -269,7 +264,6 @@ describe("CompassClient", () => {
     }
 
     function fillPurposeAndBirthdate() {
-      fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
       fireEvent.change(screen.getByLabelText("生年月日の年"), { target: { value: "1990" } });
       fireEvent.change(screen.getByLabelText("生年月日の月"), { target: { value: "01" } });
       fireEvent.change(screen.getByLabelText("生年月日の日"), { target: { value: "01" } });
@@ -465,7 +459,7 @@ describe("CompassClient", () => {
     expect(screen.queryByText("今月の月盤を参考")).not.toBeInTheDocument();
   });
 
-  it("「その他の目的」から選んでも送信payloadは折りたたみ表示に影響されず正しいslugになる（Purpose UI Polish回帰確認）", async () => {
+  it("目的の選択欄がなく目的なしで送信できる", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -486,8 +480,8 @@ describe("CompassClient", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<CompassClient />);
-    fireEvent.click(screen.getByRole("button", { name: /その他の目的を見る/ }));
-    fireEvent.click(screen.getByRole("radio", { name: "移動・安全" }));
+    expect(screen.queryByRole("button", { name: /その他の目的を見る/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "移動・安全" })).not.toBeInTheDocument();
     setOriginViaPrefecture();
     fireEvent.change(screen.getByLabelText("生年月日の年"), { target: { value: "1990" } });
     fireEvent.change(screen.getByLabelText("生年月日の月"), { target: { value: "01" } });
@@ -498,7 +492,7 @@ describe("CompassClient", () => {
     });
 
     const [, init] = fetchMock.mock.calls[0];
-    expect(JSON.parse(init.body).purpose).toBe("travel_safe");
+    expect(JSON.parse(init.body)).not.toHaveProperty("purpose");
   });
 
   it("direction_zero_candidatesとdirection_filter_unavailableを区別して表示する", async () => {
@@ -754,7 +748,7 @@ describe("CompassClient", () => {
     it("都道府県を選択した場合も既存どおりSheetを閉じる", async () => {
       render(<CompassClient />);
 
-      setOriginViaPrefecture();
+    setOriginViaPrefecture();
 
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
