@@ -25,7 +25,7 @@ import {
 } from "../resolveCompassCandidatePresentation";
 import type { CompassRecommendation } from "../types";
 
-const SECTION_LABEL_CLASS = "text-[11px] font-semibold text-[var(--kt-color-text-secondary)]";
+const SECTION_LABEL_CLASS = "text-xs font-semibold text-[var(--kt-color-text-secondary)]";
 
 function CandidateShrineFactsBlock({ facts }: { facts: CompassCandidateShrineFacts }) {
   return (

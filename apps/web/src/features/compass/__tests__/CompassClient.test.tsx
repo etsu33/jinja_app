@@ -32,14 +32,14 @@ function geoError(code: number): GetCurrentPosition {
 }
 
 async function openDeviceOrigin() {
-  fireEvent.click(screen.getByRole("button", { name: "変更する" }));
+  fireEvent.click(screen.getByRole("button", { name: "出発地点を選ぶ" }));
   await act(async () => {
     fireEvent.click(screen.getByRole("radio", { name: "現在地を使用" }));
   });
 }
 
 function setOriginViaPrefecture() {
-  fireEvent.click(screen.getByRole("button", { name: "変更する" }));
+  fireEvent.click(screen.getByRole("button", { name: "出発地点を選ぶ" }));
   fireEvent.click(screen.getByRole("radio", { name: "都道府県から指定" }));
   fireEvent.change(screen.getByLabelText("都道府県"), { target: { value: "東京都" } });
 }
@@ -59,7 +59,7 @@ describe("CompassClient", () => {
   it("初期状態では月見出しとProduct Promiseのみを表示し、結果セクションは出さない", () => {
     render(<CompassClient />);
     expect(screen.getByRole("heading", { level: 1, name: "今月の参拝コンパス" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "今月の参拝コンパス" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: "今月の参拝コンパス" })).toHaveLength(1);
     expect(screen.getByText("生年月日と出発地点をもとに、今月の方位と参拝候補をご案内します。")).toBeInTheDocument();
     expect(screen.queryByText("この方向の参拝候補")).not.toBeInTheDocument();
   });
