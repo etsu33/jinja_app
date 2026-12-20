@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     ...typography.bodyStrong,
     minHeight: 48,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: theme.borderInput,
     borderRadius: radius.md,
     paddingHorizontal: spacing.contentX,
     color: theme.text,

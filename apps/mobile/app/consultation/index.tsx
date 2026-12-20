@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.question,
-    color: theme.accent,
+    color: theme.headingText,
   },
   support: {
     ...typography.subhead,
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
     paddingVertical: cardSizes.cardPaddingMd,
     borderRadius: radius.xl,
     borderWidth: cardSizes.borderWidth,
-    borderColor: theme.border,
+    borderColor: theme.borderInput,
     backgroundColor: theme.surface,
   },
   cardSelected: {
@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
   },
   cardText: {
     ...typography.body,
-    color: theme.accent,
+    color: theme.headingText,
     flex: 1,
   },
   cardTextSelected: {
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.surface,
     borderRadius: radius.xl,
     borderWidth: cardSizes.borderWidth,
-    borderColor: theme.border,
+    borderColor: theme.borderInput,
     paddingHorizontal: cardSizes.cardPaddingLg,
     paddingVertical: cardSizes.cardPaddingMd,
   },

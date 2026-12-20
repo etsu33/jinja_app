@@ -2,7 +2,7 @@ import * as React from "react";
 import { type ColorValue } from "react-native";
 import { Tabs } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { appColors as theme } from "../../design/platformTheme";
+import { appColors as theme, isIndigoIOS } from "../../design/platformTheme";
 import { spacing } from "../../design/spacing";
 import { cardSizes } from "../../design/cardSizes";
 
@@ -65,10 +65,10 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: theme.muted,
         tabBarLabelStyle: {
           fontSize: bottomNavigationSizes.labelFontSize,
-          fontWeight: "600",
+          fontWeight: isIndigoIOS ? "500" : "600",
         },
         tabBarStyle: {
-          backgroundColor: theme.background,
+          backgroundColor: theme.tabBar,
           borderTopColor: theme.borderHeader,
           borderTopWidth: cardSizes.borderWidth,
           paddingTop: spacing.inlineGap - 1,

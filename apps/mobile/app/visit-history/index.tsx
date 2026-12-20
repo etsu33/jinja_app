@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native
 
 import { listVisits, type VisitHistoryItem } from "../../lib/visits";
 import { StateCard } from "../../components/common/StateCard";
-import { appColors as theme } from "../../design/platformTheme";
+import { appColors as theme, isIndigoIOS } from "../../design/platformTheme";
 import { spacing } from "../../design/spacing";
 import { cardSizes } from "../../design/cardSizes";
 import { radius } from "../../design/radius";
@@ -217,6 +217,8 @@ const styles = StyleSheet.create({
     color: theme.accent,
     fontSize: 44,
     fontWeight: "900",
+    // iOSは極太を使わない。
+    ...(isIndigoIOS ? { fontSize: 28, fontWeight: "600" as const } : null),
   },
   summaryText: {
     ...typography.subhead,

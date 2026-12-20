@@ -6,7 +6,7 @@ import * as Linking from "expo-linking";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { LEGAL_LABELS, openLegalDocument } from "../../../lib/legalLinks";
-import { appColors as theme } from "../../../design/platformTheme";
+import { appColors as theme, isIndigoIOS } from "../../../design/platformTheme";
 import { getFavoriteShrines, getRecentViewed } from "../../../lib/shrineStorage";
 import { getCounts } from "../../../lib/storage";
 import { getAuthenticatedBillingStatus, isPremiumStatus, type BillingStatus } from "../../../lib/billing";
@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.display,
-    color: theme.accent,
+    color: theme.headingText,
   },
   subtitle: {
     ...typography.body,
@@ -486,6 +486,8 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: "900",
     letterSpacing: 0.2,
+    // iOSは極太を使わない。
+    ...(isIndigoIOS ? { fontSize: 26, fontWeight: "600" as const } : null),
   },
   statLabel: {
     ...typography.footnoteStrong,

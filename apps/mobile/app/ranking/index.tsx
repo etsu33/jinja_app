@@ -115,7 +115,7 @@ export default function RankingPage() {
       style={{ flex: 1, backgroundColor: theme.background }}
       contentContainerStyle={{ padding: spacing.screenX, paddingBottom: spacing.bottomSpace }}
     >
-      <Text style={{ ...typography.heading, color: theme.accent }}>人気神社ランキング</Text>
+      <Text style={{ ...typography.heading, color: theme.headingText }}>人気神社ランキング</Text>
       <Text
         style={{
           ...typography.body,
