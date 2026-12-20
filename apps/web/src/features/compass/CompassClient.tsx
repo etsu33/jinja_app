@@ -382,7 +382,7 @@ export default function CompassClient({
                   setBirthdateParts((current) => ({ ...current, year }));
                   if (year.length === 4) birthdateMonthRef.current?.focus();
                 }}
-                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-strong)] px-3 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
+                className="min-h-11 min-w-0 flex-[1.5] rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-strong)] px-1 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
               />
               <span aria-hidden="true" className="text-sm text-[var(--kt-color-text-secondary)]">
                 年
@@ -405,7 +405,7 @@ export default function CompassClient({
                   setBirthdateParts((current) => ({ ...current, month }));
                   if (month.length === 2 && Number(month) >= 1 && Number(month) <= 12) birthdateDayRef.current?.focus();
                 }}
-                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-strong)] px-3 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
+                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-strong)] px-1 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
               />
               <span aria-hidden="true" className="text-sm text-[var(--kt-color-text-secondary)]">
                 月
@@ -427,7 +427,7 @@ export default function CompassClient({
                   const day = event.target.value.replace(/\D/g, "").slice(0, 2);
                   setBirthdateParts((current) => ({ ...current, day }));
                 }}
-                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-strong)] px-3 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
+                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-strong)] px-1 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
               />
               <span aria-hidden="true" className="text-sm text-[var(--kt-color-text-secondary)]">
                 日
