@@ -22,6 +22,8 @@ describe("MyPage loading", () => {
         favoritesFetchFailed={false}
         threads={[]}
         threadsFetchFailed={false}
+        reflections={[]}
+        reflectionsFetchFailed={false}
         billingStatus={null}
       />,
     );

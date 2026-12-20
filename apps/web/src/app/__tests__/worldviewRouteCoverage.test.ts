@@ -49,6 +49,7 @@ const ROUTE_MATRIX: Record<string, Category> = {
   "/mypage": "USER_FACING_WORLDVIEW",
   "/mypage/history": "USER_FACING_WORLDVIEW",
   "/mypage/history/[tid]": "USER_FACING_WORLDVIEW",
+  "/mypage/reflections": "USER_FACING_WORLDVIEW",
   "/mypage/settings": "USER_FACING_WORLDVIEW",
   "/plan": "USER_FACING_WORLDVIEW",
   "/populars": "USER_FACING_WORLDVIEW",
