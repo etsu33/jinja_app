@@ -10,7 +10,6 @@ function setOriginViaPrefecture() {
 }
 
 function fillPurposeAndOrigin() {
-  fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
   setOriginViaPrefecture();
 }
 

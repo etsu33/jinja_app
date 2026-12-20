@@ -54,7 +54,6 @@ function routedFetch(handlers: {
 }
 
 function fillMinimumValidInput() {
-  fireEvent.click(screen.getByRole("radio", { name: "転機・仕事" }));
   fireEvent.click(screen.getByRole("button", { name: "変更する" }));
   fireEvent.click(screen.getByRole("radio", { name: "都道府県から指定" }));
   fireEvent.change(screen.getByLabelText("都道府県"), { target: { value: "東京都" } });
@@ -89,7 +88,7 @@ describe("CompassClient Weekly stop", () => {
       expect(screen.queryByText(text)).not.toBeInTheDocument();
     }
     expect(Array.from(container.querySelectorAll("h2")).map((h) => h.textContent)).toEqual([
-      "今月の参拝コンパス", "目的と出発地点", "今月、意識したい方向", "この方向の参拝候補",
+      "今月の参拝コンパス", "出発地点と生年月日", "今月、意識したい方向", "この方向の参拝候補",
     ]);
   });
 

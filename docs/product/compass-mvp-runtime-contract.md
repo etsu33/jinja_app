@@ -182,6 +182,14 @@ Section 8で定義する。
 
 ## 4. Purpose Runtime
 
+> **Direction-only override（2026-12-19 Mother Ship承認）:** Monthly Compassは `purpose` をRuntime入力として使用しない。本Sectionは、既存consumerとの互換のために `purpose` を受理するときの値の定義としてのみ有効である。
+>
+> - 未指定（key省略・null・空文字・空白のみ）は正常なrequestとして扱う。既定値を補わず、responseの `purpose` は null とする。
+> - 既存15固定タグの値は受理し、responseの `purpose` にそのまま返す。候補・順位・理由・方位計算には入力しない。
+> - それ以外の値は、既存どおり `invalid_purpose`（HTTP 400）とする。
+>
+> Web MonthlyはpurposeをRequestへ含めない。Weeklyの `purpose` の扱いは変更しない。決定の詳細は`docs/product/compass-direction-only-ranking-weekly-theme-decision.md` §14を参照する。
+
 ### 最小表現
 
 `purpose`は単一の`need_tag`スラッグ値とする（MVPは複数選択に対応しない。前回Time Model監査のMVP仮説「one purpose」と整合）。
@@ -348,6 +356,8 @@ Fallback Precedenceは`compass_runtime.py`（Compass Layer B）にのみ実装
 ---
 
 ## 6. Recommendation Handoff（将来の統合のための最小コンテキスト定義のみ）
+
+> **Direction-only override（2026-12-19 Mother Ship承認）:** Monthly Compassの候補選定と順位付けへ渡すのは `directionContext` と `originContext` だけである。下記の `purposeContext` はMonthlyでは構成せず、渡さない（Section 4参照）。
 
 本セクションは、Phase 4（Recommendation Integration）が将来必要とする最小Runtimeコンテキストを**定義するのみ**とし、統合の実装は行わない。
 

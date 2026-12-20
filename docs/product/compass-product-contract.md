@@ -92,6 +92,8 @@ Shrine KnowledgeはCompassから削除しない。ただし役割を明確に分
 
 **Implementation gap:** 現行Frontend/Backend/Weekly実装には `purpose` と `need_tags=[purpose]` が残存する。本書の改訂はProduct Contractの正本変更であり、Runtime整合は別PRで行う。現行実装の残存purpose依存を本契約の例外として扱ってはならない。
 
+**Monthlyの整合（2026-12-19 Mother Ship承認）:** MonthlyのBackendとWebは、本追記と同じPRで整合させる（そのPRのマージをもって反映とする）。残すのは、既存consumerのためにAPIが `purpose` を受理する互換だけであり、受理した値を候補選定・順位付け・理由に使用しない。Mobileの入力画面とWeeklyのpurpose依存は残存するImplementation gapである。詳細は`docs/product/compass-direction-only-ranking-weekly-theme-decision.md` §14を参照する。
+
 ---
 
 ## 1. CompassはCompat Modeの拡張ではない
@@ -343,12 +345,12 @@ instrumentation・イベント・プロパティは本PRでは一切変更しな
 ```text
 CONCIERGE_RECOMMENDATION_RANKING = UNCHANGED
 COMPASS_PURPOSE_SCORING          = PROHIBITED
-DIRECTION_SET_RANKING_POLICY     = OPEN
+DIRECTION_SET_RANKING_POLICY     = DISTANCE_ASC
 ```
 
 Conciergeのcandidate scoring・recommendation weights・reason logicは変更しない。
 
-Compassでは、既存Recommendation Rankingを `purpose` / `need_tag` / `goriyaku` semantic scoringのまま流用してはならない。方位・距離・Eligibilityで成立した候補集合の内部表示順は別Decisionとし、本書では新しい重み・順位規則を定義しない。
+Compassでは、既存Recommendation Rankingを `purpose` / `need_tag` / `goriyaku` semantic scoringのまま流用してはならない。方位・距離・Eligibilityで成立した候補集合の内部表示順は`docs/product/compass-direction-only-ranking-weekly-theme-decision.md`（`DISTANCE_ASC`、同距離時のみ `shrine_id` 昇順）に従い、本書では新しい重み・順位規則を定義しない。
 
 実装手順・PR分割計画は本書（Product Contract）では管理しない。
 

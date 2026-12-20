@@ -278,6 +278,17 @@ Weekly:
 
 Direction-only実装PRで解消する。
 
+**Monthlyの扱い（2026-12-19 Mother Ship承認）:** 上記のMonthlyの3項目は、次の形で解消する。実装は本追記と同じPRに含め、そのPRのマージをもって反映とする。
+
+- 候補membershipは§16のCandidate Universeで決め、順位は `distance_m` 昇順、完全同値のみ `shrine_id` 昇順とする。並べ替えの後に、既存の表示件数の上限を適用する。
+- Web Monthlyは、purposeの入力・必須検証・requestへの送信を行わない。
+- APIは、purposeを送り続ける既存consumer（Mobile）のためにrequestの `purpose` を受理する。受理した値を候補membership・順位・理由に使用しない。未指定は正常なrequestであり、既定値を補わない。
+- Monthlyのresponseは `reason_facts` / `matched_need_tags` を生成しない。神社固有の事実（`shrine_facts`）は、選定理由と分けて維持する。
+
+Weeklyの各項目は未解消のまま維持し、本承認に含めない。
+
+承認記録: Googleドライブ「KAMI MUSUBI コンシェルジュとコンパスの役割の線引き」の「Monthlyのコンパスを方位中心にそろえる」節 `https://docs.google.com/document/d/1YNFhYzZmUtMa0EOsn4GvIa77Y4iN4P2evw0jFgg854Y/edit`、判断台帳 81行目。
+
 Weekly Snapshotのpurpose removalは、PR #3015で記録した通りProduction collision audit後にforward migrationで行う。
 
 ## 15. Closed / Open

@@ -5,22 +5,9 @@ import { SHRINE_HISTORY_TYPE_LABELS } from "@/lib/shrine/shrineHistoryTypeLabels
 import type { ShrineHistory } from "@/lib/api/types";
 import { prefectureOrigin, type UserOrigin } from "../../../../../../packages/shared/userOrigin";
 import {
-  resolveCompassCandidateMeaning,
   resolveCompassCandidateShrineFacts,
   resolveCompassRouteOrigin,
 } from "../resolveCompassCandidatePresentation";
-
-describe("resolveCompassCandidateMeaning", () => {
-  it("fallbackだけがprimaryの場合はnull（Meaningを生成しない）", () => {
-    expect(
-      resolveCompassCandidateMeaning({
-        shrine_id: 1,
-        reason: "legacy",
-        reason_facts: [{ type: "fallback", label: "fallback", label_ja: "近い候補", is_primary: true }],
-      }),
-    ).toBeNull();
-  });
-});
 
 describe("resolveCompassRouteOrigin", () => {
   const precise = (source: UserOrigin["source"]): UserOrigin => ({

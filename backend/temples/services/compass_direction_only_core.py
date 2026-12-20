@@ -33,8 +33,7 @@ Eligibility の判定式と Knowledge の usable 判定は共有層
 委譲し、ここでは再実装しない。方位計算は filter_candidates_by_direction、
 距離 stage は compass_distance_stage、距離計算は共有候補層の Haversine を使う。
 
-旧 Monthly API（compass_recommendation_orchestrator.get_compass_recommendations）の
-配線は変更しない。HTTP への接続（cutover）は別PRで行う。
+Monthly API はこの Core を使用する。Weekly は既存 orchestrator を維持する。
 """
 
 from __future__ import annotations

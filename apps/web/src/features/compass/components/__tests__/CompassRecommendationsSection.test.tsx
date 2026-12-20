@@ -32,7 +32,7 @@ describe("CompassRecommendationsSection (Candidate Card v2)", () => {
     analyticsMocks.trackShrineInteraction.mockClear();
   });
 
-  it("名前 → 所在地+距離 → 接点 → 区切り → この神社について → CTA の順で描画する", () => {
+  it("名前 → 所在地+距離 → この神社について → CTA の順で描画する", () => {
     renderOne({
       shrine_id: 1,
       name: "北西神社",
@@ -49,8 +49,6 @@ describe("CompassRecommendationsSection (Candidate Card v2)", () => {
     const order = [
       within(article).getByRole("heading", { level: 3, name: "北西神社" }),
       within(article).getByTestId("shrine-card-candidate-location"),
-      within(article).getByTestId("compass-candidate-meaning"),
-      within(article).getByTestId("compass-candidate-divider"),
       within(article).getByTestId("compass-candidate-shrine-facts"),
       within(article).getByRole("link", { name: "神社を見る" }),
       within(article).getByRole("link", { name: "経路を見る" }),
@@ -61,7 +59,8 @@ describe("CompassRecommendationsSection (Candidate Card v2)", () => {
 
     expect(within(article).getByTestId("shrine-card-candidate-location")).toHaveTextContent("東京都千代田区");
     expect(within(article).getByTestId("shrine-card-candidate-location")).toHaveTextContent("約1.2km");
-    expect(within(article).getByText("今のあなたとの接点")).toBeInTheDocument();
+    expect(within(article).queryByText("今のあなたとの接点")).not.toBeInTheDocument();
+    expect(within(article).queryByTestId("compass-candidate-divider")).not.toBeInTheDocument();
     expect(within(article).getByText("この神社について")).toBeInTheDocument();
   });
 
@@ -69,7 +68,7 @@ describe("CompassRecommendationsSection (Candidate Card v2)", () => {
   // Meaning（reason_facts）
   // -------------------------------------------------------------------------
 
-  it("Meaningはis_primary=trueかつlabel_jaが空でない最初のreason_factだけを使う", () => {
+  it("reason_factsがあってもMeaningを表示しない", () => {
     renderOne({
       shrine_id: 1,
       name: "北西神社",
@@ -81,10 +80,10 @@ describe("CompassRecommendationsSection (Candidate Card v2)", () => {
       ],
     });
 
-    const meaning = screen.getByTestId("compass-candidate-meaning");
-    expect(meaning).toHaveTextContent("仕事運");
-    expect(meaning).not.toHaveTextContent("転機・仕事");
-    expect(meaning).not.toHaveTextContent("商売繁盛");
+    expect(screen.queryByTestId("compass-candidate-meaning")).not.toBeInTheDocument();
+    expect(screen.queryByText("仕事運")).not.toBeInTheDocument();
+    expect(screen.queryByText("転機・仕事")).not.toBeInTheDocument();
+    expect(screen.queryByText("商売繁盛")).not.toBeInTheDocument();
   });
 
   it("primaryが無ければlegacy reasonへfallbackせずMeaningブロックを出さない", () => {
@@ -123,7 +122,7 @@ describe("CompassRecommendationsSection (Candidate Card v2)", () => {
     expect(screen.queryByText(/ご利益のご利益/)).not.toBeInTheDocument();
   });
 
-  it("fallbackを飛ばしても、他のprimaryはbackendの順序どおり最初の1件を使う", () => {
+  it("fallbackと他のprimaryがあってもMeaningを表示しない", () => {
     renderOne({
       shrine_id: 1,
       name: "北西神社",
@@ -134,30 +133,32 @@ describe("CompassRecommendationsSection (Candidate Card v2)", () => {
       ],
     });
 
-    const meaning = screen.getByTestId("compass-candidate-meaning");
-    expect(meaning).toHaveTextContent("仕事運");
-    expect(meaning).not.toHaveTextContent("近い候補");
-    expect(meaning).not.toHaveTextContent("転機・仕事");
+    expect(screen.queryByTestId("compass-candidate-meaning")).not.toBeInTheDocument();
+    expect(screen.queryByText("仕事運")).not.toBeInTheDocument();
+    expect(screen.queryByText("近い候補")).not.toBeInTheDocument();
+    expect(screen.queryByText("転機・仕事")).not.toBeInTheDocument();
   });
 
-  it("history_themeのprimaryはKAMI MUSUBIの解釈として明示する", () => {
+  it("history_themeのprimaryもMeaningに表示しない", () => {
     renderOne({
       shrine_id: 1,
       name: "北西神社",
       reason_facts: [{ type: "history_theme", label: "守り", label_ja: "守り", is_primary: true }],
     });
 
-    expect(screen.getByTestId("compass-candidate-meaning")).toHaveTextContent("守りという文脈（KAMI MUSUBIの解釈）");
+    expect(screen.queryByTestId("compass-candidate-meaning")).not.toBeInTheDocument();
+    expect(screen.queryByText(/守りという文脈/)).not.toBeInTheDocument();
   });
 
-  it("history_theme以外のMeaningにはKAMI MUSUBIの解釈表記を付けない", () => {
+  it("history_theme以外のMeaningも表示しない", () => {
     renderOne({
       shrine_id: 1,
       name: "北西神社",
       reason_facts: [{ type: "goriyaku_tag", label: "仕事運", label_ja: "仕事運", is_primary: true }],
     });
 
-    expect(screen.getByTestId("compass-candidate-meaning")).not.toHaveTextContent("KAMI MUSUBIの解釈");
+    expect(screen.queryByTestId("compass-candidate-meaning")).not.toBeInTheDocument();
+    expect(screen.queryByText(/KAMI MUSUBIの解釈/)).not.toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------

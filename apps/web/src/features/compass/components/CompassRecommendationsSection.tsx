@@ -5,7 +5,6 @@
 // parallel shrine-card system solely for Compass"). This component only maps
 // already-Authority-decided Public Contract fields straight through:
 //
-//   Meaning     -> reason_facts (primary only)
 //   Shrine Fact -> shrine_facts
 //   Distance    -> distance_m
 //   Identity    -> shrine_id
@@ -21,28 +20,12 @@ import { buildGoogleMapsDirUrl } from "@/lib/maps/googleMaps";
 import { buildShrineHref } from "@/lib/nav/buildShrineHref";
 import { useEffect, useRef } from "react";
 import {
-  resolveCompassCandidateMeaning,
   resolveCompassCandidateShrineFacts,
-  type CompassCandidateMeaning,
   type CompassCandidateShrineFacts,
 } from "../resolveCompassCandidatePresentation";
 import type { CompassRecommendation } from "../types";
 
 const SECTION_LABEL_CLASS = "text-[11px] font-semibold text-[var(--kt-color-text-secondary)]";
-
-function CandidateMeaningBlock({ meaning }: { meaning: CompassCandidateMeaning }) {
-  return (
-    <div data-testid="compass-candidate-meaning">
-      <p className={SECTION_LABEL_CLASS}>今のあなたとの接点</p>
-      <p className="mt-1 break-words text-sm leading-6 text-[var(--kt-color-text-primary)]">
-        {meaning.text}
-        {meaning.isKamiMusubiInterpretation ? (
-          <span className="text-xs text-[var(--kt-color-text-muted)]">（KAMI MUSUBIの解釈）</span>
-        ) : null}
-      </p>
-    </div>
-  );
-}
 
 function CandidateShrineFactsBlock({ facts }: { facts: CompassCandidateShrineFacts }) {
   return (
@@ -128,7 +111,6 @@ export default function CompassRecommendationsSection({
           const formattedDistance = formatDistance(distanceM);
           const name = String(rec.name ?? "");
           const address = typeof rec.address === "string" ? rec.address : null;
-          const meaning = resolveCompassCandidateMeaning(rec);
           const shrineFacts = resolveCompassCandidateShrineFacts(rec);
           // destination: address -> name fallback（座標は公開Contractに無い）。
           // 解決できなければ null を返すので、経路CTAを出さない。
@@ -179,15 +161,7 @@ export default function CompassRecommendationsSection({
                 ) : null
               }
             >
-              {meaning || shrineFacts ? (
-                <>
-                  {meaning ? <CandidateMeaningBlock meaning={meaning} /> : null}
-                  {meaning && shrineFacts ? (
-                    <hr className="my-3 border-[var(--kt-color-border-default)]" data-testid="compass-candidate-divider" />
-                  ) : null}
-                  {shrineFacts ? <CandidateShrineFactsBlock facts={shrineFacts} /> : null}
-                </>
-              ) : null}
+              {shrineFacts ? <CandidateShrineFactsBlock facts={shrineFacts} /> : null}
             </ShrineCardCompact>
           );
         })}
