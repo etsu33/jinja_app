@@ -237,6 +237,25 @@ describe("ShrineReflectionPrompt", () => {
     expect(payload?.thread_id).toBeUndefined();
   });
 
+  it("保存後はボタンが「保存しました」になり、書き直すまで重複して保存できない", async () => {
+    mockedCreateShrineReflection.mockResolvedValue({ id: 1 } as never);
+    render(<ShrineReflectionPrompt shrineId={17} />);
+
+    const answer = screen.getByPlaceholderText(/少し落ち着いた/);
+    fireEvent.change(answer, { target: { value: "落ち着きました。" } });
+    fireEvent.click(screen.getByRole("button", { name: "振り返りを保存する" }));
+
+    const savedButton = await screen.findByRole("button", { name: "保存しました" });
+    expect(savedButton).toBeDisabled();
+    fireEvent.click(savedButton);
+    expect(mockedCreateShrineReflection).toHaveBeenCalledTimes(1);
+
+    // 気分だけを書き直しても、もう一度保存できる。
+    fireEvent.change(screen.getByPlaceholderText("参拝後の気分 任意"), { target: { value: "晴れやか" } });
+    expect(screen.queryByText("振り返りを保存しました。")).toBeNull();
+    expect(screen.getByRole("button", { name: "振り返りを保存する" })).toBeEnabled();
+  });
+
   it("保存失敗時はエラー表示する", async () => {
     mockedCreateShrineReflection.mockRejectedValueOnce(new Error("failed"));
 
@@ -248,6 +267,7 @@ describe("ShrineReflectionPrompt", () => {
     fireEvent.click(screen.getByRole("button", { name: "振り返りを保存する" }));
 
     expect(await screen.findByText("振り返りの保存に失敗しました。")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "振り返りを保存する" })).toBeEnabled();
   });
 
   describe("Design Token参照 (Semantic Token契約、CSS文字列全体の比較はしない)", () => {
