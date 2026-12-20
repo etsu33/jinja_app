@@ -7,6 +7,7 @@ Codex がこのリポジトリで作業するときの入口。ルールの中�
 1. AI共通の参照ルール：Googleドライブ「KAMI MUSUBI — Data Governance Contract v1」§8（同期された写し：`docs/core/data-governance-contract.md`）
 2. 横断の固定ルール：`docs/core/fixed-rules.md`
 3. ドライブ側の正本の一覧：Googleドライブ「KAMI MUSUBI ルールの目次（神社の選定・推薦・データ）」と「判断台帳」タブ
+4. AIごとの役割・実装の承認範囲・危険度ごとの確認：`docs/core/desktop-development-contract.md` §14
 
 ## 停止条件
 
