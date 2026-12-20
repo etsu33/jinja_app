@@ -2,9 +2,11 @@
 import MyPageView from "@/components/views/MyPageView";
 import { getFavoritesServer } from "@/lib/api/favorites.server";
 import { getConciergeThreadsServer } from "@/lib/api/concierge.server";
+import { getReflectionsServer } from "@/lib/api/reflections.server";
 import { getBillingStatusServer } from "@/lib/api/billing.server";
 import type { Favorite } from "@/lib/api/favorites";
 import type { ConciergeThread } from "@/lib/api/concierge/types";
+import type { ShrineReflection } from "@/lib/api/reflections";
 import type { BillingStatus } from "@/lib/api/billing";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +24,10 @@ async function loadSection<T>(load: () => Promise<T>, fallback: T): Promise<Sect
 }
 
 export default async function MyPagePage() {
-  const [favorites, threads, billingStatus] = await Promise.all([
+  const [favorites, threads, reflections, billingStatus] = await Promise.all([
     loadSection<Favorite[]>(getFavoritesServer, []),
     loadSection<ConciergeThread[]>(getConciergeThreadsServer, []),
+    loadSection<ShrineReflection[]>(async () => (await getReflectionsServer()).items, []),
     // getBillingStatusServer()は内部で握り潰してFREEへfallbackするため、ここでは素通し。
     getBillingStatusServer() as Promise<BillingStatus>,
   ]);
@@ -35,6 +38,8 @@ export default async function MyPagePage() {
       favoritesFetchFailed={favorites.fetchFailed}
       threads={threads.data}
       threadsFetchFailed={threads.fetchFailed}
+      reflections={reflections.data}
+      reflectionsFetchFailed={reflections.fetchFailed}
       billingStatus={billingStatus}
     />
   );

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import MyPageView from "@/components/views/MyPageView";
 import type { BillingStatus } from "@/lib/api/billing";
 import type { ConciergeThread } from "@/lib/api/concierge/types";
+import type { ShrineReflection } from "@/lib/api/reflections";
 import type { Favorite } from "@/lib/api/favorites";
 import type { AuthUser } from "@/lib/auth/types";
 
@@ -62,6 +63,21 @@ function favorite(id: number, name: string, address: string, createdAt: string):
   } as Favorite;
 }
 
+function reflection(overrides: Partial<ShrineReflection> & { id: number }): ShrineReflection {
+  return {
+    user: 1,
+    shrine: 76,
+    shrine_name: "箭弓稲荷神社",
+    history_theme: "",
+    prompt: "",
+    answer: "少し落ち着いた",
+    mood_before: "",
+    mood_after: "",
+    created_at: "2026-12-19T16:00:00Z",
+    ...overrides,
+  };
+}
+
 function renderHub(overrides: Partial<React.ComponentProps<typeof MyPageView>> = {}) {
   return render(
     <MyPageView
@@ -69,6 +85,8 @@ function renderHub(overrides: Partial<React.ComponentProps<typeof MyPageView>> =
       favoritesFetchFailed={false}
       threads={[]}
       threadsFetchFailed={false}
+      reflections={[]}
+      reflectionsFetchFailed={false}
       billingStatus={FREE_BILLING}
       {...overrides}
     />,
@@ -93,6 +111,46 @@ describe("/mypage HUB", () => {
         .getAllByRole("link")
         .filter((link) => (link.getAttribute("href") ?? "").includes("?tab="));
       expect(tabLinks).toHaveLength(0);
+    });
+  });
+
+  describe("最近の振り返り", () => {
+    it("神社名・日本時間の日付・本文・気分を表示し、神社詳細へリンクする", () => {
+      renderHub({ reflections: [reflection({ id: 1, mood_before: "不安", mood_after: "晴れやか" })] });
+
+      const section = screen.getByRole("region", { name: "最近の振り返り" });
+      const card = within(section).getByRole("link", { name: /箭弓稲荷神社/ });
+      expect(card).toHaveAttribute("href", "/shrines/76");
+      expect(card).toHaveTextContent("2026/12/20");
+      expect(card).toHaveTextContent("少し落ち着いた");
+      expect(card).toHaveTextContent("参拝前：不安 → 参拝後：晴れやか");
+      expect(within(section).getByRole("link", { name: "振り返りをすべて見る" })).toHaveAttribute(
+        "href",
+        "/mypage/reflections",
+      );
+    });
+
+    it("最大3件をBackendの順のまま表示し、気分が無ければ気分の行を出さない", () => {
+      renderHub({ reflections: [4, 3, 2, 1].map((id) => reflection({ id, answer: `記録${id}` })) });
+
+      const section = screen.getByRole("region", { name: "最近の振り返り" });
+      expect(within(section).getAllByText(/^記録/).map((node) => node.textContent)).toEqual(["記録4", "記録3", "記録2"]);
+      expect(within(section).queryByText(/参拝前：|参拝後：/)).toBeNull();
+    });
+
+    it("0件のときは案内を出し、一覧への導線は出さない", () => {
+      renderHub();
+
+      expect(screen.getByText("参拝後の振り返りが、ここに残ります。")).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "振り返りをすべて見る" })).toBeNull();
+    });
+
+    it("取得失敗時は0件の案内ではなくエラーを出し、他sectionは生きている", () => {
+      renderHub({ reflectionsFetchFailed: true, threads: [thread({ id: 9, title: "相談あり" })] });
+
+      expect(screen.getByText("振り返りを読み込めませんでした。")).toBeInTheDocument();
+      expect(screen.queryByText("参拝後の振り返りが、ここに残ります。")).toBeNull();
+      expect(screen.getByText("相談あり")).toBeInTheDocument();
     });
   });
 

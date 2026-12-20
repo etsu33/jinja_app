@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useAuth as useAuthContext } from "@/lib/auth/AuthProvider";
 import type { Favorite } from "@/lib/api/favorites";
 import type { ConciergeThread } from "@/lib/api/concierge/types";
+import type { ShrineReflection } from "@/lib/api/reflections";
 import type { BillingStatus } from "@/lib/api/billing";
 import { resolveAccessLevel } from "@/lib/premium/accessLevel";
 import { buildLoginHref } from "@/lib/nav/login";
 import { resolveDisplayName } from "@/features/mypage/lib/hubPreview";
 import AccountSummarySection from "@/features/mypage/components/hub/AccountSummarySection";
 import RecentConsultationsSection from "@/features/mypage/components/hub/RecentConsultationsSection";
+import RecentReflectionsSection from "@/features/mypage/components/hub/RecentReflectionsSection";
 import FavoritesSection from "@/features/mypage/components/FavoritesSection";
 
 type Props = {
@@ -18,6 +20,8 @@ type Props = {
   favoritesFetchFailed: boolean;
   threads: ConciergeThread[];
   threadsFetchFailed: boolean;
+  reflections: ShrineReflection[];
+  reflectionsFetchFailed: boolean;
   billingStatus: BillingStatus | null;
 };
 
@@ -30,6 +34,8 @@ export default function MyPageView({
   favoritesFetchFailed,
   threads,
   threadsFetchFailed,
+  reflections,
+  reflectionsFetchFailed,
   billingStatus,
 }: Props) {
   const { user, loading } = useAuthContext();
@@ -75,6 +81,8 @@ export default function MyPageView({
       />
 
       <RecentConsultationsSection threads={threads} fetchFailed={threadsFetchFailed} />
+
+      <RecentReflectionsSection reflections={reflections} fetchFailed={reflectionsFetchFailed} />
 
       <FavoritesSection favorites={favorites} fetchFailed={favoritesFetchFailed} />
 
