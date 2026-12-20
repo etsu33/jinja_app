@@ -2011,16 +2011,16 @@
       ],
       "histories": [
         {
-          "history_type": "founding",
+          "history_type": "tradition",
           "title": "大己貴命ご鎮座",
-          "content": "天平2年(730)、大己貴命が鎮座した。",
+          "content": "天平2年(730)に大己貴命が鎮座したと伝えられている。",
           "period_text": "天平2年(730)",
           "event_date": null,
           "sort_order": 1,
           "verification_status": "source_confirmed",
           "confidence": "high",
-          "verified_at": "2026-08-06T07:07:27.455917+00:00",
-          "note": "",
+          "verified_at": "2026-12-20T07:26:00+00:00",
+          "note": "公式サイト「神田明神の歴史」は天平2年の創建を「社伝によると」と記載し、御祭神欄は「天平２年(730)ご鎮座」と記載(2026-12-20確認)。社伝上の年代のためtraditionとして扱う。",
           "source_keys": [
             "src-999009"
           ]
