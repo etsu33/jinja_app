@@ -66,7 +66,10 @@ export type SearchAnalyticsPayload = {
   recommendationInstanceId?: string | null;
   position?: "hero_primary" | "compact" | "map" | "list" | null;
   firstClick?: boolean | null;
-  query?: string | null;
+  /** 検索語は利用者の自由入力なので送らない（FR-ANA-01）。渡すと型エラーになる。 */
+  query?: never;
+  /** 戻り先URLは検索語（`?q=`）を含みうるので送らない（FR-ANA-01）。 */
+  returnTo?: never;
   routeTarget?: "google_maps" | "internal_map" | null;
   historyTheme?: string | null;
   consultationAxis?: string | null;

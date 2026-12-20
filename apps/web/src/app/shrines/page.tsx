@@ -136,10 +136,8 @@ function ShrinesPageContent() {
     if (trackedEmptyStateKeyRef.current === emptyStateKey) return;
 
     trackedEmptyStateKeyRef.current = emptyStateKey;
-    trackSearchEvent("empty_state_view", {
-      source: "shrines",
-      query: q,
-    });
+    // 検索語は利用者の自由入力なので送らない（FR-ANA-01）。
+    trackSearchEvent("empty_state_view", { source: "shrines" });
   }, [isEmpty, q]);
 
   const submissionNoticeTitle = submittedName ? `「${submittedName}」の投稿を受け付けました` : "投稿を受け付けました";
@@ -188,11 +186,8 @@ function ShrinesPageContent() {
 
   const handleAddShrine = () => {
     const returnTo = `/shrines${q ? `?q=${encodeURIComponent(q)}` : ""}`;
-    trackSearchEvent("add_shrine_click", {
-      source: "shrines",
-      query: q,
-      returnTo,
-    });
+    // returnTo は検索語を含むURLなので、検索語と同じく送らない（FR-ANA-01）。
+    trackSearchEvent("add_shrine_click", { source: "shrines" });
     router.push(`/shrines/new?returnTo=${encodeURIComponent(returnTo)}`);
   };
 
