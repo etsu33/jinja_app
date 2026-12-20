@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ShrinesPage from "../page";
 import { fetchShrines } from "@/lib/api/shrinesSearch";
 import { getGoriyakuTags } from "@/lib/api/tags";
+import { trackSearchEvent } from "@/lib/analytics/searchEvents";
 
 const pushMock = vi.fn();
 const replaceMock = vi.fn();
@@ -19,6 +20,10 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/api/shrinesSearch", () => ({
   fetchShrines: vi.fn(),
+}));
+
+vi.mock("@/lib/analytics/searchEvents", () => ({
+  trackSearchEvent: vi.fn(),
 }));
 
 vi.mock("@/lib/api/tags", () => ({
@@ -238,5 +243,23 @@ describe("/shrines page", () => {
     expect(mockedFetchShrines).toHaveBeenCalledTimes(2);
     expect(mockedFetchShrines).toHaveBeenLastCalledWith({ q: "稲荷" });
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it("0件表示と神社追加のイベントに、検索語や検索語を含むURLを送らない", async () => {
+    visit("?q=%E7%A8%B2%E8%8D%B7");
+    mockedFetchShrines.mockResolvedValue({ results: [], count: 0 });
+
+    render(<ShrinesPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "神社を追加する" }));
+
+    // 送る項目を完全一致で固定する。
+    expect(vi.mocked(trackSearchEvent).mock.calls).toEqual([
+      ["empty_state_view", { source: "shrines" }],
+      ["add_shrine_click", { source: "shrines" }],
+    ]);
+    // 画面遷移の戻り先は、これまでどおり検索語を引き継ぐ。
+    expect(pushMock).toHaveBeenCalledWith(
+      `/shrines/new?returnTo=${encodeURIComponent("/shrines?q=%E7%A8%B2%E8%8D%B7")}`,
+    );
   });
 });
