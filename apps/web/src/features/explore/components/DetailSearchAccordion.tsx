@@ -1,8 +1,6 @@
-
-
 "use client";
 
-import type { FormEvent } from "react";
+import { type FormEvent, useId } from "react";
 
 import type { GoriyakuTag } from "@/lib/api/tags";
 
@@ -29,34 +27,44 @@ export function DetailSearchAccordion({
   activeGoriyakuTag,
   onSelectTag,
 }: DetailSearchAccordionProps) {
-  return (
-    <details className="rounded-3xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] p-4">
-      <summary className="cursor-pointer text-sm font-medium text-[var(--kt-color-text-primary)]">詳しく探す</summary>
+  const inputId = useId();
 
-      <div className="mt-4 space-y-4">
-        <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+  return (
+    <div className="space-y-4">
+      <form role="search" onSubmit={onSubmit} className="space-y-2">
+        <label htmlFor={inputId} className="block text-sm font-medium text-[var(--kt-color-text-primary)]">
+          神社名・願いごとから探す
+        </label>
+        <div className="flex gap-2">
           <input
+            id={inputId}
             type="search"
             value={inputValue}
             onChange={(event) => onInputValueChange(event.currentTarget.value)}
             placeholder="神社名や願いごとを、そっと入力"
-            className="w-full rounded-3xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] placeholder:text-[var(--kt-color-text-muted)]"
+            className="min-h-11 min-w-0 flex-1 rounded-3xl border border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-base text-[var(--kt-color-text-primary)] placeholder:text-sm placeholder:text-[var(--kt-color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
           />
           <button
             type="submit"
-            className="rounded-full border border-emerald-200/50 bg-emerald-50/40 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-100/30"
+            className="min-h-11 shrink-0 rounded-full px-5 text-sm bg-[var(--kt-color-action-primary)] font-medium text-[var(--kt-color-action-primary-text)] transition hover:bg-[var(--kt-color-action-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kt-color-background-base)]"
           >
-            ひらく
+            探す
           </button>
-        </form>
+        </div>
+      </form>
 
-        <div className="space-y-2">
-          <p className="text-[11px] font-medium tracking-[0.2em] text-[var(--kt-color-text-muted)]">願いに近いもの</p>
+      <details className="rounded-3xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)]">
+        <summary className="cursor-pointer rounded-3xl px-4 py-3 text-sm font-medium text-[var(--kt-color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]">
+          詳しく探す
+        </summary>
+
+        <div className="space-y-2 px-4 pb-4">
+          <p className="text-xs font-medium tracking-[0.2em] text-[var(--kt-color-text-muted)]">願いに近いもの</p>
 
           {tagsLoading ? (
-            <p className="text-xs text-[var(--kt-color-text-muted)] opacity-70">ご利益タグを読み込み中…</p>
+            <p className="text-xs text-[var(--kt-color-text-muted)]">ご利益タグを読み込み中…</p>
           ) : tagsError ? (
-            <p className="text-xs text-rose-600">{tagsError}</p>
+            <p className="text-xs text-[var(--kt-color-status-error)]">{tagsError}</p>
           ) : goriyakuTags.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {goriyakuTags.slice(0, 8).map((tag) => {
@@ -69,10 +77,10 @@ export function DetailSearchAccordion({
                     aria-pressed={isActive}
                     onClick={() => onSelectTag(tag.name)}
                     className={[
-                      "rounded-full border px-2.5 py-1 text-xs font-medium transition",
+                      "min-h-11 rounded-full border px-4 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]",
                       isActive
-                        ? "border-emerald-200/70 bg-emerald-50/70 text-emerald-700"
-                        : "border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-secondary)] hover:bg-[var(--kt-color-background-subtle)] opacity-65",
+                        ? "border-[var(--kt-color-selection-border)] bg-[var(--kt-color-selection-background)] text-[var(--kt-color-action-primary)]"
+                        : "border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-secondary)] hover:bg-[var(--kt-color-surface-elevated)]",
                     ].join(" ")}
                   >
                     {tag.name}
@@ -80,14 +88,14 @@ export function DetailSearchAccordion({
                 );
               })}
               {activeGoriyakuTag ? (
-                <p className="text-xs text-emerald-700 opacity-70">
+                <p className="w-full text-xs text-[var(--kt-color-text-secondary)]">
                   {activeGoriyakuTag.name}で表示中です。もう一度押すと解除できます。
                 </p>
               ) : null}
             </div>
           ) : null}
         </div>
-      </div>
-    </details>
+      </details>
+    </div>
   );
 }

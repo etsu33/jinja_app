@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { Shrine } from "@/lib/api/shrines";
 import { fetchPlaceCacheSuggest } from "@/lib/api/placeCaches";
 import { fetchPlacesResolveSuggest } from "@/lib/api/placesResolveSuggest";
@@ -35,6 +35,7 @@ export function ingestErrorMessage(message: string): string {
 }
 
 export function PlaceSuggestBox({ value, onChange, onSelect, limit = 10 }: Props) {
+  const inputId = useId();
   const [debounced, setDebounced] = useState(value);
   const [items, setItems] = useState<SuggestItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -90,15 +91,25 @@ export function PlaceSuggestBox({ value, onChange, onSelect, limit = 10 }: Props
 
   return (
     <div className="space-y-2">
+      <label htmlFor={inputId} className="block text-sm font-medium text-[var(--kt-color-text-primary)]">
+        神社名・場所から探す
+      </label>
       <input
+        id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="神社名や場所を、そっと入れる"
-        className="w-full rounded-3xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
+        className="min-h-11 w-full rounded-3xl border border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-base text-[var(--kt-color-text-primary)] placeholder:text-sm placeholder:text-[var(--kt-color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
       />
 
-      {loading ? <div className="text-xs text-[var(--kt-color-text-muted)]">候補を整えています…</div> : null}
-      {error ? <div className="text-xs text-[var(--kt-color-status-error)]">{error}</div> : null}
+      <div role="status">
+        {loading ? <p className="text-xs text-[var(--kt-color-text-muted)]">候補を整えています…</p> : null}
+      </div>
+      {error ? (
+        <div role="alert" className="text-xs text-[var(--kt-color-status-error)]">
+          {error}
+        </div>
+      ) : null}
 
       {items.length ? (
         <div className="rounded-3xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] py-0.5">
@@ -110,7 +121,7 @@ export function PlaceSuggestBox({ value, onChange, onSelect, limit = 10 }: Props
                   key={it.key}
                   type="button"
                   onClick={() => onSelect(s)}
-                  className="block w-full px-3 py-2 text-left text-sm text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-background-subtle)]"
+                  className="block min-h-11 w-full px-4 py-2 text-left text-sm text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-background-subtle)]"
                 >
                   <div className="font-medium">{s.name_jp}</div>
                   {(s as any).address ? (
@@ -142,13 +153,13 @@ export function PlaceSuggestBox({ value, onChange, onSelect, limit = 10 }: Props
                     setIngestingKey(null);
                   }
                 }}
-                className={`block w-full px-3 py-2 text-left text-sm text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-background-subtle)] ${
+                className={`block min-h-11 w-full px-4 py-2 text-left text-sm text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-background-subtle)] ${
                   busy ? "opacity-50 cursor-not-allowed" : ""
                 }`}
               >
                 <div className="font-medium">{p.name}</div>
                 {p.address ? <div className="mt-0.5 text-xs text-[var(--kt-color-text-muted)]">{p.address}</div> : null}
-                <div className="mt-0.5 text-[11px] text-[var(--kt-color-action-primary)]">
+                <div className="mt-0.5 text-xs text-[var(--kt-color-action-primary)]">
                   {busy ? "取り込み中…" : "未登録: 取り込んで選択"}
                 </div>
               </button>

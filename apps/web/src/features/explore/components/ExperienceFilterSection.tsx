@@ -1,5 +1,3 @@
-
-
 "use client";
 
 export const VISIT_STYLE_TAGS = ["静か", "自然", "駅近", "ひとり", "落ち着く"] as const;
@@ -14,7 +12,7 @@ export function ExperienceFilterSection({ activeTag, onSelectTag }: ExperienceFi
   return (
     <section className="rounded-3xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] p-4">
       <div className="space-y-1">
-        <p className="text-[11px] font-medium tracking-[0.2em] text-[var(--kt-color-text-muted)]">EXPERIENCE</p>
+        <p className="text-xs font-medium tracking-[0.2em] text-[var(--kt-color-text-muted)]">EXPERIENCE</p>
         <h2 className="text-sm font-medium text-[var(--kt-color-text-primary)]">どんな時間を過ごしたいですか</h2>
       </div>
 
@@ -36,7 +34,7 @@ type FilterTagGroupProps = {
 function FilterTagGroup({ title, tags, activeTag, onSelectTag }: FilterTagGroupProps) {
   return (
     <div className="space-y-2">
-      <p className="text-[11px] font-medium text-[var(--kt-color-text-muted)]">{title}</p>
+      <p className="text-xs font-medium text-[var(--kt-color-text-muted)]">{title}</p>
       <div className="flex flex-wrap gap-2">
         {tags.map((tag) => {
           const isActive = tag === activeTag;
@@ -48,10 +46,10 @@ function FilterTagGroup({ title, tags, activeTag, onSelectTag }: FilterTagGroupP
               aria-pressed={isActive}
               onClick={() => onSelectTag(tag)}
               className={[
-                "rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                "min-h-11 rounded-full border px-4 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]",
                 isActive
-                  ? "border-emerald-200/70 bg-emerald-50/80 text-emerald-700"
-                  : "border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-secondary)] hover:bg-[var(--kt-color-background-subtle)]",
+                  ? "border-[var(--kt-color-selection-border)] bg-[var(--kt-color-selection-background)] text-[var(--kt-color-action-primary)]"
+                  : "border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-secondary)] hover:bg-[var(--kt-color-surface-elevated)]",
               ].join(" ")}
             >
               {tag}

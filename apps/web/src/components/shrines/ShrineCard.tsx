@@ -14,30 +14,6 @@ function clean(value?: string | null) {
   return (value ?? "").replace(/\s+/g, " ").trim();
 }
 
-const BENEFIT_PROMPTS: Record<string, string> = {
-  縁結び: "人とのご縁や関係性を整えたい時の候補です。",
-  "子宝・安産": "家族や新しい命に関する願いを大切にしたい時の候補です。",
-  学業成就: "学びや試験に向けて気持ちを整えたい時の候補です。",
-  合格祈願: "試験や選考など、結果に向けて集中したい時の候補です。",
-  "金運・商売繁盛": "仕事やお金の流れを整えたい時の候補です。",
-  "仕事運・出世": "仕事の前進や役割の変化を意識したい時の候補です。",
-  健康長寿: "心身の健やかさを大切にしたい時の候補です。",
-  病気平癒: "回復や体調面への願いを込めたい時の候補です。",
-  家内安全: "家族や暮らしの安心を大切にしたい時の候補です。",
-  交通安全: "移動や日々の安全を意識したい時の候補です。",
-  "厄除け・方除け": "不安や節目を切り替えたい時の候補です。",
-  "勝運・必勝祈願": "挑戦や勝負どころに向けて気持ちを整えたい時の候補です。",
-  五穀豊穣: "実りや日々の恵みに意識を向けたい時の候補です。",
-  地域安泰: "土地や地域とのつながりを大切にしたい時の候補です。",
-  開運招福: "流れを変えたい時や、前向きなきっかけが欲しい時の候補です。",
-};
-
-function buildBenefitPrompt(tags: string[]) {
-  const firstTag = tags.map((tag) => clean(tag)).find(Boolean);
-  if (!firstTag) return null;
-  return BENEFIT_PROMPTS[firstTag] ?? `${firstTag}を意識して参拝先を選びたい時の候補です。`;
-}
-
 export type ShrineCardProps = {
   name: string;
   shrineId?: string | number;
@@ -109,8 +85,8 @@ export function ShrineCard(props: ShrineCardProps) {
 
   const distText = formatDistance(distanceM);
 
-  const benefitPrompt = buildBenefitPrompt(tags);
-  const resolvedSummary = clean(explanationSummary) || clean(recommendReason) || benefitPrompt;
+  // 呼び出し側が渡した文だけを出す。タグから推薦文を組み立てない。
+  const resolvedSummary = clean(explanationSummary) || clean(recommendReason) || null;
 
   const resolvedPrimaryReason =
     clean(primaryReason) ||
@@ -121,7 +97,9 @@ export function ShrineCard(props: ShrineCardProps) {
     resolvedPrimaryReason && resolvedPrimaryReason !== resolvedSummary ? resolvedPrimaryReason : null;
 
   const cardClass = [
-    "rounded-2xl border p-4 shadow-sm transition-colors",
+    "rounded-2xl border shadow-sm transition-colors",
+    // リンクがあるときは余白ごとリンクにして、カード全体を押せるようにする。
+    href ? "" : "p-4",
     isTopPick ? "border-amber-300 bg-amber-50/40" : "border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)]",
   ].join(" ");
 
@@ -139,11 +117,11 @@ export function ShrineCard(props: ShrineCardProps) {
 
   const MainContent = (
     <div className="flex gap-4">
-      <div className="h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-[var(--kt-color-surface-elevated)]">
-        {imageUrl ? (
+      {imageUrl ? (
+        <div className="h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-[var(--kt-color-surface-elevated)]">
           <Image src={imageUrl} alt={name} width={112} height={80} className="h-full w-full object-cover" />
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
@@ -151,20 +129,20 @@ export function ShrineCard(props: ShrineCardProps) {
             {isTopPick || topReasonLabel || isNew ? (
               <div className="mb-2 flex flex-wrap gap-2">
                 {isTopPick ? (
-                  <div className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                  <div className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
                     いちばんおすすめ
                   </div>
                 ) : null}
 
                 {topReasonLabel ? (
-                  <div className="inline-flex rounded-full border border-amber-200 bg-[var(--kt-color-surface-default)] px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                  <div className="inline-flex rounded-full border border-amber-200 bg-[var(--kt-color-surface-default)] px-2 py-0.5 text-xs font-semibold text-amber-700">
                     {topReasonLabel}
                   </div>
                 ) : null}
 
                 {/* 情報補助のため「いちばんおすすめ」より弱い視覚階層に留める（中立色・非semibold）。 */}
                 {isNew ? (
-                  <div className="inline-flex rounded-full border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--kt-color-text-secondary)]">
+                  <div className="inline-flex rounded-full border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--kt-color-text-secondary)]">
                     新着
                   </div>
                 ) : null}
@@ -172,7 +150,7 @@ export function ShrineCard(props: ShrineCardProps) {
             ) : null}
 
             <div
-              className={["truncate font-semibold text-[var(--kt-color-text-primary)]", isTopPick ? "text-[16px]" : "text-[15px]"].join(" ")}
+              className={["break-words font-semibold text-[var(--kt-color-text-primary)]", isTopPick ? "text-[16px]" : "text-[15px]"].join(" ")}
             >
               {name}
             </div>
@@ -180,10 +158,7 @@ export function ShrineCard(props: ShrineCardProps) {
             {finalPrimaryReason ? <div className={primaryClass}>{finalPrimaryReason}</div> : null}
 
             {resolvedSummary ? (
-              <div className={summaryClass}>
-                <span className="font-semibold text-emerald-700">選ぶ理由：</span>
-                {resolvedSummary}
-              </div>
+              <div className={summaryClass}>{resolvedSummary}</div>
             ) : null}
 
             {distText || typeof rating === "number" ? (
@@ -198,7 +173,7 @@ export function ShrineCard(props: ShrineCardProps) {
               </div>
             ) : null}
 
-            {address ? <div className="mt-1 truncate text-xs text-[var(--kt-color-text-muted)]">{address}</div> : null}
+            {address ? <div className="mt-1 break-words text-xs leading-5 text-[var(--kt-color-text-muted)]">{address}</div> : null}
           </div>
 
           {typeof isFavorited === "boolean" && onToggleFavorite ? (
@@ -220,7 +195,7 @@ export function ShrineCard(props: ShrineCardProps) {
         {tags.length ? (
           <div className="mt-3 flex flex-wrap gap-2">
             {tags.slice(0, 3).map((t) => (
-              <span key={t} className="rounded-full bg-[var(--kt-color-surface-elevated)] px-2 py-1 text-[11px] text-[var(--kt-color-text-muted)]">
+              <span key={t} className="rounded-full bg-[var(--kt-color-surface-elevated)] px-2 py-1 text-xs text-[var(--kt-color-text-muted)]">
                 {t}
               </span>
             ))}
@@ -235,7 +210,7 @@ export function ShrineCard(props: ShrineCardProps) {
       {href ? (
         <Link
           href={href}
-          className="block"
+          className="block rounded-2xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
           onClick={() => {
             trackSearchEvent("shrine_card_click", {
               source: analyticsSource,

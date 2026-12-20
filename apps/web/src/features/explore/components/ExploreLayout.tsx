@@ -7,7 +7,6 @@ import type { GoriyakuTag } from "@/lib/api/tags";
 import { DetailSearchAccordion } from "./DetailSearchAccordion";
 import { ExperienceFilterSection } from "./ExperienceFilterSection";
 import { NearbySection } from "./NearbySection";
-import { type ExploreViewMode, ViewModeTabs } from "./ViewModeTabs";
 
 type ExploreLayoutProps = {
   activeTag: string;
@@ -19,8 +18,8 @@ type ExploreLayoutProps = {
   tagsError: string | null;
   activeGoriyakuTag: GoriyakuTag | null;
   onSelectTag: (tagName: string) => void;
-  viewMode: ExploreViewMode;
-  onViewModeChange: (viewMode: ExploreViewMode) => void;
+  /** ページ側が自前の h1 を持つときは false にして、h1 の重複を避ける。 */
+  showHeading?: boolean;
   showNearbyList?: boolean;
   experienceFeedback?: ReactNode;
   searchSlot?: ReactNode;
@@ -37,8 +36,7 @@ export function ExploreLayout({
   tagsError,
   activeGoriyakuTag,
   onSelectTag,
-  viewMode,
-  onViewModeChange,
+  showHeading = true,
   showNearbyList = false,
   experienceFeedback,
   searchSlot,
@@ -46,14 +44,12 @@ export function ExploreLayout({
 }: ExploreLayoutProps) {
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <p className="text-[11px] font-medium tracking-[0.2em] text-[var(--kt-color-text-muted)]">EXPLORE</p>
-        <h1 className="text-xl font-medium text-[var(--kt-color-text-primary)]">神社をたどる</h1>
-      </header>
-
-      <ExperienceFilterSection activeTag={activeTag} onSelectTag={onSelectTag} />
-
-      {experienceFeedback ? <div>{experienceFeedback}</div> : null}
+      {showHeading ? (
+        <header className="space-y-1">
+          <p className="text-xs font-medium tracking-[0.2em] text-[var(--kt-color-text-muted)]">EXPLORE</p>
+          <h1 className="text-xl font-medium text-[var(--kt-color-text-primary)]">神社をたどる</h1>
+        </header>
+      ) : null}
 
       {searchSlot ?? (
         <DetailSearchAccordion
@@ -69,13 +65,13 @@ export function ExploreLayout({
         />
       )}
 
-      <NearbySection showNearbyList={showNearbyList} />
+      <ExperienceFilterSection activeTag={activeTag} onSelectTag={onSelectTag} />
 
-      <div className="flex justify-end">
-        <ViewModeTabs value={viewMode} onChange={onViewModeChange} />
-      </div>
+      {experienceFeedback ? <div>{experienceFeedback}</div> : null}
 
       <section className="space-y-4">{children}</section>
+
+      <NearbySection showNearbyList={showNearbyList} />
     </div>
   );
 }

@@ -154,7 +154,7 @@ describe("/shrines page", () => {
       target: { value: "稲荷" },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "ひらく" }));
+    fireEvent.click(screen.getByRole("button", { name: "探す" }));
 
     expect(pushMock).toHaveBeenCalledWith("/shrines?q=%E7%A8%B2%E8%8D%B7");
   });
@@ -173,5 +173,70 @@ describe("/shrines page", () => {
     fireEvent.click(tagButtons[tagButtons.length - 1]);
 
     expect(pushMock).toHaveBeenCalledWith("/shrines?q=%E7%B8%81%E7%B5%90%E3%81%B3");
+  });
+
+  function visit(search: string) {
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...originalWindowLocation, search },
+    });
+  }
+
+  it("検索欄はラベル付きで最初から見え、URLの検索語を表示する", async () => {
+    visit("?q=%E7%A8%B2%E8%8D%B7");
+    mockedFetchShrines.mockResolvedValue({ results: [], count: 0 });
+
+    render(<ShrinesPage />);
+
+    const input = await screen.findByRole("searchbox", { name: "神社名・願いごとから探す" });
+    expect(input.closest("details")).toBeNull();
+    await waitFor(() => expect(input).toHaveValue("稲荷"));
+    expect(await screen.findByText("お探しの神社が見つかりませんか？")).toBeInTheDocument();
+  });
+
+  it("表示の変わらない「一覧／地図」の切り替えを出さない", async () => {
+    render(<ShrinesPage />);
+
+    await waitFor(() => expect(mockedGetGoriyakuTags).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "一覧" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "地図" })).toBeNull();
+  });
+
+  it("読み込み中は状態を知らせ、相談への案内は結果が出てから表示する", async () => {
+    visit("?q=%E7%A8%B2%E8%8D%B7");
+    let resolve!: (value: Awaited<ReturnType<typeof fetchShrines>>) => void;
+    mockedFetchShrines.mockReturnValue(new Promise((r) => (resolve = r)));
+
+    render(<ShrinesPage />);
+
+    await waitFor(() => expect(mockedFetchShrines).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("status")).toHaveTextContent("探しています...");
+    expect(screen.queryByRole("link", { name: "言葉を整える" })).toBeNull();
+
+    resolve({ results: [{ id: 1, name_jp: "見本神社" } as never], count: 1 });
+
+    expect(await screen.findByText("見本神社")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "言葉を整える" })).toHaveAttribute("href", "/concierge");
+    // 列の下限を0にし、長い名前・住所でカードが画面外へ伸びないようにする。
+    expect(screen.getByText("見本神社").closest("ul")).toHaveClass("grid-cols-1");
+  });
+
+  it("エラーは1つだけ知らせ、同じ検索語で再試行できる", async () => {
+    visit("?q=%E7%A8%B2%E8%8D%B7");
+    mockedFetchShrines.mockRejectedValueOnce(new Error("500"));
+    mockedFetchShrines.mockResolvedValueOnce({ results: [{ id: 1, name_jp: "見本神社" } as never], count: 1 });
+
+    render(<ShrinesPage />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("神社データの取得に失敗しました");
+    expect(screen.queryByRole("link", { name: "言葉を整える" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "もう一度試す" }));
+
+    expect(await screen.findByText("見本神社")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mockedFetchShrines).toHaveBeenCalledTimes(2);
+    expect(mockedFetchShrines).toHaveBeenLastCalledWith({ q: "稲荷" });
+    expect(pushMock).not.toHaveBeenCalled();
   });
 });

@@ -32,6 +32,7 @@ describe("PlaceSuggestBox", () => {
     render(<PlaceSuggestBox value="富岡" onChange={vi.fn()} onSelect={vi.fn()} />);
 
     expect(screen.getByPlaceholderText("神社名や場所を、そっと入れる")).toHaveValue("富岡");
+    expect(screen.getByRole("textbox", { name: "神社名・場所から探す" })).toHaveValue("富岡");
   });
 
   it("NF-2: 入力欄にLight専用のハードコードclassが残らない", () => {

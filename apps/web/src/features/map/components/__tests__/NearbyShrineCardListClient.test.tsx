@@ -308,4 +308,25 @@ describe("NearbyShrineCardListClient", () => {
     });
     expect(screen.queryByText("現在地が取れないため仮の場所（東京駅）で検索中")).not.toBeInTheDocument();
   });
+
+  it("エラーは内部の状態コードを見せずに1つだけ知らせ、再試行できる", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 500 })
+        .mockResolvedValueOnce({ ok: true, json: async () => readyResult }),
+    );
+
+    const { container } = render(<NearbyShrineCardListClient />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("情報の取得に失敗しました。");
+    expect(container).not.toHaveTextContent("status=");
+
+    fireEvent.click(screen.getByRole("button", { name: "もう一度試す" }));
+
+    expect(await screen.findByText("テスト神社")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
 });
