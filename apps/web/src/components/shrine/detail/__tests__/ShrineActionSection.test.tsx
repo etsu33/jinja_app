@@ -61,4 +61,16 @@ describe("ShrineActionSection", () => {
       expect(screen.getByText("本文")).toBeInTheDocument();
     });
   });
+
+  it.each(["card", "plain"] as const)("variant=%s: 大見出しと同じ小見出しは表示せず、本文は残す", (variant) => {
+    render(
+      <ShrineActionSection
+        variant={variant}
+        section={{ ...section, items: [{ key: "reason_v4_action", title: section.heading, body: "本文" }] }}
+      />,
+    );
+    expect(screen.getAllByText("参拝するときの視点")).toHaveLength(1);
+    expect(screen.getByText("参拝するときの視点").tagName).toBe("H2");
+    expect(screen.getByText("本文")).toBeInTheDocument();
+  });
 });

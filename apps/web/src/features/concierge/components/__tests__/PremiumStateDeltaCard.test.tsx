@@ -64,4 +64,17 @@ describe("PremiumStateDeltaCard — CTA-B (Continuity) presentation", () => {
       expect.objectContaining({ source: "state_delta_card" }),
     );
   });
+
+  it("premium: 「今の流れ」「前回の行動」に明るい固定色を使わない", () => {
+    const delta = {
+      ...baseDelta,
+      transitionNarrative: { title: "流れの題", summary: "流れの説明" },
+      actionReflection: { title: "行動の題", summary: "行動の説明", nextActionLabel: "次の行動" },
+    } as unknown as StateDelta;
+    const { container } = render(<PremiumStateDeltaCard stateDelta={delta} isPremium />);
+
+    expect(screen.getByText("流れの説明")).toBeInTheDocument();
+    expect(screen.getByText("行動の説明")).toBeInTheDocument();
+    expect(container.innerHTML).not.toMatch(/(emerald|amber|slate)-\d/);
+  });
 });

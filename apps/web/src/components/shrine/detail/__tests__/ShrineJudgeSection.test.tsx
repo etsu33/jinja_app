@@ -111,4 +111,22 @@ describe("ShrineJudgeSection", () => {
       expect(container.querySelector("details")).toBeInTheDocument();
     });
   });
+
+  it("大見出しと同じ小見出しだけを省き、本文と他の小見出しは残す", () => {
+    render(
+      <ShrineJudgeSection
+        variant="plain"
+        section={buildSection({
+          heading: "今回の相談との意味",
+          items: [
+            { key: "reason_v4_interpretation", title: "今回の相談との意味", body: "本文A" },
+            { key: "shrine_meaning", title: "この神社の意味", body: "本文B" },
+          ],
+        })}
+      />,
+    );
+    expect(screen.getAllByText("今回の相談との意味")).toHaveLength(1);
+    expect(screen.getByText("本文A")).toBeInTheDocument();
+    expect(screen.getByText("この神社の意味").tagName).toBe("H3");
+  });
 });
