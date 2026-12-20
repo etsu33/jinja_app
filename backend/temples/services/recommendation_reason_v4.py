@@ -209,6 +209,43 @@ def _history_already_hedged(history_text: str) -> bool:
     return history_text.rstrip(_TRAILING_PUNCTUATION).endswith(_HEDGED_HISTORY_TAILS)
 
 
+def _hedge_history_text(history_text: str) -> str:
+    """weakenedのhistory本文を、伝聞の文にして返す。
+
+    本文自身が既にhedge済みの語尾なら尊重し、同義のhedgeを重ねない。
+    """
+    if _history_already_hedged(history_text):
+        return f"{history_text.rstrip(_TRAILING_PUNCTUATION)}。"
+    return f"{history_text.rstrip('。')}と伝えられています。"
+
+
+def build_history_note(candidate_profile: dict[str, Any] | None) -> dict[str, str] | None:
+    """由緒1件を、補助情報として表示するための {history_type, text} にする。
+
+    推薦理由（fact / reason_text / quality）とは別の表示専用の値で、順位・点数には
+    使わない。表現強度はRecommendation Reasonと同じ規則（confidence +
+    TRADITION_ALWAYS_HEDGED）で決める。
+
+    history_typeが無い由緒（legacyのdescriptionからのfallback）はEvidence Gateを
+    通っていないため、Noneを返す。confidenceがlow（suppressed）の場合もNone。
+    """
+    candidate = _as_dict(candidate_profile)
+    history_type = _first_string(candidate.get("shrine_history_type"))
+    history_text = _first_string(candidate.get("shrine_history"))
+    if not history_type or not history_text:
+        return None
+
+    strength = _apply_tradition_hedge_floor(
+        _reason_strength_from_confidence(candidate.get("shrine_history_confidence")),
+        history_type,
+    )
+    if strength == "suppressed":
+        return None
+
+    text = _hedge_history_text(history_text) if strength == "weakened" else history_text
+    return {"history_type": history_type, "text": text}
+
+
 def _build_fact(
     candidate_profile: dict[str, Any], meaning_translation: dict[str, Any]
 ) -> tuple[dict[str, Any], dict[str, str]]:
@@ -609,11 +646,7 @@ def _build_fact_text(fact: dict[str, Any], reason_strength: dict[str, str] | Non
     elif fact_shrine_history:
         history_text = fact_shrine_history.rstrip("。")
         if strength.get("shrine_history") == "weakened":
-            if _history_already_hedged(history_text):
-                # 本文自身のhedgeを尊重し、同義のhedgeを重ねない（weakenedのまま）。
-                fact_text = f"{subject}には、{history_text.rstrip(_TRAILING_PUNCTUATION)}。"
-            else:
-                fact_text = f"{subject}には、{history_text}と伝えられています。"
+            fact_text = f"{subject}には、{_hedge_history_text(history_text)}"
         else:
             fact_text = f"{subject}には、{history_text}という背景があります。"
         if fact_goriyaku:
@@ -739,6 +772,7 @@ def build_recommendation_reason_v4(
 __all__ = [
     "CONFIDENCE_MIXED",
     "RecommendationReasonV4",
+    "build_history_note",
     "build_recommendation_reason_quality_audit",
     "build_recommendation_reason_v4",
 ]

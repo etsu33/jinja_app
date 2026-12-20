@@ -338,12 +338,24 @@ Payload容量、過去互換、Analytics用途を確認した上で
   "reason_text": "string",
   "fact": { "...": "build_recommendation_reason_v4()のfactと同一" },
   "interpretation": { "...": "同上のinterpretationと同一" },
-  "action": { "...": "同上のactionと同一" }
+  "action": { "...": "同上のactionと同一" },
+  "history_note": { "history_type": "tradition", "text": "string" }
 }
 ```
 
 - `reason_text`は、常に同一itemの`recommendation_reason_v4`（フラットな文字列field）と一致する。
 - `used_fact` / `used_interpretation` / `used_action` / `source` / `quality`は含まない（Backend内部専用）。
+- `history_note`は、祭神と由緒を補助情報（「参考情報」）として並べて表示するための、由緒1件の表示専用の値である（2026-12-20 決定）。無い場合は`null`。
+
+### history_note
+
+生成元: `backend/temples/services/recommendation_reason_v4.py`の`build_history_note()`。
+
+- 対象は、`fact.shrine_history`と同じ由緒1件（Evidence Gateを通った`ShrineHistory`のうち`sort_order`最小）。選び方は変えない。
+- `text`の表現強度は、本書「Fact表現強度」と同じ規則で決める。`history_type="tradition"`と`confidence=medium`は伝聞の文にする。
+- 次の場合は`null`にする: 由緒が無い、`confidence=low`、`history_type`を持たない由緒（legacyの`description`からのfallback）。
+- Explanation-onlyの補助情報であり、候補・順位・点数・Primary Reason・`reason_text`・`quality`には使わない。推薦理由として表示しない。
+- Frontendは`text`をそのまま表示し、伝聞の文を作り直さない。`history_type`は表示ラベルの選択にだけ使う。
 
 ### 付与対象
 
@@ -354,6 +366,8 @@ Payload容量、過去互換、Analytics用途を確認した上で
 `recommendation_reason_v4_detail`は、Chat API応答生成時に他のitem fieldと同様に`ConciergeThread.recommendations` / `recommendations_v2`（JSONField）へ保存される。History取得時（`ConciergeThreadDetailSerializer`）は、保存済みのJSONをそのまま返す（再計算しない）。
 
 このPR以前に作成されたThreadには`recommendation_reason_v4_detail`が含まれない。Frontend側はfield欠落時に旧表示へfallbackする前提で実装する（`docs/product/recommendation-v4-frontend-adapter-contract.md`参照）。
+
+`history_note`も同じ経路で保存される。追加前に作成されたThreadには`history_note`が無く、後から計算して補わない。Frontendはfield欠落時に従来の表示を保つ。
 
 ### Frontend表示Adapterとの境界
 

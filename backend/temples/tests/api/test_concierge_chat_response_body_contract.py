@@ -474,6 +474,10 @@ def _sample_recommendation_reason_v4_detail():
             "text": "参拝前に、問いを一つに絞ることを決めておきます。",
             "source": "meaning_translation.action_context",
         },
+        "history_note": {
+            "history_type": "tradition",
+            "text": "古くからこの地で祀られてきたと伝えられています。",
+        },
     }
 
 
@@ -514,7 +518,8 @@ def test_chat_response_preserves_recommendation_reason_v4_detail_contract(client
     assert "recommendation_reason_v4_detail" in rec
     detail = rec["recommendation_reason_v4_detail"]
     assert isinstance(detail, dict)
-    assert set(detail.keys()) == {"version", "reason_text", "fact", "interpretation", "action"}
+    assert set(detail.keys()) == {"version", "reason_text", "fact", "interpretation", "action", "history_note"}
+    assert detail["history_note"] == _sample_recommendation_reason_v4_detail()["history_note"]
     assert detail["version"] == "v4"
     assert isinstance(detail["reason_text"], str)
     assert isinstance(detail["fact"], dict)

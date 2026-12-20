@@ -23,6 +23,7 @@ from temples.services.recommendation_input_profile import (
 )
 from temples.services.recommendation_reason_v4 import (
     CONFIDENCE_MIXED,
+    build_history_note,
     build_recommendation_reason_v4,
 )
 from temples.services.score_v3_observer import (
@@ -646,10 +647,11 @@ def _attach_recommendation_reason_quality(
         meaning_payload = rec.get("meaning_payload") if isinstance(rec.get("meaning_payload"), dict) else {}
         source = meaning_payload.get("source") if isinstance(meaning_payload.get("source"), dict) else {}
         translation_result = source.get("translationResult") if isinstance(source.get("translationResult"), dict) else {}
+        candidate_profile = _build_score_v3_candidate_profile(rec)
         recommendation_input_profile = build_recommendation_input_profile(
             interpretation_profile=interpretation_profile,
             translation_result=translation_result,
-            candidate_profile=_build_score_v3_candidate_profile(rec),
+            candidate_profile=candidate_profile,
             score_v2_fields=_build_score_v3_score_v2_fields(rec),
         )
         preview = build_recommendation_reason_v4(
@@ -664,7 +666,7 @@ def _attach_recommendation_reason_quality(
         quality["history_knowledge_used"] = provenance.history_status == "KNOWLEDGE_USED"
         rec["recommendation_reason_quality"] = quality
 
-        # Display-only subset of the same preview: reason_text/fact/interpretation/action.
+        # Display-only: reason_text/fact/interpretation/action of the same preview + history_note.
         # used_fact/used_interpretation/used_action/source stay backend-internal (debug/audit only).
         detail = {
             "version": "v4",
@@ -672,6 +674,8 @@ def _attach_recommendation_reason_quality(
             "fact": preview.get("fact") or {},
             "interpretation": preview.get("interpretation") or {},
             "action": preview.get("action") or {},
+            # 由緒の補助情報（表示専用）。推薦理由・順位には使わない。
+            "history_note": build_history_note(candidate_profile),
         }
         rec["recommendation_reason_v4_detail"] = detail
 
