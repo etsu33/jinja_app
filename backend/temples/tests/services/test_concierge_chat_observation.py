@@ -1226,7 +1226,9 @@ def test_build_chat_recommendations_attaches_recommendation_reason_v4_detail(mon
     assert "recommendation_reason_v4_detail" in rec
     detail = rec["recommendation_reason_v4_detail"]
     assert isinstance(detail, dict)
-    assert set(detail.keys()) == {"version", "reason_text", "fact", "interpretation", "action"}
+    assert set(detail.keys()) == {"version", "reason_text", "fact", "interpretation", "action", "history_note"}
+    # 由緒が無い神社では null
+    assert detail["history_note"] is None
     assert detail["version"] == "v4"
     assert detail["reason_text"] == rec["recommendation_reason_v4"]
     assert isinstance(detail["fact"], dict)
