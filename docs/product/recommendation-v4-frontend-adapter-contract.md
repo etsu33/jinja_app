@@ -38,6 +38,16 @@ deity > shrine_history > goriyaku > history_theme
 
 いずれのFactキーも空の場合、Fact本文は表示しない（住所や神社名だけで固有情報があるように見せない）。
 
+## 由緒の補助情報（history_note）の表示
+
+`recommendation_reason_v4_detail.history_note`（`docs/core/recommendation-reason-contract.md`）は、Fact本文の優先順位とは別に、Webの1位カード（Hero）の「参考情報」で祭神と由緒を並べるために使う（2026-12-20 決定）。
+
+- `history_note`があるとき: 祭神（Fact本文に`deity`が採用された場合）と由緒を並べる。由緒には`history_type`の表示ラベル（「伝承」「創始」など、神社詳細・Compassと同じ対応表）を付ける。未知の`history_type`はラベルを出さない。
+- `history_note`が無い、または`null`のとき: 従来どおり、Fact本文の優先順位で選ばれた1件だけを出す。追加前に保存された相談結果を補わない。
+- `text`は書き換えない。由緒は3行まで表示し、ラベルは省略されない位置に置く。全文は神社詳細で読む。
+- 結論（推薦理由）と`hasStructured`の判定には使わない。
+- 2位以下のカード（Compact）、神社詳細、相談履歴、Mobileは対象外とし、従来の表示を保つ。
+
 ## structured表示 / 旧表示の切り替え
 
 `hasStructured`は、Fact本文・Interpretation本文・Action本文のいずれか1つ以上が非空の場合に`true`とする。

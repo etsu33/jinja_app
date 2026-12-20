@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { trackSearchEvent } from "@/lib/analytics/searchEvents";
 import { buildHeroNextActionLines } from "@/features/concierge/buildHeroConclusion";
+import type { HeroHistoryNote } from "@/features/concierge/buildHeroReasonV4Sections";
 import type { ActionSuggestionV4PreviewViewModel } from "@/viewmodels/conciergeResultItem";
 
 type Props = {
@@ -34,6 +35,11 @@ type Props = {
   // Explanation-only -- that classification is already made upstream
   // (reasonV4FactPriority.ts / buildHeroReasonV4Sections.ts).
   explanationOnlyFactText?: string | null;
+  // 同じ「参考情報」の枠に、祭神と由緒を並べて出すための値。historyNoteがあるときは
+  // explanationOnlyFactTextの代わりにこの2つを出す。無いとき(由緒なし、または追加前に
+  // 保存された相談結果)は、従来どおりexplanationOnlyFactTextだけを出す。
+  deityText?: string | null;
+  historyNote?: HeroHistoryNote | null;
   actionReason?: string | null;
   actionSuggestionV4Preview?: ActionSuggestionV4PreviewViewModel | null;
   analyticsSource?: "concierge_result" | "shrine_detail" | "map" | "shrines" | null;
@@ -65,6 +71,8 @@ export default function ConciergeTopRecommendationHero({
   conclusionLines = [],
   conclusionLabel = "相談内容・ご利益との一致",
   explanationOnlyFactText = null,
+  deityText = null,
+  historyNote = null,
   actionReason = null,
   actionSuggestionV4Preview = null,
   analyticsSource = "concierge_result",
@@ -182,7 +190,7 @@ export default function ConciergeTopRecommendationHero({
           </div>
         ) : null}
 
-        {explanationOnlyFactText ? (
+        {historyNote || explanationOnlyFactText ? (
           // Deliberately not a bordered/shadowed card like Conclusion/Next Action above --
           // this must read as a quieter aside, weaker than both Conclusion and the Primary
           // CTA below (Required UI, §15 PR5). "参考情報" makes explicit that this is
@@ -191,7 +199,27 @@ export default function ConciergeTopRecommendationHero({
             <span className="inline-flex items-center rounded-full bg-[var(--kt-color-background-subtle)] px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] text-[var(--kt-color-text-secondary)]">
               参考情報
             </span>
-            <p className="mt-1 text-xs leading-5 text-[var(--kt-color-text-muted)]">{explanationOnlyFactText}</p>
+            {historyNote ? (
+              <dl className="mt-1 space-y-1 text-xs leading-5 text-[var(--kt-color-text-muted)]">
+                {deityText ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 font-semibold">祭神</dt>
+                    <dd className="min-w-0 break-words">{deityText}</dd>
+                  </div>
+                ) : null}
+                {/* 種類の名前は省略(line-clamp)の外に置く。伝承であることが常に見えるようにする。 */}
+                <div className="flex gap-2" data-testid="recommendation-history-note">
+                  {historyNote.typeLabel ? (
+                    <dt className="shrink-0 font-semibold">{historyNote.typeLabel}</dt>
+                  ) : (
+                    <dt className="sr-only">神社の情報</dt>
+                  )}
+                  <dd className="line-clamp-3 min-w-0 break-words">{historyNote.text}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="mt-1 text-xs leading-5 text-[var(--kt-color-text-muted)]">{explanationOnlyFactText}</p>
+            )}
           </div>
         ) : null}
 

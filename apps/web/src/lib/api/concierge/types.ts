@@ -152,12 +152,21 @@ export type RecommendationReasonV4Action = {
   source: string;
 };
 
+// 由緒1件の補助情報(表示専用)。textは伝承などを伝聞の文にした状態で届く。
+// docs/core/recommendation-reason-contract.md「history_note」
+export type RecommendationReasonV4HistoryNote = {
+  history_type: string;
+  text: string;
+};
+
 export type RecommendationReasonV4Detail = {
   version: "v4";
   reason_text: string;
   fact: RecommendationReasonV4Fact;
   interpretation: RecommendationReasonV4Interpretation;
   action: RecommendationReasonV4Action;
+  // 追加前に保存された相談結果には無い。
+  history_note?: RecommendationReasonV4HistoryNote | null;
 };
 
 export type ConciergeReasonFact = {
