@@ -1460,7 +1460,7 @@ const styles = StyleSheet.create({
     maxHeight: 120,
     backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: theme.borderInput,
     borderRadius: 16,
     paddingHorizontal: 13,
     paddingVertical: 10,

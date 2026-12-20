@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: theme.borderInput,
   },
   pickBtnText: {
     ...typography.label,

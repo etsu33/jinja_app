@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   options: { flexGrow: 0 },
   optionsContent: { paddingBottom: 24 },
   option: { minHeight: 48, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: theme.borderHeader },
-  optionSelected: { backgroundColor: theme.surfaceSoft },
+  optionSelected: { backgroundColor: isIndigoIOS ? theme.surfaceRaised : theme.surfaceSoft },
   optionText: { ...typography.label, color: theme.text },
   optionTextSelected: { color: theme.accent, fontWeight: "600" },
 });

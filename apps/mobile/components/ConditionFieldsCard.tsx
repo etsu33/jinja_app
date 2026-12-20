@@ -1,6 +1,6 @@
 import * as React from "react";
 import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
-import { appColors as theme, inputAppearance } from "../design/platformTheme";
+import { appColors as theme, inputAppearance, isIndigoIOS } from "../design/platformTheme";
 import { VISIT_STYLE_OPTIONS, GORIYAKU_OPTIONS } from "../lib/conditionPayload";
 import { ProfilePickerModal } from "./profile/ProfilePickerModal";
 import { MobileOriginSelector } from "./MobileOriginSelector";
@@ -206,6 +206,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     overflow: "hidden",
+    // iOSは極太を使わない。
+    ...(isIndigoIOS ? typography.caption : null),
   },
   introText: {
     ...typography.footnote,
@@ -224,18 +226,18 @@ const styles = StyleSheet.create({
     minHeight: 44,
     backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: theme.borderSoft,
+    borderColor: theme.borderInputSoft,
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
     color: theme.text,
   },
-  selectInput: { minHeight: 44, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.borderSoft, borderRadius: 14, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  selectInput: { minHeight: 44, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.borderInputSoft, borderRadius: 14, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   selectInputText: { ...typography.bodyStrong, color: theme.text },
   selectPlaceholder: { ...typography.label, color: theme.mutedDark },
   clearText: { ...typography.label, color: theme.muted, alignSelf: "flex-end" },
   clearButton: { minHeight: 44, alignSelf: "flex-end", justifyContent: "center", paddingHorizontal: 8 },
-  locationButton: { minHeight: 44, borderWidth: 1, borderColor: theme.borderSoft, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface },
+  locationButton: { minHeight: 44, borderWidth: 1, borderColor: theme.borderInputSoft, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface },
   locationButtonReady: { borderColor: theme.borderAccent, backgroundColor: theme.accent },
   locationButtonText: { ...typography.label, color: theme.text },
   locationButtonTextReady: { color: theme.background },
@@ -266,7 +268,7 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: 44,
     borderWidth: 1,
-    borderColor: theme.borderSoft,
+    borderColor: theme.borderInputSoft,
     borderRadius: 999,
     paddingHorizontal: 11,
     paddingVertical: 10,

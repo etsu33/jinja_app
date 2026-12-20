@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const mobileRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
-import { dawn, homeIndigo, iosIndigoColors, iosIndigoSemanticTheme, selectAppTheme, kamimusubiLight as light } from "../../design/theme";
+import { dawn, homeIndigo, iosIndigoColors, iosIndigoSemanticTheme, selectAppTheme, kamimusubiLight as light, worldColors } from "../../design/theme";
 
 function channel(value: number): number {
   const c = value / 255;
@@ -247,16 +247,42 @@ describe("iOS全画面テーマの可読性とプラットフォーム分離", (
   const surfaces = [iosIndigoColors.background, iosIndigoColors.surfaceSoft, iosIndigoColors.surface, iosIndigoColors.surfaceRaised, iosIndigoColors.selectedSurface];
 
   it("本文・補足・状態文字が全ての面でAAを満たす", () => {
-    const texts = [iosIndigoColors.text, iosIndigoColors.mutedSoft, iosIndigoColors.mutedDark, iosIndigoColors.accent, iosIndigoColors.warning, iosIndigoColors.error];
+    const texts = [iosIndigoColors.text, iosIndigoColors.headingText, iosIndigoColors.mutedSoft, iosIndigoColors.muted, iosIndigoColors.mutedDark, iosIndigoColors.accent, iosIndigoColors.accentSoft, iosIndigoColors.premiumAccent, iosIndigoColors.cedar, iosIndigoColors.warning, iosIndigoColors.error];
     for (const text of texts) for (const surface of surfaces) {
       expect(contrast(text, surface), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   it("入力枠・選択線は全ての面に対して3以上ある", () => {
-    for (const border of [iosIndigoColors.borderSoft, iosIndigoColors.border, iosIndigoColors.borderStrong, iosIndigoColors.borderAccent]) {
+    for (const border of [iosIndigoColors.borderInput, iosIndigoColors.borderInputSoft, iosIndigoColors.borderStrong, iosIndigoColors.accent]) {
       for (const surface of surfaces) expect(contrast(border, surface), `${border} on ${surface}`).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("飾りの線は操作部品の枠より弱い", () => {
+    for (const line of [iosIndigoColors.border, iosIndigoColors.borderSoft, iosIndigoColors.borderHeader]) {
+      expect(contrast(line, iosIndigoColors.surface)).toBeLessThan(contrast(iosIndigoColors.borderInput, iosIndigoColors.surface));
+    }
+  });
+
+  it("タブの選択中・非選択の文字が読める", () => {
+    expect(contrast(iosIndigoColors.accent, iosIndigoColors.tabBar)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(iosIndigoColors.muted, iosIndigoColors.tabBar)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("共通値がWebの --kt-world-* と一致する", () => {
+    const css = readFileSync(resolve(mobileRoot, "../web/src/styles/tokens.css"), "utf8").toLowerCase();
+    const pairs = { ground: "ground", "ground-deep": "groundDeep", "ground-lit": "groundLit", surface: "surface", "surface-elevated": "surfaceElevated", border: "line", "border-strong": "lineStrong", "text-primary": "text", "text-secondary": "textSecondary", "text-muted": "textMuted" } as const;
+    for (const [name, key] of Object.entries(pairs)) {
+      expect(css, name).toContain(`--kt-world-${name}: ${worldColors[key].toLowerCase()};`);
+    }
+  });
+
+  it("役割を分けたキーは、Android/Webでは従来の色と同じ", () => {
+    expect(light.borderInput).toBe(light.border);
+    expect(light.borderInputSoft).toBe(light.borderSoft);
+    expect(light.headingText).toBe(light.accent);
+    expect(light.tabBar).toBe(light.background);
   });
 
   it("塗りボタン上の文字と成功・エラー表示が読める", () => {

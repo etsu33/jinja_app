@@ -93,7 +93,9 @@ export default function Home() {
 
         {/* Hero */}
         <View style={styles.hero}>
-          <Text style={[styles.heroLead, isIndigoHome && indigoStyles.heroLead]}>今の相談を、神社とのご縁につなげる</Text>
+          <Text style={[styles.heroLead, isIndigoHome && indigoStyles.heroLead]}>
+            {isIndigoHome ? "今の相談を、\n神社とのご縁につなげる" : "今の相談を、神社とのご縁につなげる"}
+          </Text>
           <Text style={[styles.heroSub, isIndigoHome && indigoStyles.heroSub]}>
             ここでは相談内容だけを整えます。次の画面で、今の相談から結ばれた神社を確認できます。
           </Text>
@@ -269,18 +271,18 @@ const indigoStyles = StyleSheet.create({
   header: { height: undefined, minHeight: 60, justifyContent: "flex-start", gap: 12, borderBottomWidth: 0, marginBottom: 24 },
   brandBlock: { flex: 1, minWidth: 0 },
   logo: { width: 48, height: 48, borderRadius: 12 },
-  brandName: { ...typography.subheading, color: homeIndigo.text },
+  brandName: { ...typography.subheading, fontFamily: typography.question.fontFamily, color: homeIndigo.text },
   brandRuby: { ...typography.caption, color: homeIndigo.secondaryText },
-  heroLead: { color: homeIndigo.text },
+  heroLead: { ...typography.question, color: homeIndigo.text },
   heroSub: { color: homeIndigo.secondaryText },
-  chatCard: { backgroundColor: homeIndigo.surface, borderColor: homeIndigo.border, marginTop: 12 },
+  chatCard: { backgroundColor: theme.surfaceRaised, borderColor: homeIndigo.border, marginTop: 12 },
   chatInput: { ...typography.body, lineHeight: undefined, color: homeIndigo.text },
   aiHint: { color: homeIndigo.secondaryText },
   primaryCta: { minHeight: ctaSizes.primaryHeight, height: "auto", paddingVertical: 16, paddingHorizontal: 20, backgroundColor: homeIndigo.action },
   primaryCtaPressed: { opacity: 0.82 },
   primaryCtaText: { color: homeIndigo.actionText },
-  searchEntryCta: { marginTop: 12, minHeight: ctaSizes.mediumHeight, height: "auto", paddingVertical: 12, paddingHorizontal: 20, borderColor: homeIndigo.action, backgroundColor: "transparent" },
-  searchEntryText: { color: homeIndigo.action },
+  searchEntryCta: { marginTop: 12, minHeight: ctaSizes.mediumHeight, height: "auto", paddingVertical: 12, paddingHorizontal: 20, borderColor: homeIndigo.border, backgroundColor: "transparent" },
+  searchEntryText: { color: homeIndigo.text },
   cloudTopLeft: { position: "absolute", left: -22 },
   cloudTopRight: { position: "absolute", right: -22, transform: [{ scaleX: -1 }] },
   cloudBottomLeft: { position: "absolute", bottom: 30, left: -18 },

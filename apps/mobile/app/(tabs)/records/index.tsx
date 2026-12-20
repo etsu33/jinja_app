@@ -109,7 +109,7 @@ function RecordCard({ title, description, meta, icon, routeLabel, onPress }: Rec
         </View>
 
         <View style={{ flex: 1 }}>
-          <Text style={{ ...typography.subheading, color: theme.accent }}>{title}</Text>
+          <Text style={{ ...typography.subheading, color: theme.headingText }}>{title}</Text>
           <Text style={{ ...typography.body, color: theme.text, marginTop: 5 }}>{description}</Text>
           <Text style={{ ...typography.footnote, color: theme.muted, marginTop: 5 }}>{meta}</Text>
         </View>
@@ -185,7 +185,7 @@ export default function RecordsScreen() {
         }}
       >
         <View style={{ marginBottom: spacing.lgGap }}>
-          <Text style={{ ...typography.display, color: theme.accent }}>記録</Text>
+          <Text style={{ ...typography.display, color: theme.headingText }}>記録</Text>
           <Text style={{ ...typography.subhead, color: theme.text, marginTop: spacing.mdGap }}>
             相談から育ったご縁や、保存した神社、御朱印をここから振り返れます。
           </Text>

@@ -915,7 +915,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: cardSizes.cardPaddingMd,
     borderRadius: radius.pill,
     borderWidth: cardSizes.borderWidth,
-    borderColor: theme.border,
+    borderColor: theme.borderInput,
     backgroundColor: "transparent",
   },
   favBtnActive: {
@@ -1086,7 +1086,7 @@ const styles = StyleSheet.create({
     minHeight: 96,
     borderRadius: radius.lg,
     borderWidth: cardSizes.borderWidth,
-    borderColor: theme.borderSoft,
+    borderColor: theme.borderInputSoft,
     backgroundColor: theme.surfaceSoft,
     color: theme.text,
     paddingHorizontal: cardSizes.cardPaddingMd,

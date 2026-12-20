@@ -61,7 +61,7 @@ export default function Button({
       : variant === "accent"
         ? appSemanticTheme["text.inverse"]
         : variant === "outline"
-          ? appSemanticTheme["premium.accent"]
+          ? appSemanticTheme[isIndigoIOS ? "text.primary" : "premium.accent"]
           : variant === "success"
             ? appSemanticTheme["status.successText"]
             : appSemanticTheme["text.primary"];
@@ -132,7 +132,8 @@ const styles = StyleSheet.create({
   btnOutline: {
     backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: appSemanticTheme["premium.border"],
+    // iOSの副ボタンは強い線と生成りの文字 (Visual Direction v1 §10.2)。
+    borderColor: appSemanticTheme[isIndigoIOS ? "border.strong" : "premium.border"],
   },
   btnSuccess: {
     backgroundColor: appSemanticTheme["status.successSurface"],
@@ -161,7 +162,7 @@ const styles = StyleSheet.create({
     color: appSemanticTheme["text.inverse"],
   },
   btnOutlineText: {
-    color: appSemanticTheme["premium.accent"],
+    color: appSemanticTheme[isIndigoIOS ? "text.primary" : "premium.accent"],
   },
   btnSuccessText: {
     color: appSemanticTheme["status.successText"],

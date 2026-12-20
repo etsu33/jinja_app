@@ -108,6 +108,8 @@ export const kamimusubiLight = {
   // 明度は outside < surfaceSoft < background < surface の単調増加。
   // 白と地の比は 1.16 で、線や影に頼らずとも紙の上に紙が乗って見える。
   background: "#F5EEDC",
+  // タブバーの面。
+  tabBar: "#F5EEDC",
   surfaceSoft: "#EBE2CC",
   surface: "#FFFFFF",
   surfaceRaised: "#FFFFFF",
@@ -119,6 +121,10 @@ export const kamimusubiLight = {
   borderHeader: "#DAD0B6",
   borderMuted: "#D5CAB0",
   border: "#CFC2A4",
+  // 入力欄・選択肢・副ボタンの枠。iOSでは飾りの線と明るさを分けるため、役割を別キーにする。
+  // Android/Webでは従来と同じ値(border / borderSoft)。
+  borderInput: "#CFC2A4",
+  borderInputSoft: "#E2D8C0",
   borderStrong: "#8E8472",
   // 金茶。格式の記号として枠にだけ使う。文字には使わない。
   borderAccent: "#B39665",
@@ -129,6 +135,8 @@ export const kamimusubiLight = {
   // アイコン・選択状態・副次ボタンに広く使う。40箇所以上から参照される。
   // ここを朱にすると画面が赤だらけになり、安売りの広告に見える。
   accent: "#172A40",
+  // 見出しの文字。iOSでは金を強調だけに使うため accent から分ける。
+  headingText: "#172A40",
   accentSoft: "#2E4056",
   premiumAccent: "#172A40",
   // 選択中の面。深藍をごく薄く敷く (ios-ui-spec-v2.md 15節)。
@@ -187,17 +195,39 @@ export type KamimusubiLightColorKey = keyof typeof kamimusubiLight;
 // 画面が参照する実値。配色を切り替えるときはここだけを差し替える。
 export const appColors = kamimusubiLight;
 
-// 承認済みホームのIndigo & Gold。iOS全画面パレットもこの色を基準にする。
+// Visual Direction v1 §10.1 (母艦承認 2026-12-15) の共通値。Webの --kt-world-* と同じ色。
+// iOSの配色はすべてここから選ぶ。ここに無い色を足さない。
+export const worldColors = {
+  groundDeep: "#041525",
+  ground: "#081B2C",
+  groundLit: "#0E2740",
+  surface: "#0F2538",
+  surfaceElevated: "#1B304A",
+  line: "#2A4560",
+  lineStrong: "#8290A3",
+  text: "#F5F1E8",
+  textSecondary: "#D8D2C5",
+  textMuted: "#ADA89C",
+  gold: "#C9A66B",
+  goldSoft: "#DCC28A",
+  goldLine: "#7A6438",
+  premium: "#E4C88F",
+  error: "#E0918A",
+  warning: "#D99A4E",
+  success: "#8FAE84",
+} as const;
+
+// iOSホームの配色。iOS全画面パレットと同じ共通値を使う。
 export const homeIndigo = {
-  background: "#08162D",
-  backgroundSubtle: "#142D50",
-  surface: "#1B304A",
-  ornament: "#C9A044",
-  action: "#D8C39B",
-  actionText: "#08162D",
-  text: "#F7F5F0",
-  secondaryText: "#BFC9D6",
-  border: "#8290A3",
+  background: worldColors.ground,
+  backgroundSubtle: worldColors.groundLit,
+  surface: worldColors.surface,
+  ornament: worldColors.gold,
+  action: worldColors.gold,
+  actionText: worldColors.ground,
+  text: worldColors.text,
+  secondaryText: worldColors.textSecondary,
+  border: worldColors.lineStrong,
 } as const;
 
 export type AppColorKey = keyof typeof colors;
@@ -294,39 +324,47 @@ export const kamimusubiLightSemanticTheme: PlatformColorTheme = {
 export const appSemanticTheme: PlatformColorTheme = kamimusubiLightSemanticTheme;
 
 // 2026-11-24: ホーム実画面の承認後、iOS全画面へ展開。
-// 旧Light/Darkの値とWebのSemantic契約は変更しない。
+// 2026-12-20: 値を Visual Direction v1 の共通値へそろえた。旧Light/Darkの値は変更しない。
 export const iosIndigoColors: Record<keyof typeof kamimusubiLight, string> = {
   ...kamimusubiLight,
-  background: homeIndigo.background,
-  surfaceSoft: "#14263F",
-  surface: homeIndigo.surface,
-  surfaceRaised: "#243F5D",
-  outside: homeIndigo.background,
-  borderSoft: "#788AA0",
-  borderHeader: "#304862",
-  borderMuted: "#788AA0",
-  border: homeIndigo.border,
-  borderStrong: "#9AAAC0",
-  borderAccent: homeIndigo.ornament,
-  borderAccentDark: "#B69B64",
-  accent: homeIndigo.action,
-  accentSoft: "#E4D3B2",
-  premiumAccent: "#E4D3B2",
-  selectedSurface: "#263F5A",
-  // 既存画面の主CTA参照を保つ互換キー。iOSでは朱ではなく淡金を割り当てる。
-  vermilion: homeIndigo.action,
-  vermilionDeep: "#C9B389",
-  cedar: "#B3D2BC",
-  cedarBorder: "#7FA88B",
-  cedarSurface: "#203F37",
-  text: homeIndigo.text,
-  mutedSoft: homeIndigo.secondaryText,
-  muted: homeIndigo.secondaryText,
-  mutedDark: "#A8B8CB",
-  navMuted: homeIndigo.secondaryText,
-  warning: "#EBC784",
-  error: "#F0ADA5",
-  errorSurface: "#402A38",
+  background: worldColors.ground,
+  tabBar: worldColors.groundDeep,
+  // 共通値の groundLit は背景の光に使う色なので、カードや札の面には使わない。
+  surfaceSoft: worldColors.surface,
+  surface: worldColors.surface,
+  surfaceRaised: worldColors.surfaceElevated,
+  // 幅430を超える端末で左右に色の帯が出ないよう、本文の地と同じにする。
+  outside: worldColors.ground,
+  // 飾りの線。操作できる部品の枠には borderInput / borderStrong を使う。
+  borderSoft: worldColors.line,
+  borderHeader: worldColors.line,
+  borderMuted: worldColors.line,
+  border: worldColors.line,
+  borderInput: worldColors.lineStrong,
+  borderInputSoft: worldColors.lineStrong,
+  borderStrong: worldColors.lineStrong,
+  borderAccent: worldColors.goldLine,
+  // お気に入り登録済みの面にも使われる。上に金の文字が載るため浮いた面の色にする。
+  borderAccentDark: worldColors.surfaceElevated,
+  accent: worldColors.gold,
+  headingText: worldColors.text,
+  accentSoft: worldColors.goldSoft,
+  premiumAccent: worldColors.premium,
+  selectedSurface: worldColors.surfaceElevated,
+  // 既存画面の主CTA参照を保つ互換キー。iOSでは朱ではなく金を割り当てる。
+  vermilion: worldColors.gold,
+  vermilionDeep: worldColors.goldSoft,
+  cedar: worldColors.success,
+  cedarBorder: worldColors.success,
+  cedarSurface: worldColors.surfaceElevated,
+  text: worldColors.text,
+  mutedSoft: worldColors.textSecondary,
+  muted: worldColors.textMuted,
+  mutedDark: worldColors.textMuted,
+  navMuted: worldColors.textMuted,
+  warning: worldColors.warning,
+  error: worldColors.error,
+  errorSurface: worldColors.surfaceElevated,
 };
 
 export const iosIndigoSemanticTheme: PlatformColorTheme = {
@@ -361,7 +399,7 @@ export const iosIndigoSemanticTheme: PlatformColorTheme = {
 const iosIndigoDawn = {
   ...dawn,
   // Native Splashの先頭色は維持し、既存のフェード時間・順序も変えない。
-  colors: [dawn.colors[0], homeIndigo.background, "#102441", homeIndigo.backgroundSubtle, "#102441", homeIndigo.background],
+  colors: [dawn.colors[0], worldColors.ground, worldColors.groundLit, worldColors.groundLit, worldColors.groundLit, worldColors.ground],
 } as const;
 
 // React Nativeに依存しない選択関数。iOS以外の戻り値は既存の実体を保つ。

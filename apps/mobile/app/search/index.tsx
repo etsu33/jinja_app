@@ -3,7 +3,7 @@ import Constants from "expo-constants";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { View, Text, ScrollView, Pressable, Image, StyleSheet, Platform } from "react-native";
 import { SHRINES } from "../../data/shrines";
-import { appColors as theme } from "../../design/platformTheme";
+import { appColors as theme, isIndigoIOS } from "../../design/platformTheme";
 import { spacing } from "../../design/spacing";
 import { StateCard } from "../../components/common/StateCard";
 import Button from "../../components/ui/Button";
@@ -433,6 +433,8 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     lineHeight: 28,
     textAlign: "center",
+    // iOSは極太を使わない。
+    ...(isIndigoIOS ? { fontWeight: "600" as const } : null),
   },
   list: {
     gap: 12,

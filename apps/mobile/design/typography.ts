@@ -33,6 +33,7 @@ export const SEMANTIC_TYPOGRAPHY_KEYS = [
 export type SemanticTypographyKey = (typeof SEMANTIC_TYPOGRAPHY_KEYS)[number];
 
 export type TextStyleToken = {
+  fontFamily?: string;
   fontSize: number;
   fontWeight: "400" | "500" | "600" | "700";
   lineHeight?: number;
@@ -41,7 +42,8 @@ export type TextStyleToken = {
 
 export type PlatformTypographyTheme = Record<SemanticTypographyKey, TextStyleToken>;
 
-export const typography: PlatformTypographyTheme = {
+// Android / Expo Web の実値。
+export const baseTypography: PlatformTypographyTheme = {
   // 画面最上位の大見出し。1画面に1つまで。
   display: { fontSize: 32, fontWeight: "700", lineHeight: 42, letterSpacing: 0.2 },
   // Guided Journey の質問見出し (ios-ui-spec-v2.md 13節: 24〜30px /
@@ -73,3 +75,30 @@ export const typography: PlatformTypographyTheme = {
   button: { fontSize: 17, fontWeight: "600" },
   buttonCompact: { fontSize: 15, fontWeight: "600" },
 };
+
+// 見出しの明朝。iOS標準のヒラギノ明朝を使い、フォントは同梱しない (Webの --kt-world-font-display と同じ方針)。
+export const IOS_HEADING_FONT = "Hiragino Mincho ProN";
+
+// iOSの実値 (2026-12-20)。見出し3種だけを明朝にし、本文・ボタン・メタ情報はシステム書体のまま。
+// 値は標準の文字サイズでの大きさで、Dynamic Type による拡大はそのまま効く。
+export const iosTypography: PlatformTypographyTheme = {
+  ...baseTypography,
+  display: { fontFamily: IOS_HEADING_FONT, fontSize: 28, fontWeight: "600", lineHeight: 36, letterSpacing: 0.4 },
+  question: { fontFamily: IOS_HEADING_FONT, fontSize: 24, fontWeight: "600", lineHeight: 36 },
+  heading: { fontFamily: IOS_HEADING_FONT, fontSize: 22, fontWeight: "600", lineHeight: 30 },
+  subheading: { fontSize: 18, fontWeight: "600", lineHeight: 26 },
+  body: { fontSize: 16, fontWeight: "400", lineHeight: 26 },
+  bodyStrong: { fontSize: 16, fontWeight: "600", lineHeight: 26 },
+  subhead: { fontSize: 14, fontWeight: "400", lineHeight: 22 },
+  label: { fontSize: 14, fontWeight: "500", lineHeight: 20 },
+  eyebrow: { fontSize: 12, fontWeight: "500", lineHeight: 16, letterSpacing: 0.6 },
+  button: { fontSize: 16, fontWeight: "600" },
+  buttonCompact: { fontSize: 14, fontWeight: "600" },
+};
+
+export function selectTypography(platform: string | undefined): PlatformTypographyTheme {
+  return platform === "ios" ? iosTypography : baseTypography;
+}
+
+// EXPO_OS は babel-preset-expo がビルド時に "ios" / "android" / "web" へ置き換える。
+export const typography: PlatformTypographyTheme = selectTypography(process.env.EXPO_OS);

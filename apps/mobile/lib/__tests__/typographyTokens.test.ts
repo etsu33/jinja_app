@@ -7,7 +7,14 @@ import { fileURLToPath } from "node:url";
 import { globSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { SEMANTIC_TYPOGRAPHY_KEYS, typography } from "../../design/typography";
+import {
+  IOS_HEADING_FONT,
+  SEMANTIC_TYPOGRAPHY_KEYS,
+  baseTypography,
+  iosTypography,
+  selectTypography,
+  typography,
+} from "../../design/typography";
 
 const mobileRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const screenFiles = globSync(["app/**/*.tsx", "components/**/*.tsx"], { cwd: mobileRoot }).sort();
@@ -37,6 +44,38 @@ describe("Typography Token", () => {
     // 旧実装は246スタイル中190が700以上で、小さい文字を極太で補っていた。
     for (const [key, style] of Object.entries(typography)) {
       expect(["400", "500", "600", "700"], key).toContain(style.fontWeight);
+    }
+  });
+});
+
+describe("iOSのTypography", () => {
+  it("iOSだけが専用の値を使い、Android/Webは従来の値のまま", () => {
+    expect(selectTypography("ios")).toBe(iosTypography);
+    for (const platform of ["android", "web", undefined]) {
+      expect(selectTypography(platform)).toBe(baseTypography);
+    }
+    expect(Object.values(baseTypography).every((t) => t.fontFamily === undefined)).toBe(true);
+    expect(baseTypography.display).toMatchObject({ fontSize: 32, fontWeight: "700", lineHeight: 42 });
+  });
+
+  it("全キーを持ち、本文16、ページ見出し28、最小12とする", () => {
+    expect(Object.keys(iosTypography).sort()).toEqual([...SEMANTIC_TYPOGRAPHY_KEYS].sort());
+    expect(iosTypography.body).toMatchObject({ fontSize: 16, fontWeight: "400" });
+    expect(iosTypography.display).toMatchObject({ fontSize: 28, fontWeight: "600" });
+    expect(Math.min(...Object.values(iosTypography).map((t) => t.fontSize))).toBe(12);
+  });
+
+  it("明朝は見出し3種だけに使い、700以上の太さを使わない", () => {
+    const serif = Object.entries(iosTypography).filter(([, t]) => t.fontFamily).map(([key]) => key);
+    expect(serif.sort()).toEqual(["display", "heading", "question"]);
+    for (const key of serif) expect(iosTypography[key as keyof typeof iosTypography].fontFamily).toBe(IOS_HEADING_FONT);
+    for (const [key, t] of Object.entries(iosTypography)) expect(Number(t.fontWeight), key).toBeLessThan(700);
+  });
+
+  it("文字の拡大を抑えない", () => {
+    for (const file of screenFiles) {
+      const source = readFileSync(resolve(mobileRoot, file), "utf8");
+      expect(source, file).not.toMatch(/allowFontScaling=\{false\}|maxFontSizeMultiplier/);
     }
   });
 });
