@@ -49,7 +49,14 @@ export function ShrineReflectionPrompt({
 
   const trimmedAnswer = answer.trim();
   const answerLength = useMemo(() => trimmedAnswer.length, [trimmedAnswer]);
-  const canSubmit = answerLength > 0 && !submitting;
+  const saved = status === "saved";
+  // 保存済みのまま押せると同じ内容の記録が重複するため、書き直すまで押せなくする。
+  const canSubmit = answerLength > 0 && !submitting && !saved;
+
+  function handleEdit(setValue: (value: string) => void, value: string) {
+    setValue(value);
+    setStatus("idle");
+  }
 
   useEffect(() => {
     trackSearchEvent("reflection_prompt_view", {
@@ -116,7 +123,8 @@ export function ShrineReflectionPrompt({
 
       <textarea
         value={answer}
-        onChange={(event) => setAnswer(event.target.value)}
+        onChange={(event) => handleEdit(setAnswer, event.target.value)}
+        disabled={submitting}
         rows={4}
         placeholder="例：少し落ち着いた / 次にやることが見えた / まだ迷いはあるけれど一度区切れた"
         className="mt-3 w-full rounded-[var(--kt-radius-panel)] border border-emerald-100 bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
@@ -125,19 +133,21 @@ export function ShrineReflectionPrompt({
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <input
           value={moodBefore}
-          onChange={(event) => setMoodBefore(event.target.value)}
+          onChange={(event) => handleEdit(setMoodBefore, event.target.value)}
+          disabled={submitting}
           placeholder="参拝前の気分 任意"
           className="rounded-[var(--kt-radius-panel)] border border-emerald-100 bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
         />
         <input
           value={moodAfter}
-          onChange={(event) => setMoodAfter(event.target.value)}
+          onChange={(event) => handleEdit(setMoodAfter, event.target.value)}
+          disabled={submitting}
           placeholder="参拝後の気分 任意"
           className="rounded-[var(--kt-radius-panel)] border border-emerald-100 bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
         />
       </div>
 
-      {status === "saved" ? (
+      {saved ? (
         <p className="mt-3 text-xs font-semibold text-emerald-700">振り返りを保存しました。</p>
       ) : null}
       {status === "error" ? (
@@ -148,9 +158,9 @@ export function ShrineReflectionPrompt({
         type="button"
         disabled={!canSubmit}
         onClick={handleSubmit}
-        className="mt-3 w-full rounded-2xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className={`mt-3 w-full rounded-2xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:hover:bg-emerald-700 ${saved ? "" : "disabled:opacity-60"}`}
       >
-        {submitting ? "保存中..." : "振り返りを保存する"}
+        {submitting ? "保存中..." : saved ? "保存しました" : "振り返りを保存する"}
       </button>
     </div>
   );
