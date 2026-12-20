@@ -142,7 +142,7 @@ export default function ConciergeTopRecommendationHero({
       <div className="space-y-5">
         <div className="space-y-3">
           <div className="space-y-2">
-            <div className="text-xs font-semibold tracking-[0.18em] text-emerald-700">
+            <div className="text-xs font-semibold tracking-[0.18em] text-[var(--kt-color-text-muted)]">
               {eyebrowLabel ?? "今の相談に近い神社"}
             </div>
             <h2 className="text-xl font-semibold leading-8 text-[var(--kt-color-text-primary)]">{name}</h2>
@@ -171,7 +171,7 @@ export default function ConciergeTopRecommendationHero({
             data-testid="recommendation-conclusion"
           >
             <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-emerald-700">{conclusionLabel}</p>
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-[var(--kt-color-text-muted)]">{conclusionLabel}</p>
               {conclusionLines.map((line, index) => (
                 <p key={index} className="text-sm font-semibold leading-6 text-[var(--kt-color-text-primary)]">
                   {line}
@@ -201,7 +201,7 @@ export default function ConciergeTopRecommendationHero({
             data-testid="recommendation-next-action"
           >
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-teal-700">参拝前にできること</p>
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-[var(--kt-color-text-muted)]">参拝前にできること</p>
               {nextActionLines.map((line, index) => (
                 <p key={index} className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
                   {line}

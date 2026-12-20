@@ -77,12 +77,21 @@ function getBodyClassName(item: DetailMeaningItem, variant: ShrineDetailSectionV
   return "mt-1 text-sm leading-7 text-[var(--kt-color-text-secondary)]";
 }
 
-function MeaningItems({ items, variant }: { items: DetailMeaningItem[]; variant: ShrineDetailSectionVariant }) {
+// 大見出しと同じ文言の小見出しは、続けて2回表示しないよう省く。
+function MeaningItems({
+  heading,
+  items,
+  variant,
+}: {
+  heading: string;
+  items: DetailMeaningItem[];
+  variant: ShrineDetailSectionVariant;
+}) {
   return (
     <div className={variant === "plain" ? "space-y-4" : "space-y-3"}>
       {items.map((item) => (
         <div key={item.key} className={getItemClassName(item, variant)}>
-          <h3 className={getTitleClassName(item, variant)}>{item.title}</h3>
+          {item.title !== heading ? <h3 className={getTitleClassName(item, variant)}>{item.title}</h3> : null}
           <p className={getBodyClassName(item, variant)}>{item.body}</p>
         </div>
       ))}
@@ -103,7 +112,7 @@ export default function ShrineJudgeSection({ section, variant = "card" }: Props)
         </summary>
 
         <div className="mt-4">
-          <MeaningItems items={section.items} variant="card" />
+          <MeaningItems heading={section.heading} items={section.items} variant="card" />
         </div>
       </details>
     );
@@ -114,7 +123,7 @@ export default function ShrineJudgeSection({ section, variant = "card" }: Props)
       <h2 className="text-base font-semibold text-[var(--kt-color-text-primary)]">{section.heading}</h2>
 
       <div className="mt-4">
-        <MeaningItems items={section.items} variant={variant} />
+        <MeaningItems heading={section.heading} items={section.items} variant={variant} />
       </div>
     </section>
   );

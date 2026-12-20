@@ -109,10 +109,10 @@ export default function PremiumStateDeltaCard({ stateDelta, isPremium }: Props) 
         ) : null}
 
         {stateDelta.transitionNarrative?.summary ? (
-          <div className="rounded-2xl bg-emerald-50/60 p-3">
-            <p className="text-xs font-semibold text-emerald-700">今の流れ</p>
+          <div className="rounded-2xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-elevated)] p-3">
+            <p className="text-xs font-semibold text-[var(--kt-color-text-muted)]">今の流れ</p>
 
-            <p className="mt-1 text-sm font-semibold leading-6 text-slate-800">
+            <p className="mt-1 text-sm font-semibold leading-6 text-[var(--kt-color-text-primary)]">
               {stateDelta.transitionNarrative.title}
             </p>
 
@@ -121,9 +121,9 @@ export default function PremiumStateDeltaCard({ stateDelta, isPremium }: Props) 
         ) : null}
 
         {stateDelta.actionReflection ? (
-          <div className="rounded-2xl bg-amber-50/70 p-3">
+          <div className="rounded-2xl border border-[var(--kt-color-premium-border)] bg-[var(--kt-color-premium-surface)] p-3">
             <p className="text-xs font-semibold text-[var(--kt-color-premium-accent)]">前回の行動</p>
-            <p className="mt-1 text-sm font-semibold leading-6 text-slate-800">{stateDelta.actionReflection.title}</p>
+            <p className="mt-1 text-sm font-semibold leading-6 text-[var(--kt-color-text-primary)]">{stateDelta.actionReflection.title}</p>
             <p className="mt-2 text-sm leading-6 text-[var(--kt-color-text-secondary)]">{stateDelta.actionReflection.summary}</p>
             <p className="mt-2 text-xs font-semibold text-[var(--kt-color-premium-accent)]">{stateDelta.actionReflection.nextActionLabel}</p>
           </div>
