@@ -1010,6 +1010,10 @@ export default function ConciergeSectionsRenderer({
                                 conclusionLines={conclusionLines}
                                 conclusionLabel={MATCH_SECTION_LABEL[heroMatchKind]}
                                 explanationOnlyFactText={heroReasonV4.explanationOnlyFactText}
+                                deityText={
+                                  heroReasonV4.factSource === "deity" ? heroReasonV4.explanationOnlyFactText : null
+                                }
+                                historyNote={heroReasonV4.historyNote}
                                 actionReason={heroReasonV4.actionText}
                                 actionSuggestionV4Preview={(heroItem as any).actionSuggestionV4Preview ?? null}
                                 analyticsSource="concierge_result"

@@ -273,4 +273,48 @@ describe("buildHeroReasonV4Sections", () => {
     expect(result).not.toHaveProperty("actionSource");
     expect(result).not.toHaveProperty("source");
   });
+
+  describe("historyNote(由緒の補助情報)", () => {
+    const deityFact = { deity: "武神", shrine_history: "由緒あり", goriyaku: null, history_theme: null };
+    const build = (historyNote: unknown, overrides: any = {}) =>
+      buildHeroReasonV4Sections({
+        detail: { ...makeDetail({ fact: deityFact, ...overrides }), history_note: historyNote } as any,
+      });
+
+    it("祭神が採用されていても、種類のラベル付きで返る。Factの選び方は変わらない", () => {
+      const result = build({ history_type: "tradition", text: "由緒ありと伝えられています。" });
+
+      expect(result.historyNote).toEqual({ typeLabel: "伝承", text: "由緒ありと伝えられています。" });
+      expect(result.explanationOnlyFactText).toBe("武神");
+      expect(result.factSource).toBe("deity");
+      expect(result.factText).toBeNull();
+    });
+
+    it("未知のhistory_typeは内部の値を出さず、ラベルなしにする", () => {
+      expect(build({ history_type: "internal_type", text: "由緒。" }).historyNote).toEqual({
+        typeLabel: null,
+        text: "由緒。",
+      });
+    });
+
+    it.each([undefined, null, "由緒", {}, { history_type: "founding", text: " " }, { history_type: "founding", text: 1 }])(
+      "無い・不正な値(%j)はnullにする",
+      (note) => {
+        expect(build(note).historyNote).toBeNull();
+      },
+    );
+
+    it("方位・断定表現を含む由緒は出さない", () => {
+      expect(build({ history_type: "founding", text: "吉方位として信仰された。" }).historyNote).toBeNull();
+    });
+
+    it("historyNoteだけではhasStructuredを成立させない", () => {
+      const result = build(
+        { history_type: "founding", text: "由緒。" },
+        { interpretation: { text: "" }, action: { text: "" } },
+      );
+      expect(result.hasStructured).toBe(false);
+      expect(result.fallbackText).not.toBeNull();
+    });
+  });
 });

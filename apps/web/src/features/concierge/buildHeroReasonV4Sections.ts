@@ -1,7 +1,14 @@
 // apps/web/src/features/concierge/buildHeroReasonV4Sections.ts
 import type { RecommendationReasonV4Detail } from "@/lib/api/concierge";
+import { resolveCanonicalHistoryTypeLabel } from "@/lib/shrine/shrineHistoryTypeLabels";
 import { buildRecommendationReasonDisplay } from "../../../../../packages/shared/recommendationReasonDisplay";
 import { isExplanationOnlyFactSource, pickReasonV4Fact, type ReasonV4FactSource } from "./reasonV4FactPriority";
+
+export type HeroHistoryNote = {
+  // 未知のhistory_typeではnull(内部の値は表示しない)。
+  typeLabel: string | null;
+  text: string;
+};
 
 export type HeroReasonV4Sections = {
   // Ranking-related fact only (goriyaku/history_theme won the pick) -- feeds Conclusion,
@@ -20,6 +27,10 @@ export type HeroReasonV4Sections = {
   // 一切変えず、呼び出し元が「今回の相談との接点」等、source別の表示判断をできるように
   // するための追加情報のみ(Concierge Evidence Explanation PR)。
   factSource: ReasonV4FactSource | null;
+  // 由緒の補助情報(Backendのhistory_note)。Factの優先順位とは別に、1位カードの
+  // 「参考情報」で祭神と並べるために使う。Explanation-onlyであり、Conclusionと
+  // hasStructuredの判定には使わない。
+  historyNote: HeroHistoryNote | null;
 };
 
 function clean(value: unknown): string | null {
@@ -40,6 +51,13 @@ function pickFirst(...values: unknown[]): string | null {
 function safeText(value: string | null): string | null {
   if (!value) return null;
   return buildRecommendationReasonDisplay({ matchReason: null, reason: value, directionReference: null }).reason;
+}
+
+function buildHistoryNote(note: unknown): HeroHistoryNote | null {
+  if (!note || typeof note !== "object") return null;
+  const { history_type: historyType, text: rawText } = note as Record<string, unknown>;
+  const text = safeText(clean(rawText));
+  return text ? { typeLabel: resolveCanonicalHistoryTypeLabel(historyType), text } : null;
 }
 
 /**
@@ -92,5 +110,6 @@ export function buildHeroReasonV4Sections(params: {
     hasStructured,
     fallbackText,
     factSource: pickedFact?.source ?? null,
+    historyNote: buildHistoryNote(detail?.history_note),
   };
 }

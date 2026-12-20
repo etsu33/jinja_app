@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // docs/product/recommendation-result-information-architecture.md §13, §15 PR5, Finding 9
@@ -214,5 +214,78 @@ describe("Recommendation Explanation-only Fact Visual Distinction", () => {
     expect(analyticsMocks.trackCardEvent).toHaveBeenCalledWith(
       expect.objectContaining({ event: "card_view", cardId: "shrine_hero", shrineId: 1, recommendationRank: 1 }),
     );
+  });
+
+  describe("祭神と由緒の併記(history_note)", () => {
+    const HISTORY_TEXT = "古くからこの地で祀られてきたと伝えられています。";
+    function detail(fact: any, historyNote?: any) {
+      return {
+        version: "v4",
+        reason_text: "検証神社の理由文です。",
+        fact: { label: "検証神社", name: "検証神社", deity: null, shrine_history: null, goriyaku: null, history_theme: null, ...fact },
+        interpretation: { text: "相談内容から、今扱いたいテーマを読み取っています。" },
+        action: { text: "" },
+        ...(historyNote === undefined ? {} : { history_note: historyNote }),
+      };
+    }
+    const note = { history_type: "tradition", text: HISTORY_TEXT };
+
+    it("祭神と由緒を並べ、伝承のラベルを付ける。結論には入れない", () => {
+      renderHero(
+        heroRec({
+          recommendation_reason_v4_detail: detail({ deity: "天照大神", shrine_history: "古くからこの地で祀られてきた。" }, note),
+        }),
+      );
+
+      const block = screen.getByTestId("recommendation-explanation-only-fact");
+      expect(block).toHaveTextContent("参考情報");
+      expect(block).toHaveTextContent("祭神天照大神");
+      expect(screen.getByTestId("recommendation-history-note")).toHaveTextContent(`伝承${HISTORY_TEXT}`);
+      const conclusion = screen.getByTestId("recommendation-conclusion");
+      expect(conclusion).not.toHaveTextContent("天照大神");
+      expect(conclusion).not.toHaveTextContent(HISTORY_TEXT);
+    });
+
+    it("由緒だけのときは、伝聞の文だけを1回出す", () => {
+      renderHero(
+        heroRec({ recommendation_reason_v4_detail: detail({ shrine_history: "古くからこの地で祀られてきた。" }, note) }),
+      );
+
+      const block = screen.getByTestId("recommendation-explanation-only-fact");
+      expect(block).toHaveTextContent(HISTORY_TEXT);
+      expect(block).not.toHaveTextContent("祭神");
+      expect(block).not.toHaveTextContent("祀られてきた。");
+    });
+
+    it.each([
+      ["null", null],
+      ["項目なし(追加前の相談結果)", undefined],
+    ])("history_noteが%sのときは、従来どおり祭神だけを出す", (_label, historyNote) => {
+      renderHero(
+        heroRec({
+          recommendation_reason_v4_detail: detail({ deity: "天照大神", shrine_history: "古くからこの地で祀られてきた。" }, historyNote),
+        }),
+      );
+
+      expect(screen.getByTestId("recommendation-explanation-only-fact")).toHaveTextContent("参考情報天照大神");
+      expect(screen.queryByTestId("recommendation-history-note")).toBeNull();
+      expect(screen.queryByText(/古くからこの地で/)).toBeNull();
+    });
+
+    it("2位以下のカードには由緒を足さない", () => {
+      const payload = buildTestPayload([
+        heroRec(),
+        heroRec({
+          shrine_id: 2,
+          display_name: "検証神社2",
+          recommendation_reason_v4_detail: detail({ deity: "天照大神", shrine_history: "古くからこの地で祀られてきた。" }, note),
+        }),
+      ]);
+      render(<ConciergeSectionsRenderer payload={payload} threadId={700} isPremiumActive={true} />);
+      fireEvent.click(screen.getByRole("button", { name: "迷った時だけ、ほかの神社を見る" }));
+
+      expect(screen.getByTestId("recommendation-compact-explanation-only-fact")).toHaveTextContent("参考情報: 天照大神");
+      expect(screen.queryByText(HISTORY_TEXT)).toBeNull();
+    });
   });
 });
