@@ -13,7 +13,9 @@ import { buildShrineListCardModel } from "@/lib/shrine/buildShrineListCardModel"
 import { trackSearchEvent } from "@/lib/analytics/searchEvents";
 import { HISTORY_THEME_TAGS, VISIT_STYLE_TAGS } from "@/features/explore/components/ExperienceFilterSection";
 import { ExploreLayout } from "@/features/explore/components/ExploreLayout";
-import type { ExploreViewMode } from "@/features/explore/components/ViewModeTabs";
+
+const SECONDARY_ACTION_CLASS =
+  "inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--kt-color-border-strong)] px-5 text-sm font-medium text-[var(--kt-color-text-primary)] transition hover:bg-[var(--kt-color-surface-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]";
 
 function ShrinesPageContent() {
   const router = useRouter();
@@ -23,7 +25,6 @@ function ShrinesPageContent() {
   const [submitted, setSubmitted] = useState(false);
   const [submittedName, setSubmittedName] = useState("");
   const [inputValue, setInputValue] = useState("");
-  const [viewMode, setViewMode] = useState<ExploreViewMode>("list");
   const showSubmissionPendingBanner = submitted;
   const shouldShowSearchResults = !showSubmissionPendingBanner;
 
@@ -31,6 +32,7 @@ function ShrinesPageContent() {
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
   const [goriyakuTags, setGoriyakuTags] = useState<GoriyakuTag[]>([]);
   const [tagsLoading, setTagsLoading] = useState(false);
@@ -121,9 +123,10 @@ function ShrinesPageContent() {
     return () => {
       alive = false;
     };
-  }, [q, shouldShowSearchResults]);
+  }, [q, shouldShowSearchResults, reloadKey]);
 
   const hasSearched = q.length > 0;
+  const isReady = hasSearched && !loading && !error && loadedQuery === q && cards.length > 0;
   const isEmpty = shouldShowSearchResults && !loading && !error && hasSearched && loadedQuery === q && count === 0;
 
   useEffect(() => {
@@ -202,7 +205,7 @@ function ShrinesPageContent() {
   };
 
   return (
-    <main className="px-4 py-6">
+    <main className="mx-auto w-full max-w-3xl px-4 py-6">
       {shouldShowSearchResults ? (
         <div className="mb-8">
           <ExploreLayout
@@ -215,94 +218,89 @@ function ShrinesPageContent() {
             tagsError={tagsError}
             activeGoriyakuTag={activeGoriyakuTag}
             onSelectTag={handleTagSearch}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
             experienceFeedback={
               activeVisitStyleTag || activeHistoryThemeTag ? (
-                <p className="text-xs text-emerald-700 opacity-70">
+                <p className="text-xs text-[var(--kt-color-text-secondary)]">
                   {activeVisitStyleTag ?? activeHistoryThemeTag}で表示中です。もう一度押すと解除できます。
                 </p>
               ) : null
             }
           >
-            {error && <p className="text-red-500">{error}</p>}
-
-            {loading ? <p className="mb-5 text-sm text-[var(--kt-color-text-muted)]">探しています...</p> : null}
-
-            {hasSearched &&
-              (isEmpty ? (
+            <div role="status">
+              {loading ? <p className="text-sm text-[var(--kt-color-text-muted)]">探しています...</p> : null}
+              {isReady ? <p className="sr-only">検索結果を表示しました。</p> : null}
+              {isEmpty ? (
                 <div className="rounded-3xl border border-[var(--kt-color-border-default)]/30 bg-[var(--kt-color-background-subtle)]/50 p-5">
-                  <p className="text-sm text-[var(--kt-color-text-secondary)] opacity-85">
+                  <p className="text-sm text-[var(--kt-color-text-secondary)]">
                     {activeGoriyakuTag
                       ? `${activeGoriyakuTag.name}に合う神社はまだ登録されていません。`
                       : "お探しの神社が見つかりませんか？"}
                   </p>
                   <div className="mt-3">
-                    <button
-                      type="button"
-                      className="rounded-full border border-emerald-200/50 bg-emerald-50/40 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-100/30"
-                      onClick={handleAddShrine}
-                    >
+                    <button type="button" className={SECONDARY_ACTION_CLASS} onClick={handleAddShrine}>
                       神社を追加する
                     </button>
                   </div>
                 </div>
-              ) : (
-                <>
-                  <ul className="grid gap-4">
-                    {cards.map((p) => (
-                      <li key={p.shrineId}>
-                        <ShrineCard
-                          name={p.title}
-                          shrineId={p.shrineId}
-                          address={p.address ?? undefined}
-                          recommendReason={p.description ?? undefined}
-                          imageUrl={p.imageUrl ?? undefined}
-                          tags={p.badges ?? []}
-                          isNew={p.isNew}
-                          href={`/shrines/${p.shrineId}`}
-                        />
-                      </li>
-                    ))}
-                  </ul>
+              ) : null}
+            </div>
 
+            {error ? (
+              <div role="alert" className="space-y-3">
+                <p className="text-sm text-[var(--kt-color-status-error)]">{error}</p>
+                <button type="button" className={SECONDARY_ACTION_CLASS} onClick={() => setReloadKey((key) => key + 1)}>
+                  もう一度試す
+                </button>
+              </div>
+            ) : null}
+
+            {cards.length > 0 ? (
+              <>
+                <ul className="grid grid-cols-1 gap-4">
+                  {cards.map((p) => (
+                    <li key={p.shrineId}>
+                      <ShrineCard
+                        name={p.title}
+                        shrineId={p.shrineId}
+                        address={p.address ?? undefined}
+                        imageUrl={p.imageUrl ?? undefined}
+                        tags={p.badges ?? []}
+                        isNew={p.isNew}
+                        href={`/shrines/${p.shrineId}`}
+                      />
+                    </li>
+                  ))}
+                </ul>
+
+                {isReady ? (
                   <section className="mt-8 rounded-3xl border border-[var(--kt-color-border-default)]/25 bg-[var(--kt-color-background-subtle)]/25 p-5">
                     <p className="text-sm font-medium text-[var(--kt-color-text-primary)]">迷いが残るときは</p>
-                    <p className="mt-1.5 text-sm leading-6 text-[var(--kt-color-text-secondary)] opacity-65">
+                    <p className="mt-1.5 text-sm leading-6 text-[var(--kt-color-text-secondary)]">
                       気持ちから静かに整える導線があります。
                     </p>
-                    <Link
-                      href="/concierge"
-                      className="mt-3 inline-flex rounded-full border border-emerald-200/50 bg-emerald-50/40 px-3 py-2 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100/30"
-                    >
+                    <Link href="/concierge" className={`mt-3 ${SECONDARY_ACTION_CLASS}`}>
                       言葉を整える
                     </Link>
                   </section>
-                </>
-              ))}
+                ) : null}
+              </>
+            ) : null}
           </ExploreLayout>
         </div>
       ) : null}
 
       {submissionNoticeBody && (
-        <div className="mb-8 rounded-3xl border border-emerald-200/40 bg-emerald-50/50 p-4 text-sm text-emerald-700">
+        <div className="mb-8 rounded-3xl border border-[var(--kt-color-notice-border)] bg-[var(--kt-color-notice-bg)] p-4 text-sm text-[var(--kt-color-notice-text)]">
           <div className="mb-3 space-y-1.5">
-            <p className="text-base font-semibold text-emerald-900">{submissionNoticeTitle}</p>
-            <p className="leading-relaxed text-emerald-700 opacity-90">{submissionNoticeBody}</p>
-            <p className="text-xs leading-relaxed text-emerald-700 opacity-70">
-              ご利益タグなどの内容は確認時の参考情報として扱います。
-            </p>
+            <p className="text-base font-semibold text-[var(--kt-color-text-primary)]">{submissionNoticeTitle}</p>
+            <p className="leading-relaxed">{submissionNoticeBody}</p>
+            <p className="text-xs leading-relaxed">ご利益タグなどの内容は確認時の参考情報として扱います。</p>
           </div>
-          <button
-            type="button"
-            onClick={handleReturnToSearch}
-            className="rounded-full border border-emerald-200/50 bg-emerald-50/40 px-3 py-1.5 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100/40"
-          >
+          <button type="button" onClick={handleReturnToSearch} className={SECONDARY_ACTION_CLASS}>
             神社を探すへ戻る
           </button>
         </div>
       )}
-
     </main>
   );
 }

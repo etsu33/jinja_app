@@ -7,6 +7,7 @@ import { trackNearbyFetch } from "@/lib/analytics/searchEvents";
 import type { PlacesNearbyResponse } from "@/lib/api/places.nearby.types";
 import { requestCurrentPosition } from "@/lib/geo/currentPosition";
 import GoogleMapRouteLink from "@/components/shrine/GoogleMapRouteLink";
+import { SHRINE_CARD_CANDIDATE_CTA_CLASS } from "@/components/shrines/ShrineCardCompact";
 import { buildGoogleMapsDirUrl, buildGoogleMapsSearchUrl } from "@/lib/maps/googleMaps";
 import { toValidDestinationCoords } from "@/lib/maps/destinationContract";
 import { buildMapDetailHref } from "@/lib/nav/buildMapDetailHref";
@@ -59,7 +60,6 @@ export default function NearbyShrineCardListClient() {
 
   const [items, setItems] = useState<NearbyItemView[]>([]);
   const [state, setState] = useState<NearbyState>("idle");
-  const [err, setErr] = useState<string | null>(null);
 
   const lastKeyRef = useRef<string>("");
   const abortRef = useRef<AbortController | null>(null);
@@ -105,7 +105,6 @@ export default function NearbyShrineCardListClient() {
       const ac = new AbortController();
       abortRef.current = ac;
 
-      setErr(null);
       setState("loading");
 
       try {
@@ -128,7 +127,7 @@ export default function NearbyShrineCardListClient() {
         });
 
         if (!r.ok) {
-          setErr(`status=${r.status}`);
+          clientLog("NEARBY_FAILED", { status: r.status });
           setItems([]);
           setState("error");
           return;
@@ -152,7 +151,7 @@ export default function NearbyShrineCardListClient() {
         clientLog("NEARBY_OK", { count: viewItems.length });
       } catch (e) {
         if ((e as any)?.name === "AbortError") return;
-        setErr(e instanceof Error ? e.message : "Fetch error");
+        clientLog("NEARBY_FAILED", { message: e instanceof Error ? e.message : "Fetch error" });
         setItems([]);
         setState("error");
       }
@@ -174,6 +173,12 @@ export default function NearbyShrineCardListClient() {
   const title = loadingLoc ? "位置情報を取得中…" : "近くの神社";
   const canAction = !!coords && state !== "loading";
 
+  const handleRefresh = () => {
+    if (!coords) return;
+    lastKeyRef.current = ""; // ✅ 利用者が押したときだけ強制リフレッシュ
+    void fetchNearby(coords.lat, coords.lng, "manual_refresh");
+  };
+
   const googleSearchNearbyUrl = useMemo(() => {
     const base = usedFallback ? "東京駅 周辺 神社" : "周辺 神社";
     return buildGoogleMapsSearchUrl(base);
@@ -190,7 +195,7 @@ export default function NearbyShrineCardListClient() {
 
       {showSubmissionPendingBanner && (
         <div
-          className="whitespace-pre-line rounded-3xl border border-emerald-200/60 bg-emerald-50/70 px-5 py-4 text-sm text-emerald-900"
+          className="whitespace-pre-line rounded-3xl border border-[var(--kt-color-notice-border)] bg-[var(--kt-color-notice-bg)] px-5 py-4 text-sm text-[var(--kt-color-text-primary)]"
           role="status"
           aria-live="polite"
         >
@@ -201,33 +206,24 @@ export default function NearbyShrineCardListClient() {
       )}
 
       {usedFallback && !loadingLoc && (
-        <div className="rounded-2xl border border-[var(--kt-color-border-default)]/50 bg-[var(--kt-color-surface-default)]/70 px-4 py-3 text-[11px] text-[var(--kt-color-text-secondary)]">
+        <div className="rounded-2xl border border-[var(--kt-color-border-default)]/50 bg-[var(--kt-color-surface-default)]/70 px-4 py-3 text-xs text-[var(--kt-color-text-secondary)]">
           現在地が取れないため仮の場所（東京駅）で検索中
         </div>
       )}
 
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-medium tracking-[0.2em] text-[var(--kt-color-text-secondary)]">{title}</p>
+        <p aria-live="polite" className="text-xs font-medium tracking-[0.2em] text-[var(--kt-color-text-secondary)]">
+          {title}
+        </p>
         <button
           type="button"
-          onClick={() => {
-            if (!coords) return;
-            lastKeyRef.current = ""; // ✅ 更新ボタンだけ強制リフレッシュ
-            void fetchNearby(coords.lat, coords.lng, "manual_refresh");
-          }}
-          className="rounded-full border border-[var(--kt-color-border-default)]/70 bg-[var(--kt-color-surface-default)]/80 px-3 py-1 text-[11px] font-medium text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-surface-default)] disabled:opacity-50"
+          onClick={handleRefresh}
+          className="min-h-11 rounded-full border border-[var(--kt-color-border-strong)] px-4 text-xs font-medium text-[var(--kt-color-text-primary)] transition hover:bg-[var(--kt-color-surface-elevated)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
           disabled={!canAction}
         >
           {state === "loading" ? "更新中…" : "更新"}
         </button>
       </div>
-
-      {/* エラー表示 */}
-      {err && (
-        <div className="rounded-2xl border border-rose-200/70 bg-rose-50/70 p-4 text-xs text-rose-700">
-          取得に失敗しました: {err}
-        </div>
-      )}
 
       {/* ローディング・スケルトン風 */}
       {state === "loading" && items.length === 0 && (
@@ -240,7 +236,11 @@ export default function NearbyShrineCardListClient() {
 
       {/* 空・エラー時のフォールバック */}
       {(state === "empty" || state === "error") && (
-        <div className="space-y-4 rounded-3xl border border-[var(--kt-color-border-default)]/25 bg-[var(--kt-color-surface-default)]/70 p-5 text-center">
+        <div
+          role={state === "error" ? "alert" : undefined}
+          aria-live={state === "empty" ? "polite" : undefined}
+          className="space-y-4 rounded-3xl border border-[var(--kt-color-border-default)]/25 bg-[var(--kt-color-surface-default)]/70 p-5 text-center"
+        >
           <div className="space-y-1">
             <p className="text-sm text-[var(--kt-color-text-secondary)]">
               {state === "error" ? "情報の取得に失敗しました。" : "近くに候補が見つかりませんでした。"}
@@ -251,17 +251,27 @@ export default function NearbyShrineCardListClient() {
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
+            {state === "error" && (
+              <button
+                type="button"
+                onClick={handleRefresh}
+                className={SHRINE_CARD_CANDIDATE_CTA_CLASS}
+              >
+                もう一度試す
+              </button>
+            )}
+
             {state === "empty" && (
               <Link
                 href="/shrines/new?returnTo=/map"
-                className="inline-flex flex-1 items-center justify-center rounded-full border border-emerald-200/70 bg-emerald-50/90 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                className={SHRINE_CARD_CANDIDATE_CTA_CLASS}
               >
                 神社を追加する
               </Link>
             )}
 
             <a
-              className="flex-1 rounded-full border border-[var(--kt-color-border-default)]/70 bg-[var(--kt-color-surface-default)] px-3 py-2 text-center text-xs font-medium text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-surface-elevated)]"
+              className={SHRINE_CARD_CANDIDATE_CTA_CLASS}
               href={googleSearchNearbyUrl}
               target="_blank"
               rel="noreferrer"
@@ -274,8 +284,8 @@ export default function NearbyShrineCardListClient() {
 
       {/* リスト表示 */}
       {state !== "loading" && items.length > 0 ? (
-        <ul className="space-y-8">
-          {items.map((p, idx) => {
+        <ul className="space-y-4">
+          {items.map((p) => {
             const shrineId = (p as any).shrine_id ?? null;
 
             // DB-backed shrine には検証済みの座標が無い限り経路CTAを出さない。
@@ -307,20 +317,17 @@ export default function NearbyShrineCardListClient() {
             return (
               <li
                 key={key}
-                className={[
-                  "rounded-3xl border border-[var(--kt-color-border-default)]/25 bg-[var(--kt-color-surface-default)]/70 px-5",
-                  idx % 2 === 0 ? "mr-3 py-6 sm:mr-8" : "ml-3 py-8 sm:ml-10",
-                ].join(" ")}
+                className="rounded-3xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)]/70 p-5"
               >
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-[var(--kt-color-text-primary)]">{p.name}</p>
                   {p.address ? <p className="text-xs text-[var(--kt-color-text-secondary)]">{p.address}</p> : null}
                 </div>
 
-                <div className="mt-6 grid grid-cols-2 gap-2">
+                <div className="mt-4 grid grid-cols-2 gap-2">
                   {p.detailHref ? (
                     <Link
-                      className="rounded-full border border-[var(--kt-color-border-default)]/55 bg-[var(--kt-color-surface-default)]/80 px-3 py-1.5 text-center text-xs font-normal text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-surface-elevated)]"
+                      className={SHRINE_CARD_CANDIDATE_CTA_CLASS}
                       href={p.detailHref}
                       prefetch={false}
                     >
@@ -328,7 +335,7 @@ export default function NearbyShrineCardListClient() {
                     </Link>
                   ) : (
                     <a
-                      className="rounded-full border border-[var(--kt-color-border-default)]/55 bg-[var(--kt-color-surface-default)]/75 px-3 py-1.5 text-center text-xs font-normal text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-surface-default)]"
+                      className={SHRINE_CARD_CANDIDATE_CTA_CLASS}
                       href={buildGoogleMapsSearchUrl(p.name, p.address ?? undefined)}
                       target="_blank"
                       rel="noreferrer"
@@ -339,7 +346,7 @@ export default function NearbyShrineCardListClient() {
 
                   {routeHref ? (
                     <GoogleMapRouteLink
-                      className="rounded-full border border-emerald-200/55 bg-emerald-50/80 px-3 py-1.5 text-center text-xs font-normal text-emerald-900 hover:bg-emerald-100"
+                      className={SHRINE_CARD_CANDIDATE_CTA_CLASS}
                       href={routeHref}
                       label="経路案内"
                       source="map"

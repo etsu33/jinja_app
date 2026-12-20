@@ -33,7 +33,6 @@ const meta = {
     onInputValueChange: { action: "inputValueChange" },
     onSearchSubmit: { action: "searchSubmit" },
     onSelectTag: { action: "selectTag" },
-    onViewModeChange: { action: "viewModeChange" },
   },
   args: {
     activeTag: "",
@@ -42,7 +41,6 @@ const meta = {
     tagsLoading: false,
     tagsError: null,
     activeGoriyakuTag: null,
-    viewMode: "list",
     showNearbyList: false,
     children: (
       <div className="grid gap-3">
@@ -66,20 +64,8 @@ type Story = StoryObj<typeof meta>;
 export const DetailSearchAccordionSlot: Story = {};
 
 
-export const MapMode: Story = {
-  args: {
-    viewMode: "map",
-    children: (
-      <div className="rounded-3xl border border-stone-200/30 bg-stone-50/60 p-8 text-center text-sm text-stone-500">
-        地図表示エリア
-      </div>
-    ),
-  },
-};
-
 export const PlaceSuggestBoxSlot: Story = {
   args: {
-    viewMode: "map",
     searchSlot: <MockPlaceSuggestBoxSlot />,
     children: (
       <div className="rounded-3xl border border-stone-200/30 bg-stone-50/60 p-8 text-center text-sm text-stone-500">
