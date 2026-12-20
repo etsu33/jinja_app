@@ -65,12 +65,10 @@ function RankingList({
             <Card
               className={`p-4 transition-colors duration-200 cursor-pointer ${
                 idx === 0
-                  ? "bg-yellow-50 border border-yellow-200 hover:border-yellow-400"
-                  : idx === 1
+                  ? "bg-[var(--kt-color-surface-elevated)] border border-[var(--kt-color-border-strong)] hover:bg-[var(--kt-color-surface-emphasis)]"
+                  : idx === 1 || idx === 2
                     ? "bg-[var(--kt-color-surface-default)] border border-[var(--kt-color-border-default)] hover:border-[var(--kt-color-border-strong)]"
-                    : idx === 2
-                      ? "bg-amber-50 border border-amber-200 hover:border-amber-400"
-                      : "bg-[var(--kt-color-surface-default)] border hover:border-blue-300"
+                    : "bg-[var(--kt-color-surface-default)] border hover:border-blue-300"
               }`}
             >
               <CardHeader>
@@ -96,7 +94,7 @@ function RankingList({
                 {Array.isArray(shrine.goriyaku_tags) && shrine.goriyaku_tags.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {shrine.goriyaku_tags.map((tag) => (
-                      <span key={tag.id} className="px-2 py-1 text-xs rounded-full bg-blue-100 text-[var(--kt-color-action-primary)]">
+                      <span key={tag.id} className="px-2 py-1 text-xs rounded-full border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] text-[var(--kt-color-text-secondary)]">
                         {tag.name}
                       </span>
                     ))}
