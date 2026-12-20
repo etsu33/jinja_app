@@ -68,4 +68,21 @@ describe("OriginSelector", () => {
     expect(onChange).not.toHaveBeenCalledWith(expect.objectContaining({ latitude: expect.any(Number) }));
     expect(screen.getByRole("radio", { name: "方位情報を使用しない" })).toBeEnabled();
   });
+
+  it("選択中は承認済みの選択トークンで示し、緑・赤の固定色を使わない", () => {
+    const { container } = render(
+      <OriginSelector origin={null} onChange={() => undefined} onUseDevice={() => undefined} deviceError="取得できませんでした。" />,
+    );
+    const device = screen.getByRole("radio", { name: "現在地を使用" });
+    fireEvent.click(device);
+    expect(device.className).toContain("border-[var(--kt-color-selection-border)]");
+    expect(device.className).toContain("bg-[var(--kt-color-selection-background)]");
+    expect(device).toHaveTextContent("✓");
+    expect(screen.getByRole("alert").className).toContain("text-[var(--kt-color-status-error)]");
+    expect(container.innerHTML).not.toMatch(/emerald|rose-/);
+    fireEvent.click(screen.getByRole("radio", { name: "駅名・住所から指定" }));
+    expect(container.innerHTML).not.toMatch(/emerald|rose-/);
+    fireEvent.click(screen.getByRole("radio", { name: "都道府県から指定" }));
+    expect(container.innerHTML).not.toMatch(/emerald|rose-/);
+  });
 });

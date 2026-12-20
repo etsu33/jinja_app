@@ -104,7 +104,7 @@ export default function CompassDirectionVisual({ referenceDirections }: CompassD
         />
       </svg>
 
-      <p className="text-center text-sm text-[var(--kt-color-text-secondary)]">{summary}</p>
+      <p className="text-center text-lg font-semibold text-[var(--kt-color-text-primary)]">{summary}</p>
     </div>
   );
 }

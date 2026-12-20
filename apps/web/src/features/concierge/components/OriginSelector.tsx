@@ -96,7 +96,7 @@ export default function OriginSelector({
               role="radio"
               aria-checked={selected}
               onClick={() => switchMode(value)}
-              className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 ${selected ? "border-emerald-500 bg-emerald-50 font-semibold text-emerald-900" : "border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-secondary)]"}`}
+              className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kt-color-background-base)] ${selected ? "border-[var(--kt-color-selection-border)] bg-[var(--kt-color-selection-background)] font-semibold text-[var(--kt-color-action-primary)]" : "border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-secondary)]"}`}
             >
               <span aria-hidden="true" className="mr-1 inline-block w-4">{selected ? "✓" : ""}</span>{label}
             </button>
@@ -116,9 +116,9 @@ export default function OriginSelector({
             value={query}
             onChange={(event) => { setQuery(event.target.value); onChange(null); }}
             placeholder="駅名または住所を入力"
-            className="min-h-11 w-full rounded-xl border border-[var(--kt-color-border-strong)] px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 w-full rounded-xl border border-[var(--kt-color-border-strong)] px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
           />
-          <p id={statusId} role="status" aria-live="polite" className={status === "error" ? "text-sm text-rose-700" : "text-sm text-[var(--kt-color-text-secondary)]"}>
+          <p id={statusId} role="status" aria-live="polite" className={status === "error" ? "text-sm text-[var(--kt-color-status-error)]" : "text-sm text-[var(--kt-color-text-secondary)]"}>
             {statusMessage}
           </p>
           <div id={listboxId} role="listbox" aria-label="出発地点の検索候補">
@@ -133,7 +133,7 @@ export default function OriginSelector({
                   setItems([]);
                   setStatus("idle");
                 }}
-                className="block min-h-11 w-full border-b border-[var(--kt-color-border-default)] px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600"
+                className="block min-h-11 w-full border-b border-[var(--kt-color-border-default)] px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--kt-color-border-focus)]"
               >
                 {item.name}
               </button>
@@ -146,7 +146,7 @@ export default function OriginSelector({
         <div className="space-y-2">
           <select
             aria-label="都道府県"
-            className="min-h-11 w-full rounded-xl border border-[var(--kt-color-border-strong)] px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 w-full rounded-xl border border-[var(--kt-color-border-strong)] px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
             value={origin?.source === "prefecture" ? origin.displayName : ""}
             onChange={(event) => onChange(prefectureOrigin(event.target.value))}
           >
@@ -161,12 +161,12 @@ export default function OriginSelector({
           in the group above, so an in-error CTA would duplicate the control sitting
           right there and make the failure louder than the selection UI itself. */}
       {deviceError && mode === "device" ? (
-        <p role="alert" className="text-sm leading-6 text-rose-700">
+        <p role="alert" className="text-sm leading-6 text-[var(--kt-color-status-error)]">
           {deviceError}
         </p>
       ) : null}
 
-      <p role="status" aria-live="polite" className="text-sm font-medium text-emerald-800">
+      <p role="status" aria-live="polite" className="text-sm font-medium text-[var(--kt-color-text-primary)]">
         {originSelectionAnnouncement(origin)}
       </p>
     </fieldset>

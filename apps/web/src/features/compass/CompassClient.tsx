@@ -7,7 +7,8 @@
 // belongs to Concierge. This screen collects origin and birthdate, then calls the
 // Compass BFF and renders one of the backend's 5 fail-safe states plus
 // this component's own pre-submit states (birthdate/origin missing).
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import DetailSection from "@/components/shrine/DetailSection";
 import { trackSearchEvent } from "@/lib/analytics/searchEvents";
@@ -71,6 +72,16 @@ function isValidBirthdate({ year, month, day }: BirthdateParts): boolean {
   return numericDay <= daysInMonth[numericMonth - 1];
 }
 
+// 日付として成立しないとき、直すべき欄を返す。年月日がそれぞれ範囲内でも
+// 存在しない日付（2月30日など）は「日」を直す対象とする。
+function getInvalidBirthdateFields(parts: BirthdateParts): Record<keyof BirthdateParts, boolean> {
+  if (isValidBirthdate(parts)) return { year: false, month: false, day: false };
+  const year = !/^\d{4}$/.test(parts.year);
+  const month = !/^\d{1,2}$/.test(parts.month) || Number(parts.month) < 1 || Number(parts.month) > 12;
+  const day = !/^\d{1,2}$/.test(parts.day) || Number(parts.day) < 1 || Number(parts.day) > 31;
+  return { year, month, day: day || (!year && !month) };
+}
+
 function formatBirthdate({ year, month, day }: BirthdateParts): string {
   return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
 }
@@ -120,6 +131,33 @@ function getDirectionStatusLabel(calculationMethod: CompassDirectionRuntime["cal
   return null;
 }
 
+// 応答後に結果の先頭へ移したfocusが読み上げる名前。focusの移動が唯一の通知で、
+// live regionは併用しない（二重に読み上げないため）。画面の見出しと同じ文言を使う。
+// 表示する結果が無い状態ではnullを返し、focusも動かさない。
+function getResultAnnouncement(uiState: CompassUiState, result: CompassRecommendationsResponse | null): string | null {
+  switch (uiState) {
+    case "recommendation_success": {
+      const directions = result?.direction_context?.referenceDirections ?? [];
+      const count = result?.recommendations?.length ?? 0;
+      return `${directions.length > 0 ? `今月意識したい方向: ${directions.join("・")}。` : ""}この方向の参拝候補 ${count}件`;
+    }
+    case "direction_filter_unavailable":
+      return "方向の参考情報を計算できませんでした";
+    case "no_common_direction":
+      return "今月は方位の参考情報がありません";
+    case "recommendation_eligibility_zero_candidates":
+      return "ご案内できる参拝候補がまだありません";
+    case "direction_zero_candidates":
+      return "この方向の参拝候補が見つかりませんでした";
+    case "evidence_zero_candidates":
+      return "参拝候補の情報を確認できませんでした";
+    case "backend_error":
+      return "只今、確認できませんでした";
+    default:
+      return null;
+  }
+}
+
 export default function CompassClient({
   savedBirthday = null,
   isLoggedIn = false,
@@ -140,12 +178,23 @@ export default function CompassClient({
   const birthdateYearRef = useRef<HTMLInputElement>(null);
   const birthdateMonthRef = useRef<HTMLInputElement>(null);
   const birthdateDayRef = useRef<HTMLInputElement>(null);
+  const originTriggerRef = useRef<HTMLButtonElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
+  // 応答を受け取るたびに1つ増える。入力の編集では変わらないので、focusは応答ごとに1回だけ動く。
+  const [responseCount, setResponseCount] = useState(0);
+  const originErrorId = useId();
+  const birthdateErrorId = useId();
 
   useEffect(() => {
     if (!savedBirthday || birthdateEditedRef.current) return;
     setBirthdateParts(parseBirthdate(savedBirthday));
   }, [savedBirthday]);
 
+  useEffect(() => {
+    if (responseCount === 0) return;
+    // 既定のスクロールは動きを伴わないため、動きを減らす設定でもそのまま使える。
+    resultRef.current?.focus();
+  }, [responseCount]);
 
   const trackCompassResult = (
     resultState: CompassResultState,
@@ -201,12 +250,27 @@ export default function CompassClient({
   const missingBirthdate = attempted && !hasBirthdateInput;
   const invalidBirthdate = attempted && hasBirthdateInput && !validBirthdate;
   const missingOrigin = attempted && !origin;
+  const invalidBirthdateFields = getInvalidBirthdateFields(birthdateParts);
+  const birthdateFieldErrorProps = (field: keyof BirthdateParts) =>
+    attempted && invalidBirthdateFields[field]
+      ? ({ "aria-invalid": true, "aria-describedby": birthdateErrorId } as const)
+      : {};
 
   const handleSubmit = async () => {
-    setAttempted(true);
     if (!validBirthdate || !origin) {
+      // エラー文との結びつきを先に画面へ反映してから、最初の未入力・不正な欄へ移す。
+      flushSync(() => setAttempted(true));
+      const firstInvalid = !origin
+        ? originTriggerRef
+        : invalidBirthdateFields.year
+          ? birthdateYearRef
+          : invalidBirthdateFields.month
+            ? birthdateMonthRef
+            : birthdateDayRef;
+      firstInvalid.current?.focus();
       return;
     }
+    setAttempted(true);
 
     const submittedBirthdate = formatBirthdate(birthdateParts);
 
@@ -226,6 +290,7 @@ export default function CompassClient({
 
       if (!res.ok && res.status !== 400) {
         setUiState("backend_error");
+        setResponseCount((count) => count + 1);
         trackCompassResult("backend_error");
         return;
       }
@@ -234,6 +299,7 @@ export default function CompassClient({
       setResult(body);
       setResultOrigin(origin);
       setUiState(body.state);
+      setResponseCount((count) => count + 1);
 
       // A structured Compass result means this birthday was actually submitted
       // for the direction/recommendation flow. Persistence is delegated to the
@@ -253,29 +319,33 @@ export default function CompassClient({
       );
     } catch {
       setUiState("backend_error");
+      setResponseCount((count) => count + 1);
       trackCompassResult("backend_error");
     }
   };
 
   const isLoading = uiState === "loading";
   const directionContext = result?.direction_context ?? null;
+  const resultAnnouncement = getResultAnnouncement(uiState, result);
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-8" inert={!isHydrated} aria-busy={!isHydrated}>
-      {/* DetailSection titles render as h2 (shared component, matches
-          Concierge/Shrine Detail's existing outline); this page-level h1
-          is sr-only so the visual heading stays exactly as designed while
-          giving the document a correct heading hierarchy for screen readers
-          (Phase 6 QA finding, docs/audit/compass-full-experience-qa.md). */}
       <Suspense fallback={null}>
         <CompassEntryTracker />
       </Suspense>
-      <h1 className="sr-only">今月の参拝コンパス</h1>
-      <DetailSection title="今月の参拝コンパス" variant="primary" right={targetMonthLabel}>
+      {/* ページの見出しは、見えるh1を1つだけ置く。DetailSectionの見出しはh2なので、
+          面の見た目（primary）だけを合わせ、見出しはここで直接描く。 */}
+      <section className="rounded-[var(--kt-radius-card)] border border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] p-6 shadow-[var(--kt-shadow-high)]">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h1 className="font-[family-name:var(--kt-world-font-display)] text-2xl font-semibold leading-tight text-[var(--kt-color-text-primary)]">
+            今月の参拝コンパス
+          </h1>
+          {targetMonthLabel ? <p className="text-xs text-[var(--kt-color-text-muted)]">{targetMonthLabel}</p> : null}
+        </div>
         <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
           生年月日と出発地点をもとに、今月の方位と参拝候補をご案内します。
         </p>
-      </DetailSection>
+      </section>
 
       <DetailSection title="出発地点と生年月日" variant="secondary">
         <div className="space-y-5">
@@ -284,9 +354,12 @@ export default function CompassClient({
             onChange={setOrigin}
             onUseDevice={useDevice}
             deviceError={deviceError}
+            triggerRef={originTriggerRef}
+            invalid={missingOrigin}
+            errorId={originErrorId}
           />
           {missingOrigin ? (
-            <p role="alert" className="text-sm text-[var(--kt-color-status-error)]">
+            <p id={originErrorId} role="alert" className="text-sm text-[var(--kt-color-status-error)]">
               出発地点を選択してください。
             </p>
           ) : null}
@@ -301,6 +374,7 @@ export default function CompassClient({
                 maxLength={4}
                 placeholder="YYYY"
                 aria-label="生年月日の年"
+                {...birthdateFieldErrorProps("year")}
                 value={birthdateParts.year}
                 onChange={(event) => {
                   birthdateEditedRef.current = true;
@@ -308,7 +382,7 @@ export default function CompassClient({
                   setBirthdateParts((current) => ({ ...current, year }));
                   if (year.length === 4) birthdateMonthRef.current?.focus();
                 }}
-                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-default)] px-3 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-strong)] px-3 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
               />
               <span aria-hidden="true" className="text-sm text-[var(--kt-color-text-secondary)]">
                 年
@@ -320,6 +394,7 @@ export default function CompassClient({
                 maxLength={2}
                 placeholder="MM"
                 aria-label="生年月日の月"
+                {...birthdateFieldErrorProps("month")}
                 value={birthdateParts.month}
                 onKeyDown={(event) => {
                   if (event.key === "Backspace" && !birthdateParts.month) birthdateYearRef.current?.focus();
@@ -330,7 +405,7 @@ export default function CompassClient({
                   setBirthdateParts((current) => ({ ...current, month }));
                   if (month.length === 2 && Number(month) >= 1 && Number(month) <= 12) birthdateDayRef.current?.focus();
                 }}
-                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-default)] px-3 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-strong)] px-3 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
               />
               <span aria-hidden="true" className="text-sm text-[var(--kt-color-text-secondary)]">
                 月
@@ -342,6 +417,7 @@ export default function CompassClient({
                 maxLength={2}
                 placeholder="DD"
                 aria-label="生年月日の日"
+                {...birthdateFieldErrorProps("day")}
                 value={birthdateParts.day}
                 onKeyDown={(event) => {
                   if (event.key === "Backspace" && !birthdateParts.day) birthdateMonthRef.current?.focus();
@@ -351,7 +427,7 @@ export default function CompassClient({
                   const day = event.target.value.replace(/\D/g, "").slice(0, 2);
                   setBirthdateParts((current) => ({ ...current, day }));
                 }}
-                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-default)] px-3 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="min-h-11 min-w-0 flex-1 rounded-[var(--kt-radius-control)] border border-[var(--kt-color-border-strong)] px-3 py-2 text-center text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
               />
               <span aria-hidden="true" className="text-sm text-[var(--kt-color-text-secondary)]">
                 日
@@ -363,12 +439,12 @@ export default function CompassClient({
               </p>
             ) : null}
             {missingBirthdate ? (
-              <p role="alert" className="text-sm text-[var(--kt-color-status-error)]">
+              <p id={birthdateErrorId} role="alert" className="text-sm text-[var(--kt-color-status-error)]">
                 生年月日を入力してください。
               </p>
             ) : null}
             {invalidBirthdate ? (
-              <p role="alert" className="text-sm text-[var(--kt-color-status-error)]">
+              <p id={birthdateErrorId} role="alert" className="text-sm text-[var(--kt-color-status-error)]">
                 正しい生年月日を入力してください。
               </p>
             ) : null}
@@ -385,113 +461,122 @@ export default function CompassClient({
         </div>
       </DetailSection>
 
-      {directionContext ? (
-        <DetailSection
-          title="今月、意識したい方向"
-          variant="secondary"
-          right={
-            getDirectionStatusLabel(directionContext.calculationMethod) ? (
-              <span className="rounded-full bg-[var(--kt-color-background-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--kt-color-text-secondary)]">
-                {getDirectionStatusLabel(directionContext.calculationMethod)}
-              </span>
-            ) : undefined
-          }
+      {resultAnnouncement ? (
+        <section
+          ref={resultRef}
+          tabIndex={-1}
+          aria-label={resultAnnouncement}
+          className="scroll-mt-20 space-y-6 rounded-[var(--kt-radius-card)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kt-color-border-focus)]"
         >
-          <div className="space-y-3">
-            <CompassDirectionVisual referenceDirections={directionContext.referenceDirections} />
-            <p className="text-center text-xs text-[var(--kt-color-text-muted)]">
-              {getDirectionNote(directionContext.calculationMethod)}（参考情報です）
-            </p>
-          </div>
-        </DetailSection>
-      ) : null}
-
-      {uiState === "direction_filter_unavailable" ? (
-        <DetailSection title="方向の参考情報を計算できませんでした" variant="tertiary">
-          <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
-            生年月日または出発地点をご確認のうえ、もう一度お試しください。
-          </p>
-        </DetailSection>
-      ) : null}
-
-      {uiState === "no_common_direction" ? (
-        <DetailSection title="今月は方位の参考情報がありません" variant="tertiary">
-          <div className="space-y-3">
-            <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
-              生年月日・出発地点はどちらも問題ありません。年盤と月盤の共通方位も、今月の月盤単独の参考方位も、今月はいずれもありませんでした。
-            </p>
-            {/* Result Experience audit (docs/audit/compass-result-experience.md
-                Section 26-2, P2 finding): a legitimate result must not be a
-                dead end. Reuses the existing, already-established /concierge
-                route (same plain Link pattern app/shrines/page.tsx already
-                uses to point elsewhere in the product toward Concierge) --
-                no new route, no query params, no Compass personal input
-                (birthdate/origin) forwarded. This is the one primary
-                continuation; retrying identical inputs is never suggested. */}
-            <Link
-              href="/concierge"
-              className="inline-flex min-h-11 items-center rounded-[var(--kt-radius-pill)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-secondary)] hover:bg-[var(--kt-color-background-subtle)]"
+          {directionContext ? (
+            <DetailSection
+              title="今月、意識したい方向"
+              variant="secondary"
+              right={
+                getDirectionStatusLabel(directionContext.calculationMethod) ? (
+                  <span className="whitespace-nowrap rounded-full bg-[var(--kt-color-background-subtle)] px-1 py-0.5 text-xs font-medium min-[360px]:px-2 text-[var(--kt-color-text-secondary)]">
+                    {getDirectionStatusLabel(directionContext.calculationMethod)}
+                  </span>
+                ) : undefined
+              }
             >
-              コンシェルジュで相談する
-            </Link>
-          </div>
-        </DetailSection>
-      ) : null}
+              <div className="space-y-3">
+                <CompassDirectionVisual referenceDirections={directionContext.referenceDirections} />
+                <p className="text-center text-xs text-[var(--kt-color-text-muted)]">
+                  {getDirectionNote(directionContext.calculationMethod)}（参考情報です）
+                </p>
+              </div>
+            </DetailSection>
+          ) : null}
 
-      {/* Shared Recommendation Eligibility gateが候補を全て除外した状態
-          (docs/knowledge/recommendation-eligibility-contract.md)。
-          backend error でも direction failure でもなく、
-          direction_zero_candidates / evidence_zero_candidates とも
-          別の正常なproduct resultとして表示する。既存の空結果表示
-          (DetailSection variant="tertiary") をそのまま再利用し、
-          no_common_direction と同じ /concierge 導線だけを添える。 */}
-      {uiState === "recommendation_eligibility_zero_candidates" ? (
-        <DetailSection title="ご案内できる参拝候補がまだありません" variant="tertiary">
-          <div className="space-y-3">
-            <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
-              現在の条件では、ご案内に必要な情報を確認できる神社が見つかりませんでした。
-            </p>
-            <Link
-              href="/concierge"
-              className="inline-flex min-h-11 items-center rounded-[var(--kt-radius-pill)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-secondary)] hover:bg-[var(--kt-color-background-subtle)]"
-            >
-              コンシェルジュで相談する
-            </Link>
-          </div>
-        </DetailSection>
-      ) : null}
+          {uiState === "direction_filter_unavailable" ? (
+            <DetailSection title="方向の参考情報を計算できませんでした" variant="tertiary">
+              <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
+                生年月日または出発地点をご確認のうえ、もう一度お試しください。
+              </p>
+            </DetailSection>
+          ) : null}
 
-      {uiState === "direction_zero_candidates" ? (
-        <DetailSection title="この方向の参拝候補が見つかりませんでした" variant="tertiary">
-          <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
-            出発地点を変えると、見つかることがあります。
-          </p>
-        </DetailSection>
-      ) : null}
+          {uiState === "no_common_direction" ? (
+            <DetailSection title="今月は方位の参考情報がありません" variant="tertiary">
+              <div className="space-y-3">
+                <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
+                  生年月日・出発地点はどちらも問題ありません。年盤と月盤の共通方位も、今月の月盤単独の参考方位も、今月はいずれもありませんでした。
+                </p>
+                {/* Result Experience audit (docs/audit/compass-result-experience.md
+                    Section 26-2, P2 finding): a legitimate result must not be a
+                    dead end. Reuses the existing, already-established /concierge
+                    route (same plain Link pattern app/shrines/page.tsx already
+                    uses to point elsewhere in the product toward Concierge) --
+                    no new route, no query params, no Compass personal input
+                    (birthdate/origin) forwarded. This is the one primary
+                    continuation; retrying identical inputs is never suggested. */}
+                <Link
+                  href="/concierge"
+                  className="inline-flex min-h-11 items-center rounded-[var(--kt-radius-pill)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-secondary)] hover:bg-[var(--kt-color-background-subtle)]"
+                >
+                  コンシェルジュで相談する
+                </Link>
+              </div>
+            </DetailSection>
+          ) : null}
 
-      {uiState === "evidence_zero_candidates" ? (
-        <DetailSection title="参拝候補の情報を確認できませんでした" variant="tertiary">
-          <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
-            しばらくしてから、もう一度お試しください。
-          </p>
-        </DetailSection>
-      ) : null}
+          {/* Shared Recommendation Eligibility gateが候補を全て除外した状態
+              (docs/knowledge/recommendation-eligibility-contract.md)。
+              backend error でも direction failure でもなく、
+              direction_zero_candidates / evidence_zero_candidates とも
+              別の正常なproduct resultとして表示する。既存の空結果表示
+              (DetailSection variant="tertiary") をそのまま再利用し、
+              no_common_direction と同じ /concierge 導線だけを添える。 */}
+          {uiState === "recommendation_eligibility_zero_candidates" ? (
+            <DetailSection title="ご案内できる参拝候補がまだありません" variant="tertiary">
+              <div className="space-y-3">
+                <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
+                  現在の条件では、ご案内に必要な情報を確認できる神社が見つかりませんでした。
+                </p>
+                <Link
+                  href="/concierge"
+                  className="inline-flex min-h-11 items-center rounded-[var(--kt-radius-pill)] border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-text-secondary)] hover:bg-[var(--kt-color-background-subtle)]"
+                >
+                  コンシェルジュで相談する
+                </Link>
+              </div>
+            </DetailSection>
+          ) : null}
 
-      {uiState === "backend_error" ? (
-        <DetailSection title="只今、確認できませんでした" variant="tertiary">
-          <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
-            時間をおいて、もう一度お試しください。
-          </p>
-        </DetailSection>
-      ) : null}
+          {uiState === "direction_zero_candidates" ? (
+            <DetailSection title="この方向の参拝候補が見つかりませんでした" variant="tertiary">
+              <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
+                出発地点を変えると、見つかることがあります。
+              </p>
+            </DetailSection>
+          ) : null}
 
-      {uiState === "recommendation_success" && result ? (
-        <CompassRecommendationsSection
-          recommendations={result.recommendations}
-          recommendationInstanceId={result.recommendation_instance_id}
-          // 経路URLの出発地には precise な送信済み origin だけを渡す（approximate は省略）。
-          origin={resolveCompassRouteOrigin(resultOrigin)}
-        />
+          {uiState === "evidence_zero_candidates" ? (
+            <DetailSection title="参拝候補の情報を確認できませんでした" variant="tertiary">
+              <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
+                しばらくしてから、もう一度お試しください。
+              </p>
+            </DetailSection>
+          ) : null}
+
+          {uiState === "backend_error" ? (
+            <DetailSection title="只今、確認できませんでした" variant="tertiary">
+              <p className="text-sm leading-6 text-[var(--kt-color-text-secondary)]">
+                時間をおいて、もう一度お試しください。
+              </p>
+            </DetailSection>
+          ) : null}
+
+          {uiState === "recommendation_success" && result ? (
+            <CompassRecommendationsSection
+              recommendations={result.recommendations}
+              recommendationInstanceId={result.recommendation_instance_id}
+              // 経路URLの出発地には precise な送信済み origin だけを渡す（approximate は省略）。
+              origin={resolveCompassRouteOrigin(resultOrigin)}
+            />
+          ) : null}
+        </section>
       ) : null}
     </div>
   );

@@ -22,7 +22,7 @@ import CompassClient from "../CompassClient";
 import type { CompassRecommendationsResponse, CompassUiState } from "../types";
 
 function setOriginViaPrefecture() {
-  fireEvent.click(screen.getByRole("button", { name: "変更する" }));
+  fireEvent.click(screen.getByRole("button", { name: "出発地点を選ぶ" }));
   fireEvent.click(screen.getByRole("radio", { name: "都道府県から指定" }));
   fireEvent.change(screen.getByLabelText("都道府県"), { target: { value: "東京都" } });
 }
