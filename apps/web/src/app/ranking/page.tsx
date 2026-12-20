@@ -74,7 +74,7 @@ function RankingList({
               <CardHeader>
                 <CardTitle className="flex items-center gap-3 text-lg">
                   <span className="text-2xl">
-                    {idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`}
+                    {`#${idx + 1}`}
                   </span>
                   <span className="font-bold">{shrine?.name_jp ?? "名称不明"}</span>
                   {typeof shrine.id === "number" && (
