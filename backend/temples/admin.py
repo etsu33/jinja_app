@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from django.apps import apps
 from django.contrib import admin, messages
+from django.contrib.admin.widgets import AdminSplitDateTime
 from django import forms
 from django.db import models, transaction
 from django.core.exceptions import ValidationError
@@ -315,6 +316,23 @@ class ShrineDeityAdmin(admin.ModelAdmin):
     ordering = ("shrine", "sort_order")
 
 
+class MicrosecondAdminSplitDateTime(AdminSplitDateTime):
+    """1秒未満まで表示する日時欄。標準の欄は1秒未満を落とし、触らずに保存しても値が変わる。"""
+
+    supports_microseconds = True
+
+    def __init__(self, attrs=None):
+        super().__init__(attrs)
+        self.widgets[1].format = "%H:%M:%S.%f"
+
+
+class KnowledgeSourceChoiceField(forms.ModelMultipleChoiceField):
+    """種類と題名が同じ出典を、番号とURL（無ければ書誌情報）で見分けられるようにする。"""
+
+    def label_from_instance(self, obj):
+        return f"#{obj.pk} {obj} | {obj.url or obj.bibliography or '-'}"
+
+
 @admin.register(ShrineHistory)
 class ShrineHistoryAdmin(admin.ModelAdmin):
     """神社の由緒・歴史Knowledge。docs/knowledge/shrine-knowledge-contract.md「shrine_history契約」の管理画面。"""
@@ -330,8 +348,17 @@ class ShrineHistoryAdmin(admin.ModelAdmin):
     )
     list_filter = ("history_type", "verification_status", "confidence")
     search_fields = ("title", "content", "shrine__name_jp")
+    readonly_fields = ("created_at",)
     filter_horizontal = ("sources",)
+    formfield_overrides = {
+        models.DateTimeField: {"widget": MicrosecondAdminSplitDateTime},
+    }
     ordering = ("shrine", "sort_order")
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "sources":
+            kwargs["form_class"] = KnowledgeSourceChoiceField
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
 
 
 @admin.register(HistoryThemeAssignment)
