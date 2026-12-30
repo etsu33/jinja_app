@@ -2,17 +2,15 @@
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 import dj_database_url
 import environ
-from urllib.parse import urlparse
-
 from shrine_project.secret_key import resolve_secret_key
 from shrine_project.throttle_config import (
     load_throttle_identity_config,
     relax_rates_for_disable_throttle,
 )
-
 
 # --- Paths ---
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -318,6 +316,7 @@ REST_FRAMEWORK = {
         "anon": "100/min",
         "user": "100/min",
         "auth_login": "5/min",
+        "auth_login_source": "30/min",
 
         # feature scopes
         "concierge": "8/min",          # ← 仕様として固定
@@ -355,6 +354,9 @@ _rates = REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
 # env 上書き（必要なときだけ）
 if os.getenv("THROTTLE_AUTH_LOGIN"):
     _rates["auth_login"] = os.environ["THROTTLE_AUTH_LOGIN"]
+
+if os.getenv("THROTTLE_AUTH_LOGIN_SOURCE"):
+    _rates["auth_login_source"] = os.environ["THROTTLE_AUTH_LOGIN_SOURCE"]
 
 if os.getenv("THROTTLE_CONCIERGE"):
     _rates["concierge"] = os.environ["THROTTLE_CONCIERGE"]
