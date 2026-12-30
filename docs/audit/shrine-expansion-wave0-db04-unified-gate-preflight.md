@@ -348,3 +348,128 @@ Revision 1の `IDENTITY_VERIFICATION_BLOCKED` は実行環境の到達性に関�
 ```text
 W0_DB04_G1_G3_MOTHER_SHIP_VERIFIED_3_TO_G4_1_POSITION_HOLD_1_MODEL_HOLD
 ```
+
+---
+
+## Addendum 2026-12-30: wave0-022 毛谷黒龍神社 admission route decision（TRACK A-06）
+
+本節は追記のみである。上記のGate結果・座標・分類・Revision recordは記録時点のまま変更しない。
+本節はGateの再判定ではなく、登録・公開・座標採用・取り込みを承認するものでもない。
+
+### Mother Ship decisions
+
+決定日は2026-12-30。根拠は、同日にMother ShipがClaude Codeへ出した指示文
+「Mother Ship Decision — TRACK A-06」である。
+
+```text
+D1 = APPROVED_SELECT_CATALOG_ONLY_ROUTE_FOR_WAVE0_022
+D2 = APPROVED_PRESERVE_HOLD_FOR_WAVE0_014
+D3 = APPROVED_PRESERVE_HISTORICAL_G2_PASS_AND_BLOCK_ADMISSION_UNTIL_CURRENT_POSITION_REQUIREMENTS_ARE_MET
+```
+
+- D1〜D3は指示文の付け札であり、正式なDecision IDではない。
+- D1は、`docs/knowledge/shrine-expansion-gate-contract.md` §6 のProduct Surface Decisionとして記録する
+  （`PRODUCT_SURFACE = CATALOG_ONLY`）。経路の選択であり、登録や公開の許可ではない。
+- D2の対象はwave0-014 宮城縣護國神社である。現在の状態の正本は
+  `docs/audit/shrine-model-risk/wave0-014-model-risk-resolution.md` であり、本節では変更しない。
+- ドライブ「判断台帳」への登録は未実施である。ドライブの変更は別の承認を必要とする。
+
+### State after the decision
+
+```text
+candidate_id              = wave0-022
+PRODUCT_SURFACE_DECISION  = CATALOG_ONLY（記録のみ）
+G1                        = PASS（2026-10-03の記録のまま）
+G2                        = PASS（2026-10-03の記録のまま。現在の登録への適格性は未確認）
+G3                        = HOLD / MODEL_REVIEW_REMAINS（変更なし）
+G3_GATE_CLOSURE           = NOT_EXECUTED
+G5                        = NOT_APPLICABLE（Gate Contract §6）
+C4 / C5 / C6 / C7         = NOT_EXECUTED
+ADMISSION                 = BLOCKED
+Candidate Master          = 変更なし（BUILD_READY / WAVE0_CORE_READY_CANDIDATE / W0-DB04）
+```
+
+### Deity evidence（2026-12-30確認）
+
+| Source | 記載 |
+| --- | --- |
+| 神社公式 `https://www.kurotatu-jinja.jp/about/` | ご祭神は高龗神・闇龗神・男大迹天皇。相殿神は「聖徳太子　兼務社二十三社分霊」 |
+| 福井県神社庁 `https://www.jinja-fukui.jp/detail/index.php?ID=20161227_134038` | 御祭神は闇龗神・高龗神・男大迹天皇。相殿神の記載なし |
+
+- 記名の主祭神3柱は、2つのSourceで一致する。聖徳太子は神社公式だけが相殿神として示す。
+- 境内社（西宮恵比須神社・石渡八幡神社等）の祭神は、本社の祭神に含めない。
+- 本節は確認結果の記録であり、`ShrineDeity` / `ShrineHistory` のFactを作成しない。
+
+### Unresolved: 兼務社二十三社分霊
+
+- 23社の社名・祭神名の一覧は、確認した神社公式・福井県神社庁のページに無い。
+- 「二十三」は兼務社の数であり、祭神の柱数ではない。
+- 分霊を祀った時期、および「二十三」がどの時点の数かは不明である。
+- 社名から祭神名を推測しない。過去の兼務社の一覧が見つかっても、23社と同一とはみなさない。
+- 歴史資料だけで現在の相殿神の構成を確定しない。
+
+### Position evidence
+
+- 2026-10-03のG2 PASSは、履歴として維持する。
+- 採用元はWikidata、corroborationは個人の神社訪問記録である。
+- `docs/knowledge/shrine-position-contract.md` はWikidataをcorroborationとして扱い、
+  「OSM / Wikidataを唯一のprimary sourceにしない」と定める。現行の条件を満たすprimary sourceは未確認である。
+- 両Sourceの利用条件は未確認である。
+- D3により、現行の位置の条件を満たすまで登録を止める。座標の取得・差し替え・採用は行っていない。
+
+### Remaining Catalog-only Gates
+
+| Gate | 必要なこと | 状態 |
+| --- | --- | --- |
+| G2（D3） | 現行Position Contractを満たすprimary sourceと、利用条件の確認 | 未解決 |
+| G3 closure | Product Surface Decisionを踏まえた、Mother ShipによるG3の扱いの確認。本節ではPASSと読み替えない | NOT_EXECUTED |
+| C4 Catalog Evidence | 識別・位置・Source provenanceの追跡、正式名称と住所の固定 | NOT_EXECUTED |
+| C5 Catalog Runtime QA | 詳細・一覧・地図の表示確認。Concierge / Compassへの推薦参加がないこと | NOT_EXECUTED |
+| C6 Catalog Production Import | C4・C5 PASS、本番の重複確認、isolated preflight、Mother Shipの明示承認 | NOT_EXECUTED |
+| C7 CATALOG_READY | C6後の照合とclosure | NOT_EXECUTED |
+
+登録を検討できるのは、上記のG2・G3 closure・C4・C5とC6の前提条件がすべて満たされ、
+Mother ShipがC6を明示的に承認した後だけである。
+
+Catalog-onlyの間は、usableな祭神・由緒のFactを登録しない。1件でもあると
+Shared Recommendation Eligibilityが成立し、推薦に参加しないという要件に反するためである。
+
+### Future G3 re-entry
+
+Catalog-onlyは固定ではない。次がそろった場合に、Gate Contract §11A / §14に従ってG3へ再入場できる。
+
+- 現在の相殿神の構成を示す、神社または現行の公的なSource
+- G3の明示的な再判定
+- Mother ShipによるProduct Surface Decision（`RECOMMENDATION`）
+
+### Historical-source inventory（未読・将来の知識拡充の候補）
+
+TRACK A-05H（2026-12-30）で書誌だけを確認した資料である。**内容は未読であり、証拠として扱わない。**
+23社の記載があるかは不明である。追加の調査は保留（`HISTORICAL_RESEARCH_EXPANSION = DEFERRED`）。
+
+| 資料 | 年 | 所在 | 公開条件 |
+| --- | --- | --- | --- |
+| 越前国福井市神社明細帳　全（福井県文書館 A0300-00002） | 1879 | `https://www.digital-archives.pref.fukui.lg.jp/s/fukui/item/1443937` | パブリックドメイン |
+| 越前国足羽郡神社明細帳　全（福井県文書館） | 1879 | `https://www.digital-archives.pref.fukui.lg.jp/s/fukui/item/1444076` | パブリックドメイン |
+| 越前国神社明細帳追加（福井県文書館） | 不明 | `https://www.digital-archives.pref.fukui.lg.jp/s/fukui/item/1458521` | パブリックドメイン |
+| 国文学研究資料館 明細帳データ（IDコード 36T25191） | 不明 | ジャパンサーチ `nij13-WVMqIDooBbtJdRHKB6HZZW36T25191` | 項目情報だけ（画像なし） |
+| 毛谷黒龍神社文書（東京大学史料編纂所） | 不明 | `https://doi.org/10.57459/hi.01.610_6171.44_54` | 未確認 |
+| 福井県神社誌 | 1936 | `http://dl.ndl.go.jp/info:ndljp/pid/1222714` | 閲覧制限あり |
+| 御大典記念福井県神社誌（福井県神社庁編） | 1994 | `http://dl.ndl.go.jp/info:ndljp/pid/13276718` | 閲覧制限あり |
+| 福井名勝記（横山順） | 1893 | `https://dl.ndl.go.jp/pid/764751` | 閲覧制限あり |
+| 稿本福井市史 上巻・下巻 | 1973 | `http://dl.ndl.go.jp/info:ndljp/pid/9536554` / `9536555` | 閲覧制限あり |
+| 福井市史 資料編 10〜12（近現代） | 1991〜1998 | `http://dl.ndl.go.jp/info:ndljp/pid/9540846` / `9540996` / `9541147` | 閲覧制限あり |
+
+国文学研究資料館のデータには、福井県内の別の「黒龍神社」が2件ある（36T25129 / 36T24803）。取り違えに注意する。
+
+### Not executed
+
+```text
+Gate change              NONE
+Candidate Master / Seed  NONE
+Model Risk record        NONE
+Coordinate adoption      NONE
+Runtime / API / UI       NONE
+Production / Import      NONE
+Drive                    NONE
+```
