@@ -39,7 +39,7 @@ function FeatureWordList({ words }: { words: EnFeatureWord[] }) {
             href={word.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-neutral-600 underline"
+            className="text-xs text-[var(--kt-color-text-secondary)] underline"
           >
             Source (official site)
           </a>
@@ -55,7 +55,7 @@ function Section({ section }: { section: EnShrineSection }) {
       return (
         <section aria-label="Shrine name and location" data-section="name_location">
           <h1 className="text-2xl font-semibold">{section.nameJa}</h1>
-          {section.nameRomaji ? <p className="mt-1 text-sm text-neutral-600">{section.nameRomaji}</p> : null}
+          {section.nameRomaji ? <p className="mt-1 text-sm text-[var(--kt-color-text-secondary)]">{section.nameRomaji}</p> : null}
           {section.address ? <p className="mt-2 text-sm">{section.address}</p> : null}
         </section>
       );
@@ -76,7 +76,7 @@ function Section({ section }: { section: EnShrineSection }) {
     case "no_feature_words":
       return (
         <section aria-label="About this shrine" data-section="no_feature_words" className="mt-6">
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-[var(--kt-color-text-secondary)]">
             We don&apos;t have verified information about this shrine&apos;s history or scenery yet.
           </p>
         </section>
@@ -147,7 +147,7 @@ export default function EnShrineDetailClient({ shrineId }: { shrineId: number | 
   return (
     // サイト全体は lang="ja" なので、このページの本文だけ英語として読み上げられるようにする
     <main lang="en" className="mx-auto w-full max-w-2xl px-4 py-8">
-      {state === "loading" ? <p className="text-sm text-neutral-600">Loading…</p> : null}
+      {state === "loading" ? <p className="text-sm text-[var(--kt-color-text-secondary)]">Loading…</p> : null}
       {state === "not_found" ? <p className="text-sm">This shrine could not be found.</p> : null}
       {state === "error" ? <p className="text-sm">Something went wrong. Please try again.</p> : null}
       {state === "ready" && shrine
@@ -156,7 +156,7 @@ export default function EnShrineDetailClient({ shrineId }: { shrineId: number | 
           ))
         : null}
       {state === "ready" ? (
-        <p className="mt-8 text-xs text-neutral-500">
+        <p className="mt-8 text-xs text-[var(--kt-color-text-muted)]">
           Preview: shrine names and addresses are shown in Japanese. Information comes from each shrine&apos;s official
           website.
         </p>

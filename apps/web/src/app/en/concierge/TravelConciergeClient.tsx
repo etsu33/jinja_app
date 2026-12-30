@@ -75,10 +75,10 @@ export default function TravelConciergeClient() {
     // サイト全体は lang="ja" なので、このページの本文だけ英語として読み上げられるようにする
     <main lang="en" className="mx-auto w-full max-w-2xl px-4 py-8">
       <h1 className="text-2xl font-semibold">Find a shrine to visit</h1>
-      <p className="mt-2 text-sm text-neutral-600">
+      <p className="mt-2 text-sm text-[var(--kt-color-text-secondary)]">
         Choose where you are going and what interests you most. We will suggest shrines in that area.
       </p>
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-xs text-[var(--kt-color-text-muted)]">
         Preview: shrine names are currently shown in Japanese. We use your current location to show distances.
       </p>
 
@@ -92,7 +92,7 @@ export default function TravelConciergeClient() {
             value={region}
             onChange={(e) => setRegion(e.target.value)}
             required
-            className="w-full rounded-md border border-neutral-300 p-3 text-base"
+            className="w-full rounded-md border border-[var(--kt-color-border-strong)] p-3 text-base"
           >
             <option value="">Choose a prefecture</option>
             {TRAVEL_REGIONS.map((name) => (
@@ -112,7 +112,7 @@ export default function TravelConciergeClient() {
                 <label
                   key={item.id}
                   className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${
-                    selected ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-800"
+                    selected ? "border-[var(--kt-color-selection-border)] bg-[var(--kt-color-selection-background)] text-[var(--kt-color-action-primary)]" : "border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-secondary)]"
                   }`}
                 >
                   <input
@@ -139,23 +139,23 @@ export default function TravelConciergeClient() {
           onChange={(e) => setQuery(e.target.value)}
           rows={3}
           maxLength={500}
-          className="w-full rounded-md border border-neutral-300 p-3 text-base"
+          className="w-full rounded-md border border-[var(--kt-color-border-strong)] p-3 text-base"
           placeholder="Somewhere quiet with old trees"
         />
         <button
           type="submit"
           disabled={!canSend}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+          className="rounded-md bg-[var(--kt-color-action-primary)] px-4 py-2 text-sm font-medium text-[var(--kt-color-action-primary-text)] hover:bg-[var(--kt-color-action-primary-hover)] disabled:bg-[var(--kt-color-action-disabled)] disabled:text-[var(--kt-color-text-muted)]"
         >
           {sending ? "Searching..." : "Find shrines"}
         </button>
         {locationState === "unavailable" ? (
-          <p className="text-xs text-neutral-500" role="status">
+          <p className="text-xs text-[var(--kt-color-text-muted)]" role="status">
             We could not get your location, so results are not based on where you are.
           </p>
         ) : null}
         {error ? (
-          <p className="text-sm text-red-700" role="alert">
+          <p className="text-sm text-[var(--kt-color-status-error)]" role="alert">
             {error}
           </p>
         ) : null}
@@ -164,7 +164,7 @@ export default function TravelConciergeClient() {
       {results ? (
         <section aria-label="Recommended shrines" className="mt-8 space-y-3">
           {results.length === 0 ? (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-[var(--kt-color-text-secondary)]">
               {emptyRegion
                 ? `We don't have shrines in ${emptyRegion} yet. Please choose another prefecture.`
                 : "No shrines found. Try another interest or prefecture."}

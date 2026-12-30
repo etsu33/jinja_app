@@ -194,7 +194,7 @@ export default function ConciergeEntryCard({
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
-                className="rounded-lg bg-[var(--kt-color-surface-emphasis)] px-2.5 py-1 text-xs font-medium text-[var(--kt-color-text-inverse)] hover:bg-[var(--kt-color-surface-emphasis-hover)]"
+                className="rounded-lg bg-[var(--kt-color-surface-emphasis)] px-2.5 py-1 text-xs font-medium text-[var(--kt-color-text-primary)] hover:bg-[var(--kt-color-surface-emphasis-hover)]"
                 onClick={() => redirectToAuth("login")}
               >
                 ログイン

@@ -236,7 +236,7 @@ export default function GoshuinNewClient() {
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 space-y-2">
+        <div className="rounded-xl border border-[var(--kt-color-status-error)] bg-[var(--kt-color-background-subtle)] p-3 text-xs text-[var(--kt-color-status-error)] space-y-2">
           <div>{error}</div>
           {error.includes("プラン") ? (
             <Link href="/billing/upgrade" className="underline font-semibold">
@@ -248,7 +248,7 @@ export default function GoshuinNewClient() {
 
       <button
         type="submit"
-        className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+        className="w-full rounded-xl bg-[var(--kt-color-action-primary)] px-4 py-3 text-sm font-semibold text-[var(--kt-color-action-primary-text)] hover:bg-[var(--kt-color-action-primary-hover)] disabled:bg-[var(--kt-color-action-disabled)] disabled:text-[var(--kt-color-text-muted)]"
         disabled={busy || (!countLoading && count?.can_add === false)}
       >
         {busy ? "登録中…" : "この内容で登録する"}

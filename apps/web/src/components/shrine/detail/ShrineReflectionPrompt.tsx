@@ -117,9 +117,9 @@ export function ShrineReflectionPrompt({
   }
 
   return (
-    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-      <p className="text-sm font-semibold text-emerald-800">参拝後の振り返り</p>
-      <p className="mt-1 text-xs leading-5 text-slate-600">{PROMPT_TEXT}</p>
+    <div className="rounded-2xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] p-4">
+      <p className="text-sm font-semibold text-[var(--kt-color-text-primary)]">参拝後の振り返り</p>
+      <p className="mt-1 text-xs leading-5 text-[var(--kt-color-text-secondary)]">{PROMPT_TEXT}</p>
 
       <textarea
         value={answer}
@@ -127,7 +127,7 @@ export function ShrineReflectionPrompt({
         disabled={submitting}
         rows={4}
         placeholder="例：少し落ち着いた / 次にやることが見えた / まだ迷いはあるけれど一度区切れた"
-        className="mt-3 w-full rounded-[var(--kt-radius-panel)] border border-emerald-100 bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
+        className="mt-3 w-full rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
       />
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -136,29 +136,29 @@ export function ShrineReflectionPrompt({
           onChange={(event) => handleEdit(setMoodBefore, event.target.value)}
           disabled={submitting}
           placeholder="参拝前の気分 任意"
-          className="rounded-[var(--kt-radius-panel)] border border-emerald-100 bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
+          className="rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
         />
         <input
           value={moodAfter}
           onChange={(event) => handleEdit(setMoodAfter, event.target.value)}
           disabled={submitting}
           placeholder="参拝後の気分 任意"
-          className="rounded-[var(--kt-radius-panel)] border border-emerald-100 bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
+          className="rounded-[var(--kt-radius-panel)] border border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)] outline-none placeholder:text-[var(--kt-color-text-muted)] focus:border-[var(--kt-color-border-focus)]"
         />
       </div>
 
       {saved ? (
-        <p className="mt-3 text-xs font-semibold text-emerald-700">振り返りを保存しました。</p>
+        <p className="mt-3 text-xs font-semibold text-[var(--kt-color-status-success)]">振り返りを保存しました。</p>
       ) : null}
       {status === "error" ? (
-        <p className="mt-3 text-xs font-semibold text-rose-700">振り返りの保存に失敗しました。</p>
+        <p className="mt-3 text-xs font-semibold text-[var(--kt-color-status-error)]">振り返りの保存に失敗しました。</p>
       ) : null}
 
       <button
         type="button"
         disabled={!canSubmit}
         onClick={handleSubmit}
-        className={`mt-3 w-full rounded-2xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:hover:bg-emerald-700 ${saved ? "" : "disabled:opacity-60"}`}
+        className="mt-3 w-full rounded-2xl bg-[var(--kt-color-action-primary)] px-4 py-2 text-sm font-semibold text-[var(--kt-color-action-primary-text)] hover:bg-[var(--kt-color-action-primary-hover)] disabled:cursor-not-allowed disabled:bg-[var(--kt-color-action-disabled)] disabled:text-[var(--kt-color-text-muted)]"
       >
         {submitting ? "保存中..." : saved ? "保存しました" : "振り返りを保存する"}
       </button>

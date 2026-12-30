@@ -289,34 +289,34 @@ export function ShrineSubmissionForm({ onSubmitted, onRequireAuth }: Props) {
     <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] p-6 shadow-sm">
       {errors.general && (
         <div
-          className={`space-y-3 rounded-2xl border p-4 ${duplicateQuery ? "border-red-300 bg-red-50" : "border-red-200 bg-white"}`}
+          className="space-y-3 rounded-2xl border p-4 border-[var(--kt-color-status-error)] bg-[var(--kt-color-background-subtle)]"
         >
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-red-700">
+            <p className="text-sm font-semibold text-[var(--kt-color-status-error)]">
               {duplicateQuery ? "この神社はすでに登録されている可能性があります。" : errors.general}
             </p>
             {duplicateQuery && (
-              <p className="text-xs text-red-700">重複の可能性が高いため、投稿前に候補を確認してください。</p>
+              <p className="text-xs text-[var(--kt-color-status-error)]">重複の可能性が高いため、投稿前に候補を確認してください。</p>
             )}
           </div>
 
           {duplicateQuery && (
             <>
-              <p className="text-sm text-slate-700">同じ神社がすでに登録されている場合、追加投稿は不要です。</p>
+              <p className="text-sm text-[var(--kt-color-text-secondary)]">同じ神社がすでに登録されている場合、追加投稿は不要です。</p>
 
               {duplicateCandidates.length > 0 && (
-                <div className="space-y-2 rounded-xl border border-red-200 bg-white p-4">
-                  <p className="text-xs font-semibold text-red-700">
+                <div className="space-y-2 rounded-xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] p-4">
+                  <p className="text-xs font-semibold text-[var(--kt-color-status-error)]">
                     {duplicateCandidates.length === 1 ? "確認が必要な候補" : "確認が必要な候補"}
                   </p>
                   {duplicateCandidates.map((candidate) => (
                     <div
                       key={candidate.id}
-                      className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-slate-700"
+                      className="rounded-lg border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] px-3 py-2 text-sm text-[var(--kt-color-text-secondary)]"
                     >
-                      <p className="font-medium text-slate-900">{candidate.name}</p>
-                      <p className="mt-1 text-xs font-medium text-slate-700">{candidate.address || "住所未登録"}</p>
-                      <p className="mt-1 text-[11px] text-red-700">
+                      <p className="font-medium text-[var(--kt-color-text-primary)]">{candidate.name}</p>
+                      <p className="mt-1 text-xs font-medium text-[var(--kt-color-text-secondary)]">{candidate.address || "住所未登録"}</p>
+                      <p className="mt-1 text-[11px] text-[var(--kt-color-status-error)]">
                         住所が一致する場合は、既存の神社の可能性が高いです。
                       </p>
                     </div>
@@ -327,7 +327,7 @@ export function ShrineSubmissionForm({ onSubmitted, onRequireAuth }: Props) {
               <div className="pt-1">
                 <button
                   type="button"
-                  className="rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700"
+                  className="rounded-xl border border-[var(--kt-color-border-strong)] bg-[var(--kt-color-surface-default)] px-4 py-2 text-sm font-medium text-[var(--kt-color-text-primary)]"
                   onClick={handleOpenDuplicateCandidates}
                 >
                   {duplicateCandidates.length === 1 ? "既存神社の詳細を見る" : "候補一覧を見る"}
@@ -351,7 +351,7 @@ export function ShrineSubmissionForm({ onSubmitted, onRequireAuth }: Props) {
           className="w-full rounded-xl border border-[var(--kt-color-border-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)]"
           placeholder="例: 明治神宮"
         />
-        {errors.name && <p className="text-xs text-red-600">{errors.name}</p>}
+        {errors.name && <p className="text-xs text-[var(--kt-color-status-error)]">{errors.name}</p>}
 
         {!duplicateQuery && (isSuggesting || nameSuggestions.length > 0) && (
           <div className="space-y-3 rounded-2xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)]/70 p-4">
@@ -412,15 +412,15 @@ export function ShrineSubmissionForm({ onSubmitted, onRequireAuth }: Props) {
           className="w-full rounded-xl border border-[var(--kt-color-border-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)]"
           placeholder="例: 東京都渋谷区代々木神園町1-1"
         />
-        {errors.address && <p className="text-xs text-red-600">{errors.address}</p>}
+        {errors.address && <p className="text-xs text-[var(--kt-color-status-error)]">{errors.address}</p>}
       </div>
 
-      <div className="space-y-4 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4">
+      <div className="space-y-4 rounded-2xl border border-[var(--kt-color-border-default)] bg-[var(--kt-color-background-subtle)] p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-semibold text-[var(--kt-color-text-primary)]">ご利益タグ</p>
-              <span className="rounded-full bg-[var(--kt-color-surface-default)] px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
+              <span className="rounded-full bg-[var(--kt-color-surface-default)] px-2 py-0.5 text-[11px] font-semibold text-[var(--kt-color-text-secondary)] ring-1 ring-[var(--kt-color-border-default)]">
                 任意
               </span>
               <span className="rounded-full bg-[var(--kt-color-surface-default)] px-2 py-0.5 text-[11px] font-medium text-[var(--kt-color-text-muted)] ring-1 ring-[var(--kt-color-border-default)]">
@@ -437,7 +437,7 @@ export function ShrineSubmissionForm({ onSubmitted, onRequireAuth }: Props) {
           <span
             className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
               selectedTagNames.length > 0
-                ? "bg-emerald-600 text-white"
+                ? "bg-[var(--kt-color-selection-background)] text-[var(--kt-color-action-primary)] ring-1 ring-[var(--kt-color-selection-border)]"
                 : "bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-muted)] ring-1 ring-[var(--kt-color-border-default)]"
             }`}
           >
@@ -445,10 +445,10 @@ export function ShrineSubmissionForm({ onSubmitted, onRequireAuth }: Props) {
           </span>
         </div>
 
-        {errors.tags && <p className="text-xs text-red-600">{errors.tags}</p>}
+        {errors.tags && <p className="text-xs text-[var(--kt-color-status-error)]">{errors.tags}</p>}
 
         {tagsLoading ? (
-          <p className="rounded-xl border border-dashed border-emerald-200 bg-[var(--kt-color-surface-default)] px-3 py-2 text-xs font-medium text-[var(--kt-color-text-secondary)]">
+          <p className="rounded-xl border border-dashed border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-3 py-2 text-xs font-medium text-[var(--kt-color-text-secondary)]">
             ご利益タグを読み込んでいます...
           </p>
         ) : tags.length > 0 ? (
@@ -464,8 +464,8 @@ export function ShrineSubmissionForm({ onSubmitted, onRequireAuth }: Props) {
                   aria-pressed={active}
                   className={`rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 ${
                     active
-                      ? "border-emerald-600 bg-emerald-600 text-white shadow-emerald-100 ring-2 ring-emerald-100"
-                      : "border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-secondary)] hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+                      ? "border-[var(--kt-color-selection-border)] bg-[var(--kt-color-selection-background)] text-[var(--kt-color-action-primary)]"
+                      : "border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] text-[var(--kt-color-text-secondary)] hover:bg-[var(--kt-color-surface-elevated)]"
                   }`}
                 >
                   {tag.name}
@@ -474,13 +474,13 @@ export function ShrineSubmissionForm({ onSubmitted, onRequireAuth }: Props) {
             })}
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-emerald-200 bg-[var(--kt-color-surface-default)] px-3 py-2 text-xs font-medium text-[var(--kt-color-text-secondary)]">
+          <p className="rounded-xl border border-dashed border-[var(--kt-color-border-default)] bg-[var(--kt-color-surface-default)] px-3 py-2 text-xs font-medium text-[var(--kt-color-text-secondary)]">
             選択できるご利益タグがありません。未選択でも投稿できます。
           </p>
         )}
 
         {selectedTagNames.length > 0 ? (
-          <div className="rounded-xl bg-[var(--kt-color-surface-default)] px-3 py-2 text-xs font-medium text-emerald-700 ring-1 ring-emerald-100">
+          <div className="rounded-xl bg-[var(--kt-color-surface-default)] px-3 py-2 text-xs font-medium text-[var(--kt-color-text-secondary)] ring-1 ring-[var(--kt-color-border-default)]">
             選択中: {selectedTagNames.join("、")}
           </div>
         ) : !tagsLoading && !errors.tags && tags.length > 0 ? (
@@ -503,13 +503,13 @@ export function ShrineSubmissionForm({ onSubmitted, onRequireAuth }: Props) {
           className="min-h-32 w-full rounded-xl border border-[var(--kt-color-border-default)] px-3 py-2 text-sm text-[var(--kt-color-text-primary)]"
           placeholder="由緒、地元での呼び名、所在地の補足などがあれば書いてください。"
         />
-        {errors.note && <p className="text-xs text-red-600">{errors.note}</p>}
+        {errors.note && <p className="text-xs text-[var(--kt-color-status-error)]">{errors.note}</p>}
       </div>
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-xl bg-[var(--kt-color-action-primary)] px-4 py-3 text-sm text-[var(--kt-color-action-primary-text)] hover:bg-[var(--kt-color-action-primary-hover)] disabled:cursor-not-allowed disabled:bg-[var(--kt-color-action-disabled)] disabled:text-[var(--kt-color-text-muted)]"
       >
         {isSubmitting ? "申請中..." : "神社を追加する"}
       </button>
